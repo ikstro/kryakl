@@ -520,7 +520,7 @@ async function tipShots(theme: 'dark' | 'light'): Promise<void> {
   await new Promise<void>(r => w.webContents.once('did-finish-load', () => r()))
   await sleep(1000)
   const line = (pairs: [string, string, boolean?][]) => ({ prefix: '', pairs: pairs.map(([src, out, draft]) => ({ src, out, draft })) })
-  const base = { waiting: false, groq: false, note: '', cut: false }
+  const base = { waiting: false, note: '', cut: false }
   const short = [line([['Погода была пасмурной.', 'The weather was gloomy.']])]
   const long = [
     line([
@@ -540,7 +540,6 @@ async function tipShots(theme: 'dark' | 'light'): Promise<void> {
     ['short', { ...base, lines: short }],
     ['long', { ...base, lines: long }],
     ['draft', { ...base, lines: draft }],
-    ['groq', { ...base, lines: long, groq: true }],
     ['busy', { ...base, lines: short, note: 'Fast · graphics card busy' }],
     ['cut', { ...base, lines: long, cut: true }],
   ] as const) {

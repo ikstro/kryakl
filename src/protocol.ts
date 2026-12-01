@@ -514,7 +514,7 @@ export type MenuView = { groups: { letter: string; label: string }[][]; lit: num
  * `groq`: Groq translated it; `note`: Fast stood in, and why ('' for none);
  * `cut`: only the start of a long selection was translated.
  */
-export type TipView = { lines: TextLine[]; waiting: boolean; groq: boolean; note: string; cut: boolean }
+export type TipView = { lines: TextLine[]; waiting: boolean; note: string; cut: boolean }
 
 export type ToHost =
   | { type: 'lookup'; word: string }

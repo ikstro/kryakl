@@ -1705,7 +1705,6 @@ export const uk: Record<Key, Phrase> = {
   'tip.keyNote': 'поки виділяєте мишею; перекладає та сама модель, що й «Перекласти»',
   'tip.withMouse': '+ виділення',
   'tip.cut': 'Перекладено лише початок',
-  'tip.byGroq': 'Переклав Groq',
   'act.selected': 'Виділений текст',
   'act.screen': 'Текст з екрана',
   'act.screenNote': 'обведіть текст рамкою',

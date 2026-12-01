@@ -2755,7 +2755,7 @@ async function showTip(text: string, at: Point, window?: bigint): Promise<void> 
     return translateWindow(text, at, window)
   }
   const cut = text.length > TIP_MAX_CHARS
-  const view = (lines: TextLine[], extra: Partial<TipView> = {}): TipView => ({ lines, waiting: false, groq: false, note: '', cut, ...extra })
+  const view = (lines: TextLine[], extra: Partial<TipView> = {}): TipView => ({ lines, waiting: false, note: '', cut, ...extra })
   const dots = setTimeout(() => tip.update(id, view([], { waiting: true })), TIP_DOTS_MS)
   let now: TextLine[] = []
   const update = every(UPDATE_MS, () => {
@@ -2770,7 +2770,7 @@ async function showTip(text: string, at: Point, window?: bigint): Promise<void> 
     })
     const busy = job.busy()
     const note = busy ? t(busy === 'card' ? 'badge.fastCard' : busy === 'remote' ? 'badge.fastRemote' : 'badge.fastProcessor') : ''
-    tip.update(id, view(lines, { note, groq: !busy && job.t === remoteTranslator }))
+    tip.update(id, view(lines, { note }))
   } catch (error) {
     tip.update(id, view([], { note: t('main.notTranslated', { why: messageOf(error) }) }))
   } finally {

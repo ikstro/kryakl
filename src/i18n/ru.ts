@@ -1705,7 +1705,6 @@ export const ru: Record<Key, Phrase> = {
   'tip.keyNote': 'пока выделяете мышью; переводит та же модель, что и «Перевести»',
   'tip.withMouse': '+ выделение',
   'tip.cut': 'Переведено только начало',
-  'tip.byGroq': 'Перевёл Groq',
   'act.selected': 'Выделенный текст',
   'act.screen': 'Текст с экрана',
   'act.screenNote': 'обведите текст рамкой',

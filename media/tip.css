@@ -1,7 +1,7 @@
 /* The translation over the selection: a small frameless window above the text
    selected with a modifier held (tipwindow.ts), which never takes the keyboard
-   or a click. Only the translation, and a quiet line when Groq made it or Fast
-   stood in. The window is as big as the text (tip.ts measures it); Windows 11
+   or a click. Only the translation, and a quiet line when Fast stood in.
+   The window is as big as the text (tip.ts measures it); Windows 11
    draws its edge, shadow and corners (dwm.ts). Colors and faces are theme.css's. */
 
 * {
@@ -111,12 +111,6 @@ span.t.draft {
 
 .foot:empty {
   display: none;
-}
-
-.foot svg.lu {
-  width: 13px;
-  height: 13px;
-  flex: none;
 }
 
 .foot .amber {

@@ -1,14 +1,13 @@
 // The translation over the selection (tipwindow.ts): only the translation, as
 // the card draws it (render.ts), Fast's draft swept into the accurate one
-// sentence by sentence (sweep.ts), and a quiet line when Groq made it or Fast
-// stood in. It takes no click and no key: the main process says what to draw,
+// sentence by sentence (sweep.ts), and a quiet line when Fast stood in. Who
+// translated it is not said (the owner, 2026-12-01: no Groq mark here). It takes no click and no key: the main process says what to draw,
 // and this page says how big it is, so the window fits it.
 
 import { t } from '../i18n'
 import type { TipView, ToHost, ToView, TutorHost } from '../protocol'
 import { textOutHtml } from '../render'
 import { dwmFlag, el, html } from './dom'
-import { lucide } from './lucide'
 import { updateSentences } from './sweep'
 
 declare global {
@@ -49,7 +48,6 @@ function paint(view: TipView | null): void {
   const parts: (Node | string)[] = []
   if (view.cut) parts.push(t('tip.cut'))
   if (view.note) parts.push(el('span', { class: 'amber' }), view.note)
-  else if (view.groq && markup) parts.push(lucide('cloud'), t('tip.byGroq'))
   foot.replaceChildren(...parts.map(p => (typeof p === 'string' ? el('span', {}, p) : p)))
 }
 

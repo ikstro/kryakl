@@ -1710,7 +1710,6 @@ export const en = {
   'tip.keyNote': 'while the mouse selects; it translates with the same model as Translate',
   'tip.withMouse': '+ select',
   'tip.cut': 'Only the beginning is translated',
-  'tip.byGroq': 'Translated by Groq',
   'act.selected': 'Selected text',
   'act.screen': 'Text on the screen',
   'act.screenNote': 'draw a box around the text',
