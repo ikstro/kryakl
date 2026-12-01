@@ -37,6 +37,7 @@ asarUnpack:
   - dist/field-worker.js
   - dist/shot-worker.js
   - dist/elements-worker.js
+  - dist/audio-worker.js
   - node_modules/koffi/**
   - vendor/**
   # Windows plays a sound from a file of its own, never from inside the archive.

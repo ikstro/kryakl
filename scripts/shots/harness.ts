@@ -328,6 +328,13 @@ async function appShots(theme: 'dark' | 'light', narrow = false): Promise<void> 
     await page('translate', ['translations', 'card', 'screen'])
     await page('english', ['words', 'mistakes', 'aboutYou', 'talkWindow'])
     await page('voice', ['vocabulary', 'phrases', 'notes', 'edit', 'typed'])
+    // The page's end: the sounds, other programs' sound while dictating (paused players), the typed text.
+    await click(w, '.side [data-nav="voice"]')
+    send(w, { type: 'app', view: appView({ dictateOthers: 'pause' }) })
+    await sleep(400)
+    await js(w, `document.querySelector('.pbody')?.scrollTo(0, 1e6)`)
+    await sleep(200)
+    await shot(w, tag('voice-end'))
     // Text editing on, with the person's own instruction.
     await click(w, '[data-sub="edit"]')
     send(w, { type: 'app', view: appView({ dictateEdit: true, dictateEditStyle: 'own', dictateEditOwn: 'Пиши короче, без вводных слов.' }) })

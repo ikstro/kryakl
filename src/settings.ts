@@ -7,6 +7,7 @@ import { COPY_TWICE } from './hotkey'
 import { isUiLanguage, type UiLanguage } from './i18n'
 import { findLanguage, LANGUAGES } from './languages'
 import type { WordHintMode } from './protocol'
+import { OTHERS_MODES, type OthersMode } from './quieter'
 import { VIDEO_EFFECTS, VIDEO_SOUND, videoEffectsOf, videoSoundOf, type VideoEffects, type VideoSound } from './recordmodel'
 import { SHOT_STYLE, shotStyleOf, shotToolOf, type ShotStyle, type Tool } from './shotmodel'
 import type { Prefer } from './speechplan'
@@ -194,6 +195,8 @@ export type Settings = {
   dictateYo: YoMode
   /** A sound as a dictation starts recording and another once its text is typed (media/dictation-*.wav); off until turned on. */
   dictateSound: boolean
+  /** Other programs' sound while a phrase is recorded (quieter.ts): left as it is, lowered, muted, or their players paused; left until the person picks. */
+  dictateOthers: OthersMode
   /** Where the talk window was last left, in screen pixels; none until it is moved or sized (it opens by the bottom right of the screen). */
   talkBounds: { x: number; y: number; width: number; height: number } | null
   /**
@@ -335,6 +338,7 @@ export const DEFAULTS: Settings = {
   dictateEndStop: true,
   dictateYo: 'heard',
   dictateSound: false,
+  dictateOthers: 'keep',
   talkBounds: null,
   dictationBadge: { dx: 0, dy: 0 },
   dictationPanel: true,
@@ -567,6 +571,7 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     dictateEndStop: flag(r.dictateEndStop, DEFAULTS.dictateEndStop),
     dictateYo: YO_MODES.find(m => m === r.dictateYo) ?? DEFAULTS.dictateYo,
     dictateSound: flag(r.dictateSound, DEFAULTS.dictateSound),
+    dictateOthers: OTHERS_MODES.find(m => m === r.dictateOthers) ?? DEFAULTS.dictateOthers,
     talkBounds: windowBounds(r.talkBounds),
     dictationBadge: badgeOffset(r.dictationBadge),
     dictationPanel: flag(r.dictationPanel, DEFAULTS.dictationPanel),

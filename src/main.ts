@@ -91,6 +91,8 @@ import { KryaklMenu } from './menuwindow'
 import { shotFileName } from './shotmodel'
 import { dibFromBgra } from './shotpixels'
 import { ScreenRecorder } from './recordwindow'
+import { OtherSounds } from './othersounds'
+import type { QuietMode } from './quieter'
 import { dropFiles } from './recordmodel'
 import { ShotsEditor } from './shotseditor'
 import { ShotOverlay, type ShotOutcome } from './shotwindow'
@@ -355,6 +357,9 @@ let shotsEditor: ShotsEditor | undefined
 /** Asked once whether the screenshots there may go: Kryakl then goes on quitting. */
 let shotsAsked = false
 let recorder: ScreenRecorder | undefined
+/** Other programs' sound while a phrase is recorded (the Voice typing page's setting), and whether quitting gave it back already. */
+let others: OtherSounds | undefined
+let othersBack = false
 /** A frame opened for its text alone: what it is for, and the key that asked. */
 let quickShot: { purpose: 'listen' | 'translate'; via?: string } | undefined
 /** The menu on one key, by the text cursor. */
@@ -3949,6 +3954,13 @@ function trayPoint(): { x: number; y: number } {
   return { x: x + width, y: y + height }
 }
 
+/** What a phrase does to other programs' sound now: nothing while Kryakl is paused or the screen is recorded with the system's sound. */
+function othersWhileDictating(): QuietMode | undefined {
+  const mode = settings.dictateOthers
+  if (mode === 'keep' || dictation?.state !== 'recording' || settings.paused || recorder?.recordsSystem) return undefined
+  return mode
+}
+
 function recordingNow(): boolean {
   return dictation?.state === 'recording' || micRecording || !!speech?.meeting || !!recorder?.rolling
 }
@@ -4299,6 +4311,8 @@ function setUpSpeechEngine(): void {
       // A phrase with its panel folded away shows no window: it still is no rest.
       stirred = true
       keyboard?.dictating(dictation.state !== 'idle')
+      // Down at the press, back at the key (or Esc): the person hears again while the text is being made.
+      others?.want(othersWhileDictating())
       refreshTray()
     },
     log: dictationLog,
@@ -4633,6 +4647,9 @@ function start(): void {
     log: win => logPageErrors(win, 'screenshots'),
     say: log,
   })
+  others = new OtherSounds({ script: unpacked('dist', 'audio-worker.js'), journal: path.join(userDir(), 'quieted.json'), self: process.execPath, log })
+  // A run that stopped mid-phrase left a program lowered: Windows keeps that volume, so it is given back now.
+  others.heal()
   recorder = new ScreenRecorder({
     page: path.join(app.getAppPath(), 'media', 'record.html'),
     edge: path.join(app.getAppPath(), 'media', 'record-edge.html'),
@@ -4717,6 +4734,13 @@ if (!theOnlyOne) {
     quitting = true
     // Quitting within a paste's moment: what the person had goes back now, while the card's window can still own the clipboard.
     clipGuard.flush()
+    // Quitting mid-phrase: other programs get their sound back first, at once.
+    if (others?.quiet && !othersBack) {
+      event.preventDefault()
+      othersBack = true
+      void others.quit().finally(() => app.quit())
+      return
+    }
     // A recording is finished first, for a few seconds at most; then Kryakl goes on quitting.
     if (recorder?.active && !recordingClosed) {
       event.preventDefault()
@@ -4738,6 +4762,7 @@ if (!theOnlyOne) {
       ['translator', () => translator?.dispose()],
       ['translation models', () => llmFiles?.dispose()],
       ['keyboard', () => keyboard?.dispose()],
+      ['other sounds', () => others?.dispose()],
       ['learning', () => learned?.flush()],
       ['talks', () => talks?.flush()],
       ['screenshots', () => shotsEditor?.dispose()],

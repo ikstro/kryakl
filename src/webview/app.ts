@@ -26,6 +26,7 @@ import { COPY_TWICE_KEYS, DEFAULTS, EDIT_OWN_MAX, EDIT_STYLES, keptForm, myLangu
 import type { AppPart } from '../typist'
 // app.ts has a languageName of its own (a code's English name); the interface's is langName here.
 import { YO_MODES, type YoMode } from '../dicttext'
+import { OTHERS_MODES, type OthersMode } from '../quieter'
 import { byName, formatDate, languageName as langName, levelName, numberText, setUiLanguage, t, uiLanguage, type Key } from '../i18n'
 import { engineMessage } from '../i18n/engine'
 import { ZOOM_SCALES, type ZoomScale } from '../recordmodel'
@@ -2343,6 +2344,7 @@ function voicePage(v: AppView): HTMLElement[] {
       },
       t('dictate.soundNote'),
     ),
+    othersRow(s.dictateOthers),
     navCard(null, t('typed.title'), t('typed.titleNote'), null, () => openSub('typed'), 'typed'),
     aside('info', t('dictate.escNote')),
     el('p', { class: 'privacy' }, lucide(groqDictate(v) ? 'cloud' : 'lock', 's'), t(groqDictate(v) ? 'dictate.privacyGroq' : 'dictate.privacy')),
@@ -2355,6 +2357,25 @@ function hearDictation(): void {
   for (const [name, at] of [['start', 0], ['done', 700]] as const) {
     setTimeout(() => void new Audio(`dictation-${name}.wav`).play().catch(() => undefined), at)
   }
+}
+
+/** What a phrase does to other programs' sound (quieter.ts), the note saying what the choice does. */
+function othersRow(mode: OthersMode): HTMLElement {
+  const names: Record<OthersMode, [Key, Key]> = {
+    keep: ['dictate.othersKeep', 'dictate.othersKeepNote'],
+    lower: ['dictate.othersLower', 'dictate.othersLowerNote'],
+    mute: ['dictate.othersMute', 'dictate.othersMuteNote'],
+    pause: ['dictate.othersPause', 'dictate.othersPauseNote'],
+  }
+  return row(
+    t('dictate.others'),
+    [t(names[mode][1])],
+    select(
+      mode,
+      OTHERS_MODES.map(m => [m, t(names[m][0])] as [OthersMode, string]),
+      dictateOthers => save({ dictateOthers }),
+    ),
+  )
 }
 
 /** Voice typing › The typed text: exact rules for what is typed, with no model (dicttext.ts). */

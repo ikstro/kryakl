@@ -72,6 +72,8 @@ const field = { ...keyboard, entryPoints: ['src/field-worker.ts'], outfile: 'dis
 const shotWorker = { ...keyboard, entryPoints: ['src/shot-worker.ts'], outfile: 'dist/shot-worker.js' }
 /** The parts of a window under a screenshot's pointer: UI Automation through koffi. */
 const elementsWorker = { ...keyboard, entryPoints: ['src/elements-worker.ts'], outfile: 'dist/elements-worker.js' }
+/** The sound of other programs while a phrase is dictated: Core Audio and the media panel through koffi. */
+const audioWorker = { ...keyboard, entryPoints: ['src/audio-worker.ts'], outfile: 'dist/audio-worker.js' }
 
 /** @type {import('esbuild').BuildOptions} */
 const card = {
@@ -102,7 +104,7 @@ const recordPage = { ...card, entryPoints: ['src/webview/record.ts'], outfile: '
 /** The badge's audio thread: the microphone as 16 kHz samples for the engine (an AudioWorklet, loaded by URL). */
 const pcmWorklet = { ...card, entryPoints: ['src/webview/pcm-worklet.ts'], outfile: 'media/pcm-worklet.js' }
 
-const all = [main, preload, voice, translator, keyboard, field, shotWorker, elementsWorker, card, appWindow, dictation, menuWindow, talkWindow, shotPage, shotsPage, recordPage, pcmWorklet]
+const all = [main, preload, voice, translator, keyboard, field, shotWorker, elementsWorker, audioWorker, card, appWindow, dictation, menuWindow, talkWindow, shotPage, shotsPage, recordPage, pcmWorklet]
 if (watch) {
   const contexts = await Promise.all(all.map(o => context(o)))
   await Promise.all(contexts.map(c => c.watch()))

@@ -126,6 +126,11 @@ export class ScreenRecorder {
     return this.state === 'rolling'
   }
 
+  /** The system's sound goes into the file: other programs' volume is left alone meanwhile, or the video would dip with each dictated phrase. */
+  get recordsSystem(): boolean {
+    return this.active && !!this.request?.sound.system
+  }
+
   async start(request: RecordRequest): Promise<void> {
     if (this.active) return
     this.closeStrip()
