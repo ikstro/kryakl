@@ -169,7 +169,10 @@ export class SelectionTip {
       focusable: false,
       title: t('app.name'),
       backgroundColor: this.o.background(),
-      webPreferences: { preload: this.o.preload, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+      // The window shows only once its page has measured the translation (`tipSize`), and a page throttled in the
+      // background measures nothing once the window has been hidden, even before it ever showed (measured 2026-12-01:
+      // a tip after a selection that copied nothing, or after the first tip, never came up). As the menu's window.
+      webPreferences: { preload: this.o.preload, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false },
     })
     frameWindow(win, { corner: 'round', border: this.o.border() })
     calmWhenHidden(win)
