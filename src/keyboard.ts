@@ -1,6 +1,6 @@
 // The main process's side of the keyboard helper (kbd-worker.ts): the thread
 // runs only while one of its parts is on (the switch key, fixing as one types,
-// the fix key, the layout badge) or a key field of the app window waits for a
+// the fix key, the layout badge, the translation over the selection) or a key field of the app window waits for a
 // key (`record`), and gets the settings each time they change.
 // The badge itself is a small window that never takes focus or clicks.
 
@@ -13,7 +13,7 @@ import koffi from 'koffi'
 import { calmWhenHidden } from './calm'
 import { isAccelerator, isCopyTwice } from './hotkey'
 import type { LearnedConfig } from './learning'
-import type { Rect } from './placement'
+import type { Point, Rect } from './placement'
 import { RECORD_MS, type KbdConfig, type KbdIn, type KbdOut, type KeyAction, type Learned, type LostKey } from './typist'
 import type { KeyboardLayout } from './protocol'
 import { myLanguages, type Settings } from './settings'
@@ -67,6 +67,10 @@ export type KeyboardEvents = {
   menuKey(code: string): void
   /** Another key, a click elsewhere or another window closed the menu. */
   menuClosed(): void
+  /** Text was selected with the mouse while the tip's modifier was held, now let go: where the button went down and up (physical pixels). */
+  tipSelected(from: Point, to: Point): void
+  /** A click, a key or the wheel: the translation over the selection goes. */
+  tipAway(): void
   failed(message: string): void
 }
 
@@ -152,7 +156,7 @@ export class KeyboardHelper {
     const on = !s.paused
     const layoutKeys = on && s.switchOn ? s.layoutKeys : {}
     const apps = Object.fromEntries(s.apps.map(a => [a.exe, { off: a.off, layout: a.layout }]))
-    const watched = on && (s.autoFix || s.layoutBadge || s.trayLayout || s.switchSound || Object.keys(layoutKeys).length > 0 || s.apps.some(a => a.layout))
+    const watched = on && (s.autoFix || s.tipOn || s.layoutBadge || s.trayLayout || s.switchSound || Object.keys(layoutKeys).length > 0 || s.apps.some(a => a.layout))
     this.needed = Object.keys(keys).length > 0 || watched
     if (!this.needed && !this.recording) return this.stop()
     const config: KbdConfig = {
@@ -173,10 +177,12 @@ export class KeyboardHelper {
       languages: myLanguages(s),
       apps: on ? apps : {},
       keepWords: s.keepWords,
-      learn: on && s.learn,
+      // Learning is for fixing: with neither fixing as one types nor the fix key, no field is asked about and nothing counted.
+      learn: on && s.learn && (s.autoFix || !!keys.fix),
       ...learned,
       quietFullScreen: s.quietFullScreen,
       words: Object.fromEntries(FIX_LANGUAGES.map(code => [code, path.join(this.wordsDir, `${code}.txt`)])),
+      tip: on && s.tipOn ? s.tipMod : '',
     }
     // Kept for a key field alone: no part of it acts (nothing is fixed, so nothing is learned).
     if (!this.needed) config.learn = false
@@ -248,6 +254,11 @@ export class KeyboardHelper {
   /** The menu on one key opened or closed: while open the thread takes its keys (`codes`), and knows where it is on the screen (`rect`, physical pixels). */
   menu(on: boolean, codes: string[] = [], rect?: Rect): void {
     this.post(rect ? { type: 'menu', on, codes, rect } : { type: 'menu', on, codes })
+  }
+
+  /** The translation over the selection shows, or no longer: while it shows, the thread says when a click, a key or the wheel puts it away. */
+  tip(on: boolean): void {
+    if (this.worker) this.post({ type: 'tip', on })
   }
 
   /** The fix key's action, asked by the menu. */
@@ -354,6 +365,12 @@ export class KeyboardHelper {
         return
       case 'menuClosed':
         this.events.menuClosed()
+        return
+      case 'tipSelected':
+        this.events.tipSelected(message.from, message.to)
+        return
+      case 'tipAway':
+        this.events.tipAway()
         return
       case 'error':
         this.events.failed(message.message)

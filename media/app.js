@@ -1771,6 +1771,13 @@
     "act.listenNote": "the English is read aloud, the translation under it",
     "act.inPlace": "Replace with translation",
     "act.inPlaceNote": "no window, right in the text",
+    "tip.title": "Translate in a tooltip",
+    "tip.note": "Select text with the mouse while holding {key}: the translation shows above it when you let go",
+    "tip.key": "Key to hold",
+    "tip.keyNote": "while the mouse selects; it translates with the same model as Translate",
+    "tip.withMouse": "+ select",
+    "tip.cut": "Only the beginning is translated",
+    "tip.byGroq": "Translated by Groq",
     "act.selected": "Selected text",
     "act.screen": "Text on the screen",
     "act.screenNote": "draw a box around the text",
@@ -3488,6 +3495,13 @@
     "act.listenNote": "\u0430\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0439 \u0437\u0432\u0443\u0447\u0438\u0442, \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043F\u043E\u0434 \u043D\u0438\u043C",
     "act.inPlace": "\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u043E\u043C",
     "act.inPlaceNote": "\u0431\u0435\u0437 \u043E\u043A\u043D\u0430, \u043F\u0440\u044F\u043C\u043E \u0432 \u0442\u0435\u043A\u0441\u0442\u0435",
+    "tip.title": "\u041F\u0435\u0440\u0435\u0432\u043E\u0434 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u043E\u0439 \u043F\u0440\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0438",
+    "tip.note": "\u0412\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u043C\u044B\u0448\u044C\u044E, \u0434\u0435\u0440\u0436\u0430 {key}: \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u043D\u0430\u0434 \u043D\u0438\u043C, \u043A\u043E\u0433\u0434\u0430 \u043E\u0442\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043A\u043B\u0430\u0432\u0438\u0448\u0443",
+    "tip.key": "\u041A\u043B\u0430\u0432\u0438\u0448\u0430, \u043A\u043E\u0442\u043E\u0440\u0443\u044E \u0434\u0435\u0440\u0436\u0430\u0442\u044C",
+    "tip.keyNote": "\u043F\u043E\u043A\u0430 \u0432\u044B\u0434\u0435\u043B\u044F\u0435\u0442\u0435 \u043C\u044B\u0448\u044C\u044E; \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u0438\u0442 \u0442\u0430 \u0436\u0435 \u043C\u043E\u0434\u0435\u043B\u044C, \u0447\u0442\u043E \u0438 \xAB\u041F\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438\xBB",
+    "tip.withMouse": "+ \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435",
+    "tip.cut": "\u041F\u0435\u0440\u0435\u0432\u0435\u0434\u0435\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430\u0447\u0430\u043B\u043E",
+    "tip.byGroq": "\u041F\u0435\u0440\u0435\u0432\u0451\u043B Groq",
     "act.selected": "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442",
     "act.screen": "\u0422\u0435\u043A\u0441\u0442 \u0441 \u044D\u043A\u0440\u0430\u043D\u0430",
     "act.screenNote": "\u043E\u0431\u0432\u0435\u0434\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u0440\u0430\u043C\u043A\u043E\u0439",
@@ -5205,6 +5219,13 @@
     "act.listenNote": "\u0430\u043D\u0433\u043B\u0456\u0439\u0441\u044C\u043A\u0430 \u0437\u0432\u0443\u0447\u0438\u0442\u044C, \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434 \u043F\u0456\u0434 \u043D\u0435\u044E",
     "act.inPlace": "\u0417\u0430\u043C\u0456\u043D\u0438\u0442\u0438 \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u043E\u043C",
     "act.inPlaceNote": "\u0431\u0435\u0437 \u0432\u0456\u043A\u043D\u0430, \u043F\u0440\u043E\u0441\u0442\u043E \u0432 \u0442\u0435\u043A\u0441\u0442\u0456",
+    "tip.title": "\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0434 \u043F\u0456\u0434\u043A\u0430\u0437\u043A\u043E\u044E \u043F\u0456\u0434 \u0447\u0430\u0441 \u0432\u0438\u0434\u0456\u043B\u0435\u043D\u043D\u044F",
+    "tip.note": "\u0412\u0438\u0434\u0456\u043B\u0456\u0442\u044C \u0442\u0435\u043A\u0441\u0442 \u043C\u0438\u0448\u0435\u044E, \u0442\u0440\u0438\u043C\u0430\u044E\u0447\u0438 {key}: \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434 \u0437\u2019\u044F\u0432\u0438\u0442\u044C\u0441\u044F \u043D\u0430\u0434 \u043D\u0438\u043C, \u0449\u043E\u0439\u043D\u043E \u0432\u0456\u0434\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043A\u043B\u0430\u0432\u0456\u0448\u0443",
+    "tip.key": "\u041A\u043B\u0430\u0432\u0456\u0448\u0430, \u044F\u043A\u0443 \u0442\u0440\u0438\u043C\u0430\u0442\u0438",
+    "tip.keyNote": "\u043F\u043E\u043A\u0438 \u0432\u0438\u0434\u0456\u043B\u044F\u0454\u0442\u0435 \u043C\u0438\u0448\u0435\u044E; \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u0430\u0454 \u0442\u0430 \u0441\u0430\u043C\u0430 \u043C\u043E\u0434\u0435\u043B\u044C, \u0449\u043E \u0439 \xAB\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0441\u0442\u0438\xBB",
+    "tip.withMouse": "+ \u0432\u0438\u0434\u0456\u043B\u0435\u043D\u043D\u044F",
+    "tip.cut": "\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u0435\u043D\u043E \u043B\u0438\u0448\u0435 \u043F\u043E\u0447\u0430\u0442\u043E\u043A",
+    "tip.byGroq": "\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0432 Groq",
     "act.selected": "\u0412\u0438\u0434\u0456\u043B\u0435\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442",
     "act.screen": "\u0422\u0435\u043A\u0441\u0442 \u0437 \u0435\u043A\u0440\u0430\u043D\u0430",
     "act.screenNote": "\u043E\u0431\u0432\u0435\u0434\u0456\u0442\u044C \u0442\u0435\u043A\u0441\u0442 \u0440\u0430\u043C\u043A\u043E\u044E",
@@ -5550,6 +5571,7 @@
 
   // src/settings.ts
   var RATES = [0.75, 0.9, 1, 1.15, 1.3, 1.5];
+  var TIP_MODS = ["Shift", "Control", "Alt"];
   var SWITCH_SOUNDS = ["glass", "pluck", "string", "duck"];
   var TALK_LEVELS = ["A2", "B1", "B2"];
   var TALK_ABOUT_MAX = 500;
@@ -5586,6 +5608,8 @@
     translateKey: "",
     textKey: "Control+Alt+T",
     inPlaceKey: "",
+    tipOn: true,
+    tipMod: "Shift",
     checkKey: "",
     typeKey: "",
     typeCheckKey: "",
@@ -9221,6 +9245,29 @@
       el("span", { class: "kc" }, caps(s[k.key], k.chain))
     );
   }
+  function withMouse(cap) {
+    cap.append(el("span", { class: "x2" }, t("tip.withMouse")));
+    return cap;
+  }
+  function tipLine(s) {
+    const open2 = () => go("translate", void 0, t("tip.title"));
+    return el(
+      "div",
+      {
+        class: "hkey",
+        role: "button",
+        tabindex: 0,
+        onclick: open2,
+        onkeydown: (event) => {
+          const key = event.key;
+          if (key === "Enter" || key === " ") event.preventDefault(), open2();
+        }
+      },
+      el("span", { class: "kn" }, t("tip.title")),
+      el("span", { class: "kw" }, `${TITLES.translate} \u203A ${t("act.selected")}`),
+      el("span", { class: "kc" }, withMouse(caps(s.tipMod)))
+    );
+  }
   function homeNodes(v) {
     const s = v.settings;
     const sample = sampleOf(s.native);
@@ -9243,8 +9290,9 @@
             d.progress !== void 0 ? pct(d.progress) : null
           )
         ),
-        grp(t("home.yourKeys"), set.length || void 0),
+        grp(t("home.yourKeys"), set.length + (s.tipOn ? 1 : 0) || void 0),
         ...set.map((k) => keyLine(k, s)),
+        s.tipOn ? tipLine(s) : null,
         unset ? el("p", { class: "unset" }, t("home.unset", { n: unset })) : null,
         el(
           "div",
@@ -10415,6 +10463,25 @@
     if (v.settings.remote.llm) return "Groq";
     return `${levelName(v.settings.model)}${stateText(v.models[v.settings.model])}`;
   }
+  function tipRows(v) {
+    const s = v.settings;
+    const key = hotkeyLabel(s.tipMod);
+    return [
+      toggle(t("tip.title"), s.tipOn, (tipOn) => save({ tipOn }), t("tip.note", { key })),
+      ...s.tipOn ? [
+        row(
+          t("tip.key"),
+          [t("tip.keyNote")],
+          seg(
+            s.tipMod,
+            TIP_MODS.map((m) => [m, hotkeyLabel(m)]),
+            (tipMod) => save({ tipMod }),
+            true
+          )
+        )
+      ] : []
+    ];
+  }
   function translatePage(v) {
     const s = v.settings;
     const [state, note] = translatorChip(v);
@@ -10428,6 +10495,7 @@
       keyRow("translateKey", t("act.translate"), t("act.translateNote"), !v.keysOk.translate),
       keyRow("selectKey", t("act.listen"), t("act.listenNote"), !v.keysOk.select),
       keyRow("inPlaceKey", t("act.inPlace"), t("act.inPlaceNote"), !v.keysOk.inPlace),
+      ...tipRows(v),
       grp(t("act.screen")),
       keyRow("textKey", t("act.translate"), t("act.screenNote"), !v.keysOk.text),
       keyRow("snipKey", t("act.listen"), t("act.screenNote"), !v.keysOk.snip),

@@ -65,6 +65,23 @@ describe('the menu on one key', () => {
   })
 })
 
+describe('the translation over the selection', () => {
+  test('is a page of its own, sends its own messages and no other, and no other page sends them', () => {
+    expect(pageOf('file:///C:/app/media/tip.html?lang=uk&frame=dwm')).toBe('tip')
+    for (const type of ['tipReady', 'tipSize']) {
+      expect(messageAllowed('tip', type), type).toBe(true)
+      for (const page of ['app', 'card', 'dictation', 'talk', 'menu', 'shot'] as const) expect(messageAllowed(page, type), `${page} ${type}`).toBe(false)
+    }
+    for (const type of ['saveSettings', 'copyText', 'speak', 'tray', 'lookup', 'openLink', 'menuPick', 'saveWord']) expect(messageAllowed('tip', type), type).toBe(false)
+  })
+
+  test('changes no setting, asks for no microphone and calls nothing', () => {
+    expect(patchAllowed('tip', { tipOn: false })).toBe(false)
+    expect(mediaAllowed('tip')).toBe(false)
+    expect(callAllowed('tip', { call: 'speech', method: 'POST', route: '/dictate' })).toBe(false)
+  })
+})
+
 describe('a screenshot', () => {
   test('is a page of its own, sends its own messages and no other, and no other page sends them', () => {
     expect(pageOf('file:///C:/app/media/shot.html?lang=ru')).toBe('shot')

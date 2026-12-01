@@ -22,7 +22,7 @@ import type { ChromeIssue, ChromeProfileCheck } from '../chromecheck'
 import type { AppTab, AppView, DiffPart, Feature, KeyboardLayout, MistakeEntry, SavedWord, Settings, StorageId, StoragePart, StorageView, ToView, TutorHost } from '../protocol'
 import { LANGUAGES } from '../languages'
 import { translationAdvice, type LevelFit } from '../hardware'
-import { COPY_TWICE_KEYS, DEFAULTS, EDIT_OWN_MAX, EDIT_STYLES, keptForm, myLanguages, RATES, SWITCH_SOUNDS, TALK_ABOUT_MAX, TALK_LEVELS, type AppRule, type LlmModel, type TalkLevel, type ThemeMode, type TranslationLevel } from '../settings'
+import { COPY_TWICE_KEYS, DEFAULTS, EDIT_OWN_MAX, EDIT_STYLES, keptForm, myLanguages, RATES, SWITCH_SOUNDS, TALK_ABOUT_MAX, TALK_LEVELS, TIP_MODS, type AppRule, type LlmModel, type TalkLevel, type ThemeMode, type TranslationLevel } from '../settings'
 import type { AppPart } from '../typist'
 // app.ts has a languageName of its own (a code's English name); the interface's is langName here.
 import { YO_MODES, type YoMode } from '../dicttext'
@@ -444,6 +444,33 @@ function keyLine(k: HomeKey, s: Settings): HTMLElement {
   )
 }
 
+/** A modifier's keycap and, after it, the mouse that selects. */
+function withMouse(cap: HTMLElement): HTMLElement {
+  cap.append(el('span', { class: 'x2' }, t('tip.withMouse')))
+  return cap
+}
+
+/** The translation over the selection among the keys on Home: its modifier and the mouse; a tap opens its line on the Translate page. */
+function tipLine(s: Settings): HTMLElement {
+  const open = () => go('translate', undefined, t('tip.title'))
+  return el(
+    'div',
+    {
+      class: 'hkey',
+      role: 'button',
+      tabindex: 0,
+      onclick: open,
+      onkeydown: (event: Event) => {
+        const key = (event as KeyboardEvent).key
+        if (key === 'Enter' || key === ' ') (event.preventDefault(), open())
+      },
+    },
+    el('span', { class: 'kn' }, t('tip.title')),
+    el('span', { class: 'kw' }, `${TITLES.translate} › ${t('act.selected')}`),
+    el('span', { class: 'kc' }, withMouse(caps(s.tipMod))),
+  )
+}
+
 function homeNodes(v: AppView): HTMLElement[] {
   const s = v.settings
   const sample = sampleOf(s.native)
@@ -466,8 +493,9 @@ function homeNodes(v: AppView): HTMLElement[] {
           d.progress !== undefined ? pct(d.progress) : null,
         ),
       ),
-      grp(t('home.yourKeys'), set.length || undefined),
+      grp(t('home.yourKeys'), set.length + (s.tipOn ? 1 : 0) || undefined),
       ...set.map(k => keyLine(k, s)),
+      s.tipOn ? tipLine(s) : null,
       unset ? el('p', { class: 'unset' }, t('home.unset', { n: unset })) : null,
       el(
         'div',
@@ -2006,6 +2034,29 @@ function checkValue(v: AppView): string {
   return `${levelName(v.settings.model)}${stateText(v.models[v.settings.model])}`
 }
 
+/** The translation over the selection: a switch, and while it is on, the key held as the mouse lets go. */
+function tipRows(v: AppView): HTMLElement[] {
+  const s = v.settings
+  const key = hotkeyLabel(s.tipMod)
+  return [
+    toggle(t('tip.title'), s.tipOn, tipOn => save({ tipOn }), t('tip.note', { key })),
+    ...(s.tipOn
+      ? [
+          row(
+            t('tip.key'),
+            [t('tip.keyNote')],
+            seg(
+              s.tipMod,
+              TIP_MODS.map(m => [m, hotkeyLabel(m)]),
+              tipMod => save({ tipMod }),
+              true,
+            ),
+          ),
+        ]
+      : []),
+  ]
+}
+
 function translatePage(v: AppView): HTMLElement[] {
   const s = v.settings
   const [state, note] = translatorChip(v)
@@ -2019,6 +2070,7 @@ function translatePage(v: AppView): HTMLElement[] {
     keyRow('translateKey', t('act.translate'), t('act.translateNote'), !v.keysOk.translate),
     keyRow('selectKey', t('act.listen'), t('act.listenNote'), !v.keysOk.select),
     keyRow('inPlaceKey', t('act.inPlace'), t('act.inPlaceNote'), !v.keysOk.inPlace),
+    ...tipRows(v),
     grp(t('act.screen')),
     keyRow('textKey', t('act.translate'), t('act.screenNote'), !v.keysOk.text),
     keyRow('snipKey', t('act.listen'), t('act.screenNote'), !v.keysOk.snip),

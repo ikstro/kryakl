@@ -25,6 +25,10 @@ export const RATES: readonly number[] = [0.75, 0.9, 1, 1.15, 1.3, 1.5]
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
+/** The modifier held as the mouse lets go of a selection for its translation over it (`tipMod`). */
+export const TIP_MODS = ['Shift', 'Control', 'Alt'] as const
+export type TipMod = (typeof TIP_MODS)[number]
+
 /** The sounds of a layout switch, media/switch/<name>-<1|2|3>.wav (English's note, then the others' lower): glass and pluck are Kenney's (CC0), string and duck Kryakl's own. */
 export const SWITCH_SOUNDS = ['glass', 'pluck', 'string', 'duck'] as const
 export type SwitchSound = (typeof SWITCH_SOUNDS)[number]
@@ -118,6 +122,13 @@ export type Settings = {
   textKey: string
   /** Translate the selection in place: the translation pasted over it, no card. */
   inPlaceKey: string
+  /**
+   * A translation over the selection (2026-11-30, tipwindow.ts): text selected
+   * with the mouse while `tipMod` is held as the button is let go is translated
+   * in a tooltip above it, once the modifier is let go; on by default (the owner).
+   */
+  tipOn: boolean
+  tipMod: TipMod
   /** Check my English: the selection's mistakes in the card, set right, Paste over it (checker.ts). */
   checkKey: string
   /** An empty card to type into, from anywhere: the translator, the checker (the tray's Type to translate…, Check my English…). */
@@ -296,6 +307,8 @@ export const DEFAULTS: Settings = {
   translateKey: '',
   textKey: 'Control+Alt+T',
   inPlaceKey: '',
+  tipOn: true,
+  tipMod: 'Shift',
   checkKey: '',
   typeKey: '',
   typeCheckKey: '',
@@ -528,6 +541,8 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     translateKey: key(r.translateKey, DEFAULTS.translateKey),
     textKey: key(r.textKey, DEFAULTS.textKey),
     inPlaceKey: key(r.inPlaceKey, DEFAULTS.inPlaceKey),
+    tipOn: flag(r.tipOn, DEFAULTS.tipOn),
+    tipMod: TIP_MODS.find(m => m === r.tipMod) ?? DEFAULTS.tipMod,
     checkKey: key(r.checkKey, DEFAULTS.checkKey),
     typeKey: key(r.typeKey, DEFAULTS.typeKey),
     typeCheckKey: key(r.typeCheckKey, DEFAULTS.typeCheckKey),

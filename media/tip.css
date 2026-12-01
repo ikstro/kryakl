@@ -1,0 +1,139 @@
+/* The translation over the selection: a small frameless window above the text
+   selected with a modifier held (tipwindow.ts), which never takes the keyboard
+   or a click. Only the translation, and a quiet line when Groq made it or Fast
+   stood in. The window is as big as the text (tip.ts measures it); Windows 11
+   draws its edge, shadow and corners (dwm.ts). Colors and faces are theme.css's. */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* Windows 11 draws the edge; the pixel stays, so the size holds. */
+html.dwm {
+  border-color: transparent;
+}
+
+body {
+  margin: 0;
+  font: 400 var(--t-body) / 1.5 var(--font);
+  color: var(--text);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+/* As wide as its text, up to a comfortable line; measured whatever the window's size. */
+.tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 440px;
+  padding: 8px 12px 9px;
+  /* The sweep (sweep.ts) settles a sentence in this tone: here the translation is the text itself. */
+  --translation: var(--text);
+}
+
+.tip p {
+  margin: 0 0 6px;
+}
+
+.tip .out > :last-child {
+  margin-bottom: 0;
+}
+
+span.t > .w {
+  white-space: pre-wrap;
+}
+
+/* Fast's draft while a model or Groq improves it: the card's quieter tone and its passing light. */
+span.t.draft {
+  color: var(--draft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  span.t.draft:not(.fading) {
+    background-image: linear-gradient(100deg, var(--draft) 38%, var(--shine) 50%, var(--draft) 62%);
+    background-size: 60vw 100%;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-color: var(--draft);
+    background-clip: text;
+    color: transparent;
+    animation: draft-shine 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
+
+@keyframes draft-shine {
+  from {
+    background-position: -60vw 0;
+  }
+  to {
+    background-position: 100vw 0;
+  }
+}
+
+/* Nothing in yet: three quiet dots. */
+.waiting {
+  color: var(--muted);
+  letter-spacing: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .waiting {
+    animation: waiting 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes waiting {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: var(--t-caption);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.foot:empty {
+  display: none;
+}
+
+.foot svg.lu {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.foot .amber {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+/* Taller than the screen allows (40 % of it): what is cut fades out. */
+html.over::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  background: linear-gradient(to bottom, transparent, var(--surface));
+}

@@ -97,7 +97,7 @@ import { dropFiles } from './recordmodel'
 import { ShotsEditor } from './shotseditor'
 import { ShotOverlay, type ShotOutcome } from './shotwindow'
 import { placeNear, resize, type Point } from './placement'
-import type { AppTab, AppView, BusyPart, CardKind, CardState, CheckResult, DictationMode, DictionaryStatus, GlossMissing, HostCall, HostVoice, Refused, ShotAction, StorageId, StoragePart, StorageView, TalkWindowView, TextResult, ToHost, ToView, TranslationState, TrayCommand, TrayView, ViewConfig } from './protocol'
+import type { AppTab, AppView, BusyPart, CardKind, CardState, CheckResult, DictationMode, DictionaryStatus, GlossMissing, HostCall, HostVoice, Refused, ShotAction, StorageId, StoragePart, StorageView, TalkWindowView, TextResult, TipView, ToHost, ToView, TranslationState, TrayCommand, TrayView, ViewConfig } from './protocol'
 import { draftsIn, englishHtml, textOutHtml, translationHtml } from './render'
 import { issueUrl, mailUrl, makeReport, namesHere, reportName, type ReportFacts } from './report'
 import { CaptureStore } from './dictcapture'
@@ -131,6 +131,7 @@ import {
   type TextLine,
   type Translate,
 } from './translate'
+import { SelectionTip } from './tipwindow'
 import { TranslationLog } from './translationlog'
 import { trayMenuTemplate } from './traymenu'
 import type { Translator } from './translator'
@@ -364,6 +365,8 @@ let othersBack = false
 let quickShot: { purpose: 'listen' | 'translate'; via?: string } | undefined
 /** The menu on one key, by the text cursor. */
 let oneKeyMenu: KryaklMenu | undefined
+/** The translation over a selection made with a modifier held (tipwindow.ts). */
+let selectionTip: SelectionTip | undefined
 let keyboardTrouble: string | undefined
 let lastApp: string | undefined
 /** A program run as administrator was in front lately: Windows keeps its keys from Kryakl's hooks. */
@@ -640,6 +643,7 @@ function applyUiLanguage(): void {
   }
   dictation?.languageChanged()
   oneKeyMenu?.languageChanged()
+  selectionTip?.languageChanged()
   shots?.languageChanged()
   shotsEditor?.languageChanged()
 }
@@ -665,6 +669,7 @@ function applyColors(): void {
     frameWindow(talkWin, { corner: 'round', border: borderColor() })
   }
   oneKeyMenu?.repaint()
+  selectionTip?.repaint()
   shotsEditor?.repaint()
   // The dictation badge needs nothing: its page draws its ground and edge, and follows the theme itself.
 }
@@ -1064,7 +1069,8 @@ function post(message: ToView): void {
 }
 
 /** What a text is picked for: the card that reads its English aloud, the translator, its translation pasted over it, or its English checked. */
-type Purpose = 'listen' | 'translate' | 'inPlace' | 'check'
+/** What a selection is copied for: read aloud, the translator, translated in place, checked, or translated over it (`tip`). */
+type Purpose = 'listen' | 'translate' | 'inPlace' | 'check' | 'tip'
 
 let languageWordsRead: LanguageWords | undefined
 /** The words that tell a text's language, read once. */
@@ -1675,6 +1681,7 @@ function setCardHeight(px: number): void {
 function onMessage(message: ToHost, page: Page): void {
   if (dictation?.onMessage(message)) return
   if (oneKeyMenu?.onMessage(message)) return
+  if (selectionTip?.onMessage(message)) return
   const asker: VoicePage = page === 'talk' ? 'talk' : 'card'
   switch (message.type) {
     case 'clearDictation':
@@ -2703,6 +2710,75 @@ async function translateInPlace(text: string, at: Point, window: bigint, via?: s
   }
 }
 
+/** A selection's translation over it takes this much of it at most; the tip says when there was more. */
+const TIP_MAX_CHARS = 1500
+/** Nothing translated this long after the text is in: the tip shows its dots meanwhile. */
+const TIP_DOTS_MS = 250
+
+/** The tip asked last (selectionTip's number). */
+let tipAsked = 0
+
+/**
+ * Text selected with the mouse while the tip's modifier was held, now let go
+ * (typist.ts `armTip`): Kryakl copies it as the selection keys do and shows its
+ * translation over it. Not over Kryakl's own windows. Nothing copied (a click
+ * with Shift that selected nothing): nothing shows, and nothing is said.
+ */
+function tipSelected(from: Point, to: Point): void {
+  const tip = selectionTip
+  if (!tip || !settings.tipOn || settings.paused) return
+  const front = foreground()
+  if (front.pid === process.pid) return
+  const id = tip.begin(from, to, front.hwnd)
+  tipAsked = id
+  selection('tip', undefined, () => {
+    if (tip.wanted(id)) tip.hide()
+  })
+}
+
+/**
+ * The translation over the selection, by the level every card uses (Fast,
+ * a model here or Groq): Fast's draft first while a model or Groq improves it,
+ * as in the card; Fast standing in for a busy model or a Groq that did not
+ * answer says so in a quiet line. Kept out of Recent translations: a glance,
+ * not a translation kept. Fast's models for the pair not here yet: the
+ * translator opens instead, which downloads them (as Translate in place does).
+ */
+async function showTip(text: string, at: Point, window?: bigint): Promise<void> {
+  const tip = selectionTip
+  const id = tipAsked
+  if (!tip?.wanted(id)) return
+  const { from, to } = textState(text)
+  const job = translationJob([from, to])
+  if ([from, to].some(code => code !== 'en' && job.t.state(code).status !== 'ready')) {
+    tip.hide()
+    return translateWindow(text, at, window)
+  }
+  const cut = text.length > TIP_MAX_CHARS
+  const view = (lines: TextLine[], extra: Partial<TipView> = {}): TipView => ({ lines, waiting: false, groq: false, note: '', cut, ...extra })
+  const dots = setTimeout(() => tip.update(id, view([], { waiting: true })), TIP_DOTS_MS)
+  let now: TextLine[] = []
+  const update = every(UPDATE_MS, () => {
+    clearTimeout(dots)
+    tip.update(id, view(now))
+  })
+  try {
+    const lines = await translatePairs(text.slice(0, TIP_MAX_CHARS), from, to, job.translate, job.t.direct, next => {
+      if (!tip.wanted(id)) return
+      now = next
+      update.ask()
+    })
+    const busy = job.busy()
+    const note = busy ? t(busy === 'card' ? 'badge.fastCard' : busy === 'remote' ? 'badge.fastRemote' : 'badge.fastProcessor') : ''
+    tip.update(id, view(lines, { note, groq: !busy && job.t === remoteTranslator }))
+  } catch (error) {
+    tip.update(id, view([], { note: t('main.notTranslated', { why: messageOf(error) }) }))
+  } finally {
+    clearTimeout(dots)
+    update.cancel()
+  }
+}
+
 /** A translation kept for the Translate page's recent ones. */
 function logTranslation(text: string, translation: string, from: string, to: string): void {
   translationLog.add({ text, translation, from, to })
@@ -3020,6 +3096,10 @@ function endSnip(): void {
 
 /** Shows a picked text by the pointer: the card to listen to, or the translator; `window`: where it was selected (`field`, the field in it), or pastes its translation over it. */
 function showText(text: string, purpose: Purpose, at: Point, window?: bigint, via?: string, field?: unknown): void {
+  if (purpose === 'tip') {
+    releaseField(field)
+    return void showTip(text, at, window)
+  }
   if (purpose === 'translate') return translateWindow(text, at, window, via, field)
   if (purpose === 'check') return checkWindow(text, at, window, via, field)
   releaseField(field)
@@ -4572,6 +4652,8 @@ function start(): void {
     },
     menuKey: code => oneKeyMenu?.key(code),
     menuClosed: () => oneKeyMenu?.closed(),
+    tipSelected,
+    tipAway: () => selectionTip?.hide(),
     failed: message => {
       keyboardTrouble = message
       log(`keyboard: ${message}`)
@@ -4593,6 +4675,15 @@ function start(): void {
     keys: (on, codes, rect) => keyboard.menu(on, codes, rect),
     run: runMenu,
     log: win => logPageErrors(win, 'menu'),
+  })
+  selectionTip = new SelectionTip({
+    page: path.join(app.getAppPath(), 'media', 'tip.html'),
+    preload: path.join(__dirname, 'preload.js'),
+    query: pageQuery,
+    background: cardColor,
+    border: borderColor,
+    keys: on => keyboard.tip(on),
+    log: win => logPageErrors(win, 'tip'),
   })
   shots = new ShotOverlay({
     page: path.join(app.getAppPath(), 'media', 'shot.html'),

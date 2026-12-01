@@ -45,7 +45,7 @@ import {
   type Stroke,
 } from './layoutfix'
 import { MENU_MOVES } from './menu'
-import type { Rect } from './placement'
+import type { Point, Rect } from './placement'
 import type { Press } from './winkbd'
 
 /** What a key does: switch or fix the layout here, or go to one layout; the others are the main process's. */
@@ -158,7 +158,12 @@ export type KbdConfig = {
   quietFullScreen: boolean
   /** The word lists by language code (media/layout/<code>.txt). */
   words: Record<string, string>
+  /** A translation over the selection: the modifier held as the mouse lets go of a selection; '' for none. */
+  tip: TipMod | ''
 }
+
+/** The modifiers a selection's translation may be asked with (`KbdConfig.tip`). */
+export type TipMod = Exclude<Mod, 'Super'>
 
 export type KbdIn =
   | { type: 'config'; config: KbdConfig }
@@ -180,6 +185,8 @@ export type KbdIn =
   | { type: 'menu'; on: boolean; codes?: string[]; rect?: Rect }
   /** The fix key's action, asked by the menu's item. */
   | { type: 'fix' }
+  /** The translation over the selection shows, or no longer: while it shows, a click, a key or the wheel puts it away (`tipAway`). */
+  | { type: 'tip'; on: boolean }
   | { type: 'quit' }
 
 export type KbdOut =
@@ -220,6 +227,13 @@ export type KbdOut =
   | { type: 'menuKey'; code: string }
   /** Another key, a click outside, or another window in front closed the menu; the key or click went on. */
   | { type: 'menuClosed' }
+  /**
+   * Text was selected with the mouse while the tip's modifier was held, and the modifier is let go now:
+   * translate the selection over it. Where the button went down and up, in physical pixels.
+   */
+  | { type: 'tipSelected'; from: Point; to: Point }
+  /** A click, a key or the wheel while the translation over the selection shows: it goes. */
+  | { type: 'tipAway' }
   | { type: 'error'; message: string }
 
 /** The kind of key whose letting go never reached the hook. */
@@ -308,6 +322,8 @@ const SWITCH_MISSED_MS = 500
 
 /** A modifier tapped alone counts while held no longer than this. */
 const TAP_MS = 600
+/** A selection's modifier let go later than this after the mouse asks for no translation: the person was doing something else. */
+const TIP_HOLD_MS = 10_000
 /** The keys kept: enough for a few sentences. */
 const MAX_RUN = 500
 /** A word stopped at this long without a key is fixed then, when fixing on a pause is on. */
@@ -366,6 +382,7 @@ export class Typist {
     salt: '',
     quietFullScreen: false,
     words: {},
+    tip: '',
   }
   private keys: Bound[] = []
   private keep = new Set<string>()
@@ -448,6 +465,10 @@ export class Typist {
   private menuOpen: { codes: ReadonlySet<string>; rect: Rect | undefined; hwnd: bigint; until: number } | undefined
   /** The left button went down on the menu: its release is the menu's too. */
   private clickInMenu = false
+  /** Text selected with the tip's modifier held, until the modifier is let go: where the button went down and up, in which window, when. */
+  private tipArmed: { mod: TipMod; from: Point; to: Point; hwnd: bigint; at: number } | undefined
+  /** The translation over the selection shows: the next click, key or turn of the wheel puts it away. */
+  private tipShown = false
 
   constructor(private readonly env: TypistEnv) {}
 
@@ -550,6 +571,11 @@ export class Typist {
       this.foreignKey(vk, down)
       return false
     }
+    // Any key but a modifier puts the translation over the selection away, and calls off one asked with the mouse.
+    if (down && !modOf(vk)) {
+      this.tipArmed = undefined
+      this.tipGone()
+    }
     if (this.recordKey(vk, down)) return true
     if (down && this.menuKey(vk)) return true
     // Typed while a fix is on its way: pressed again after it.
@@ -560,8 +586,10 @@ export class Typist {
     const mod = modOf(vk)
     if (!down) {
       this.held.delete(vk)
-      // An Alt or Win tap that is one of Kryakl's keys: its key-up is let go later, after a key that types nothing (VS Code's menu bar took the focus from its chat).
-      if (mod && this.onModifierUp(vk)) {
+      const tipped = !!mod && this.tipUp(vk)
+      // An Alt or Win tap that is one of Kryakl's keys, or Alt let go after a selection it asked to translate: its key-up is let go later,
+      // after a key that types nothing (VS Code's menu bar took the focus from its chat).
+      if (mod && (this.onModifierUp(vk) || (tipped && MENU_KEYS.has(vk)))) {
         this.env.mask(vk)
         return true
       }
@@ -778,6 +806,8 @@ export class Typist {
 
   /** A mouse event; true keeps it from the program (a side button that is a hotkey). */
   mouse(event: MouseEvent, x: number, y: number, time: number, button = 0): boolean {
+    // A click anywhere or the wheel puts the translation over the selection away (it never takes a click itself).
+    if (event !== 'left-up' && event !== 'x-up') this.tipGone()
     if (this.menuMouse(event, x, y, button)) return false
     if (event === 'x-down') {
       this.spoilTap()
@@ -793,6 +823,7 @@ export class Typist {
     } else if (event === 'x-up') {
       return this.swallowedButtons.delete(button)
     } else if (event === 'left-down') {
+      this.tipArmed = undefined
       this.spoilTap()
       this.resetRun()
       const d = this.lastDown
@@ -803,6 +834,7 @@ export class Typist {
       // A drag, a double or triple click, or a click with Shift selects.
       const d = this.lastDown
       if (d && (d.double || Math.abs(x - d.x) > 4 || Math.abs(y - d.y) > 4 || this.heldMods().has('Shift'))) this.last = 'selected'
+      if (d) this.armTip(d, x, y)
     } else if (event === 'other-down') {
       this.spoilTap()
       this.resetRun()
@@ -838,6 +870,51 @@ export class Typist {
     this.last = 'none'
     this.converting = { since: this.env.now(), again: pending }
     this.env.send({ type: 'selection', cycle: this.cycle(), layout: this.layoutNow(this.env.foreground()), again })
+  }
+
+  /** The translation over the selection shows, or no longer (the main process says). */
+  tip(on: boolean): void {
+    this.tipShown = on
+  }
+
+  /** Whatever the person does next puts the translation over the selection away. */
+  private tipGone(): void {
+    if (!this.tipShown) return
+    this.tipShown = false
+    this.env.send({ type: 'tipAway' })
+  }
+
+  /**
+   * The left button let go: text selected with the tip's modifier alone held
+   * (a drag, a double or triple click, or with Shift a click, which extends a
+   * selection) is translated once the modifier is let go, not before: Kryakl's
+   * Ctrl+C with Shift still down would be Ctrl+Shift+C (Chrome's inspector).
+   * Never in a game or a full screen, during a dictation or a recording, with
+   * the menu or a key field open, or in a program left out of Kryakl's keys.
+   */
+  private armTip(d: { x: number; y: number; double: boolean }, x: number, y: number): void {
+    const mod = this.config.tip
+    if (!mod) return
+    const mods = this.heldMods()
+    if (mods.size !== 1 || !mods.has(mod)) return
+    const dragged = Math.abs(x - d.x) > 4 || Math.abs(y - d.y) > 4
+    if (!dragged && !d.double && mod !== 'Shift') return
+    if (this.quiet() || this.dictating || this.videoRecording || this.menuOpen || this.recording) return
+    const front = this.env.foreground()
+    if (this.offHere('keys', front)) return
+    this.tipArmed = { mod, from: { x: d.x, y: d.y }, to: { x, y }, hwnd: front.hwnd, at: this.env.now() }
+  }
+
+  /** A modifier let go: the tip's, after a selection made with it, asks for its translation. True then (Alt's key-up is kept from the window, or its menu would open). */
+  private tipUp(vk: number): boolean {
+    const a = this.tipArmed
+    if (!a || modOf(vk) !== a.mod) return false
+    // Its other key still down (Left and Right Shift): not yet.
+    if ([...this.held].some(k => modOf(k) === a.mod)) return false
+    this.tipArmed = undefined
+    if (this.env.now() - a.at > TIP_HOLD_MS || this.env.foreground().hwnd !== a.hwnd) return false
+    this.env.send({ type: 'tipSelected', from: a.from, to: a.to })
+    return true
   }
 
   /** The fix key pressed with Shift still down from selecting with Shift (Shift+End, then Pause): it is still the fix key. */
