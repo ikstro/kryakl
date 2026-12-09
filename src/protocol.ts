@@ -452,7 +452,7 @@ export type ToView =
   /** Kryakl's menu on one key: what it draws now. */
   | { type: 'menu'; view: MenuView }
   /** A screenshot: this monitor as it was at the press, in its physical pixels (`rgba`, handed over to the page), how wide the window is in CSS pixels, and the windows on it, the top one first; `video`: opened to record; `quick`: only for the text in a frame. */
-  | { type: 'shotFrame'; width: number; height: number; cssWidth: number; rgba: Uint8Array; windows: ShotTarget[]; style: ShotStyle; tool: Tool | ''; video: boolean; quick: boolean; sound: VideoSound; effects: VideoEffects; shutter: boolean; cursor?: ShotPointer; cursorOn: boolean; take?: number; dim?: boolean }
+  | { type: 'shotFrame'; width: number; height: number; cssWidth: number; rgba: Uint8Array; windows: ShotTarget[]; style: ShotStyle; tool: Tool | ''; video: boolean; quick: boolean; sound: VideoSound; effects: VideoEffects; shutter: boolean; cursor?: ShotPointer; cursorOn: boolean; take?: number; dim?: boolean; stitched?: boolean; frame?: Box }
   /** The parts the program names there, the narrowest first, as panels of that window. */
   | { type: 'shotElements'; window: number; boxes: ShotTarget[] }
   /** The screenshot is over: its pixels go. */

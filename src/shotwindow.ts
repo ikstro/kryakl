@@ -6,7 +6,7 @@
 
 import { Worker } from 'node:worker_threads'
 
-import { BrowserWindow, nativeImage, screen, type Display, type WebContents } from 'electron'
+import { BrowserWindow, screen, type Display, type WebContents } from 'electron'
 
 import { calmWhenHidden } from './calm'
 import type { ShotAction, ToHost, ToView } from './protocol'
@@ -98,6 +98,7 @@ export class ShotOverlay {
   private next: Probe | undefined
   /** The monitors' pictures while the frame is open, for a frame drawn across them. */
   private monitors: ShotReply['monitors'] = []
+  private windows: ShotWindow[] = []
   private asked = { count: 0, slowest: 0, most: 0, pages: 0, listed: 0, paths: new Set<string>() }
 
   constructor(private readonly o: ShotOptions) {
@@ -143,6 +144,7 @@ export class ShotOverlay {
       const took = Date.now() - began
       if ((this.state as string) === 'idle') return
       this.monitors = shot.monitors
+      this.windows = shot.windows
       // The window key: the window in front framed at once, on the monitor that shows most of it; the others stay dim.
       const front = mode === 'window' ? shot.windows.find(w => !w.panel && w.hwnd === String(this.before)) : undefined
       const home = front && mostOf(front, shot.monitors)
@@ -232,6 +234,7 @@ export class ShotOverlay {
     this.allShown = undefined
     this.next = undefined
     this.monitors = []
+    this.windows = []
     if (this.asked.count) {
       const { count, slowest, most, pages, listed, paths } = this.asked
       // Control types only, never a name: what a program's tree looked like where no page was found.
@@ -315,10 +318,12 @@ export class ShotOverlay {
 
   /**
    * A frame drawn past its monitor's edge (2026-12-09, the owner: part on one
-   * monitor, part on another): each monitor draws its part of it as it goes;
-   * let go across two or more, the picture is stitched from theirs and goes to
-   * the Screenshots window, where its tools, Copy and Save work on it (the frame
-   * itself stays one monitor's: a page draws one monitor, of one scaling).
+   * monitor, part on another): while it is drawn each monitor is sent the whole
+   * frame in its own pixels and draws what of it falls there, so it reads as one
+   * frame with no line at the seam and one size. Let go across two or more, one
+   * page is stretched over all the monitors it crosses and given their pictures
+   * stitched, the frame where it was drawn: its bar, tools, Copy and Save work as
+   * on one monitor (the owner, the same day: it opened in the Screenshots window).
    * The pointer's place is main's to read, in the screen's pixels, as the page
    * does not know the other monitors.
    */
@@ -334,29 +339,64 @@ export class ShotOverlay {
     }
     const pointer = screen.dipToScreenPoint(screen.getCursorScreenPoint())
     const box = boxOf({ x: pane.origin.x + (from!.x as number), y: pane.origin.y + (from!.y as number) }, pointer)
-    const on = (p: Pane) => clampBox({ ...box, x: box.x - p.origin.x, y: box.y - p.origin.y }, p.size)
-    const shows = (b: Box) => b.width > 0 && b.height > 0
+    const local = (p: Pane): Box => ({ ...box, x: box.x - p.origin.x, y: box.y - p.origin.y })
+    const touches = (p: Pane) => {
+      const part = clampBox(local(p), p.size)
+      return part.width > 0 && part.height > 0
+    }
     if (message.phase === 'move') {
       const size = { width: box.width, height: box.height }
-      for (const p of panes) {
-        const part = on(p)
-        tell(p, shows(part) ? { type: 'shotSpanBox', box: part, size } : { type: 'shotSpanBox' })
-      }
+      for (const p of panes) tell(p, touches(p) ? { type: 'shotSpanBox', box: local(p), size } : { type: 'shotSpanBox' })
       return
     }
-    for (const p of panes) if (p !== pane) tell(p, { type: 'shotSpanBox' })
-    const across = panes.filter(p => shows(on(p)))
+    for (const p of panes) tell(p, { type: 'shotSpanBox' })
+    const across = panes.filter(touches)
     if (across.length <= 1 || box.width < 4 || box.height < 4) {
-      tell(pane, { type: 'shotSpanBox' })
-      tell(pane, { type: 'shotSpanEnd', box: on(pane) })
+      tell(pane, { type: 'shotSpanEnd', box: clampBox(local(pane), pane.size) })
       return
     }
+    // The monitors it crosses, whole: the page shows them all, so the frame can still be moved over any of them.
+    const shown = across.map(p => ({ ...p.size, x: p.origin.x, y: p.origin.y }))
+    const left = Math.min(...shown.map(b => b.x))
+    const top = Math.min(...shown.map(b => b.y))
+    const all = { x: left, y: top, width: Math.max(...shown.map(b => b.x + b.width)) - left, height: Math.max(...shown.map(b => b.y + b.height)) - top }
+    // The page goes on the biggest of them, which holds most of it, so Windows keeps it at that monitor's scaling.
+    const host = across.reduce((a, b) => (b.size.width * b.size.height > a.size.width * a.size.height ? b : a), pane)
     const monitors = this.monitors.map(m => ({ ...m, rgba: new Uint8Array(m.rgba) }))
-    const png = nativeImage.createFromBitmap(Buffer.from(stitch(box, monitors, true)), { width: box.width, height: box.height }).toPNG()
-    const ink = pane.size.width / pane.display.bounds.width
-    this.o.say(`shot: a frame across ${across.length} monitors, ${box.width}×${box.height}, into the Screenshots window`)
-    this.close()
-    this.o.keep({ png, flat: png, shapes: [], ink })
+    const rgba = stitch(all, monitors)
+    const { boxes, hwnds } = windowsOn(this.windows, all)
+    const scale = host.display.scaleFactor || 1
+    // Twice, as at the opening: a window across monitors of two scalings takes its size in the old one's first.
+    host.win.setBounds(screen.screenToDipRect(host.win, all))
+    host.win.setBounds(screen.screenToDipRect(host.win, all))
+    for (const p of across) if (p !== host) p.win.hide()
+    host.hwnds = hwnds
+    host.windows = boxes
+    host.origin = { x: all.x, y: all.y }
+    host.size = { x: 0, y: 0, width: all.width, height: all.height }
+    host.frame = {
+      type: 'shotFrame',
+      width: all.width,
+      height: all.height,
+      cssWidth: Math.round(all.width / scale),
+      rgba,
+      windows: boxes,
+      style: this.o.style(),
+      tool: this.o.tool(),
+      video: false,
+      quick: false,
+      sound: this.o.sound(),
+      effects: this.o.effects(),
+      shutter: this.o.shutter(),
+      cursorOn: false,
+      stitched: true,
+      frame: { ...box, x: box.x - all.x, y: box.y - all.y },
+    }
+    this.sendFrame(host)
+    host.win.focus()
+    const real = screen.dipToScreenRect(host.win, host.win.getBounds())
+    const off = real.x !== all.x || real.y !== all.y || real.width !== all.width || real.height !== all.height
+    this.o.say(`shot: a frame across ${across.length} monitors, ${box.width}×${box.height}, kept on the screen${off ? ` (the page came out ${real.width}×${real.height} for ${all.width}×${all.height})` : ''}`)
   }
 
   /** A window is asked for the parts it names (Chrome's page, also beside a side panel Windows lists); its handle never leaves main. */

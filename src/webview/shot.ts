@@ -147,6 +147,8 @@ let pointer: Point | undefined
 let spanning = false
 let span: Box | undefined
 let spanSize: { width: number; height: number } | undefined
+/** This page shows several monitors at once, stitched (a frame across them, let go): no Video, as a recording takes one monitor. */
+let stitched = false
 
 /** What a click can take: the windows and their panels, and the parts named under the pointer before their window. */
 function targetList(): ShotTarget[] {
@@ -509,6 +511,11 @@ function placeSize(frame: Box | undefined): void {
     sizeLabel.hidden = true
     return
   }
+  // A frame across monitors is one frame: its size shows once, on the monitor that holds its top left corner.
+  if (span && !inBox((picture as Picture).bounds, { x: span.x, y: span.y })) {
+    sizeLabel.hidden = true
+    return
+  }
   sizeLabel.hidden = false
   const size = span && spanSize ? spanSize : frame
   sizeLabel.textContent = `${size.width} × ${size.height}`
@@ -578,7 +585,7 @@ function drawBar(): void {
   const row = el(
     'div',
     { class: 'row' },
-    ...(editor ? [] : [modeSwitch(), separator()]),
+    ...(editor || stitched ? [] : [modeSwitch(), separator()]),
     ...tools,
     ...(options ? [swatchButton()] : []),
     ...(pointerPatch && !editor ? [separator(), button('mouse-pointer-2', t('shot.cursor'), toggleCursor, { on: cursorOn })] : []),
@@ -683,7 +690,7 @@ function placeBar(): void {
 }
 
 function setVideo(on: boolean): void {
-  if (video === on) return
+  if (video === on || (on && stitched)) return
   if (writing) finishWriting()
   video = on
   tool = on ? undefined : lastTool
@@ -1362,6 +1369,7 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
   pointer = undefined
   spanning = false
   span = spanSize = undefined
+  stitched = frame.stitched === true
   micList.hidden = true
   // The window key: another monitor shows the window taken, and this one only stays dim.
   other = frame.dim === true
@@ -1376,6 +1384,9 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
     // The window in front, framed at once as a click on it would: Ctrl+C copies it, and it is recorded as a window on Video.
     takenWindow = frame.take
     begin({ x: taken.x, y: taken.y, width: taken.width, height: taken.height })
+  } else if (frame.frame) {
+    // A frame let go across monitors: this page now shows all of them, and the frame stays where it was drawn, with its bar.
+    begin(clampBox(frame.frame, picture.bounds))
   } else paint()
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
@@ -1498,6 +1509,7 @@ function clear(): void {
   parts = undefined
   spanning = false
   span = spanSize = undefined
+  stitched = false
   if (probeLater !== undefined) clearTimeout(probeLater)
   probeLater = undefined
   history = undefined
