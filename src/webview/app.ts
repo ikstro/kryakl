@@ -46,7 +46,8 @@ import { groqDictate, groqLlm, groqOn, groqScreen, groqPage, groqValue, hfSectio
 import { DOWNLOAD_PAGE } from '../newversion'
 import { isBeta, versionText } from '../version'
 import { withMarks } from './marks'
-import { backToList, enterTranscripts, leaveTranscripts, newRows, openTranscript, setTranscriptHooks, transcriptOpen, transcriptsBody } from './transcripts'
+import { expired, type KeepDays } from '../transcriptlib'
+import { backToList, enterTranscripts, leaveTranscripts, libraryRows, libraryStats, newRows, openTitle, openTranscript, setTranscriptHooks, transcriptOpen, transcriptsBody } from './transcripts'
 
 declare global {
   interface Window {
@@ -971,8 +972,10 @@ function fillHeader(): void {
     ...(parent ? [way(TITLES[parent], () => go(parent)), sep()] : []),
     ...(sub
       ? [way(TITLES[name], () => go(name)), sep(), subTitle(sub)]
-      : // A transcript open: its page's name is the way back to the library.
-        [name === 'transcripts' && transcriptOpen() ? way(TITLES[name], () => backToList()) : TITLES[name]]),
+      : // A transcript open: its page's name is the way back to the library, and its own title says which one is open.
+        name === 'transcripts' && transcriptOpen()
+        ? [way(TITLES[name], () => backToList()), ...(openTitle() ? [sep(), el('span', { class: 'pnow', title: openTitle() }, openTitle())] : [])]
+        : [TITLES[name]]),
   )
 }
 
@@ -2747,15 +2750,21 @@ function speakersCard(v: AppView, open = () => openSub('speakers'), quiet = fals
   return navCard('users', title, note, ok ? `${value} · ${t(onCard ? 'busy.card' : 'busy.processor')}` : value, open, 'speakers', ok)
 }
 
+/** A keeping time picked that lets transcripts go at once: asked before it is saved. */
+let keepAsk: { days: number; n: number } | undefined
+
 /** Recordings and meetings: the transcripts and the names on top, a new one, what it needs; the speech model at the foot. */
 function recordingsPage(v: AppView): HTMLElement[] {
   const offer = engineRows(v, 'Transcribe')
   const dataDir = v.speech.health?.dataDir
+  // The library's numbers (2026-12-09, the owner: "нет статистики митингов"): this month and in all.
+  const lib = running(v) ? libraryStats(v) : null
   return [
     tiles([
-      { icon: 'file-audio', title: TITLES.transcripts, open: () => go('transcripts'), id: 'transcripts' },
+      { icon: 'file-audio', title: TITLES.transcripts, count: lib?.count || '', open: () => go('transcripts'), id: 'transcripts' },
       { icon: 'whole-word', title: TITLES.vocabulary, count: v.settings.vocabulary.length || '', open: () => go('vocabulary'), id: 'vocabulary' },
     ]),
+    lib ? el('p', { class: 'libstats' }, lib.line) : null,
     ...(offer.length ? [grp(t('dictate.engine')), ...offer] : []),
     testOffer(v),
     ...(running(v) ? [grp(t('transcribe.new')), ...newRows(v)] : []),
@@ -2763,6 +2772,36 @@ function recordingsPage(v: AppView): HTMLElement[] {
     meetCard(v),
     speakersCard(v),
     dataDir ? card('folder', t('transcribe.keptIn'), [pathNote(dataDir)], linkBtn(t('tray.open'), () => post({ type: 'openPath', path: dataDir }))) : null,
+    running(v)
+      ? card(
+          'clock',
+          t('transcribe.keepFor'),
+          [t('transcribe.keepForNote')],
+          seg(
+            v.settings.transcriptsKeepDays,
+            [[0, t('transcribe.keepAlways')], [90, t('transcribe.keep3')], [180, t('transcribe.keep6')], [365, t('transcribe.keepYear')]],
+            days => {
+              // A shorter time lets the older ones go at once: how many is asked first.
+              const n = expired(libraryRows(v) ?? [], days).length
+              if (n) (keepAsk = { days, n }), renderBody()
+              else save({ transcriptsKeepDays: days })
+            },
+          ),
+        )
+      : null,
+    keepAsk
+      ? aside(
+          'trash-2',
+          t('transcribe.keepAsk', { n: keepAsk.n }),
+          ' ',
+          linkBtn(t('tr.delete'), () => {
+            const days = keepAsk?.days ?? 0
+            keepAsk = undefined
+            save({ transcriptsKeepDays: days as KeepDays })
+          }),
+          linkBtn(t('tr.keep'), () => ((keepAsk = undefined), renderBody())),
+        )
+      : null,
     enginePlate([{ title: t('dictate.speechModel'), value: speechValue(v, 'transcripts'), open: () => go('models', 'forTranscribe') }]),
   ].filter((n): n is HTMLElement => n !== null)
 }

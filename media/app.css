@@ -2706,6 +2706,118 @@ li + li > .ti::before {
   font-size: 15px;
 }
 
+/* A month of the library: its name, how many and how long. */
+.tl .month {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 18px 0 6px;
+}
+
+.tl .month:first-child {
+  padding-top: 4px;
+}
+
+.tl .month b {
+  font: 650 13px / 1.4 var(--font);
+  color: var(--strong);
+}
+
+.tl .month small {
+  font: 400 var(--t-caption) / 1.4 var(--font);
+  color: var(--muted);
+}
+
+.tl .month + li > .ti::before {
+  display: none;
+}
+
+/* Picking: a round tick over the kind's icon, shown on hover and while anything is picked. */
+.tl .tick {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--on-accent);
+}
+
+.tl li:hover .tick,
+.tl.picking .tick {
+  display: flex;
+}
+
+.tl .tick.on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.tl li.picked > .ti {
+  background: var(--selected);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+
+.chip.fchip.on {
+  border-color: var(--strong);
+  background: var(--selected);
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.bulk.quiet {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.bulk small {
+  font: 400 var(--t-caption) / 1.4 var(--font);
+  color: var(--muted);
+}
+
+.bulk b {
+  font: 600 13px / 1.4 var(--font);
+  color: var(--strong);
+}
+
+/* The library's numbers under the Recordings page's tiles. */
+.libstats {
+  margin: 10px 0 0;
+  font: 400 var(--t-caption) / 1.5 var(--font);
+  color: var(--muted);
+}
+
+/* The open transcript's title in the bar: the place, cut when long. */
+.pnow {
+  overflow: hidden;
+  max-width: 420px;
+  text-overflow: ellipsis;
+}
+
 .tm {
   display: flex;
   flex-direction: column;
@@ -3071,6 +3183,27 @@ li + li > .ti::before {
   height: 26px;
 }
 
+/* The number of speakers set right on the transcript itself. */
+.recount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.recount > small {
+  margin-right: 4px;
+  font: 400 var(--t-caption) / 1.4 var(--font);
+  color: var(--muted);
+}
+
+.recount .chip {
+  min-width: 30px;
+  justify-content: center;
+  font-family: var(--mono);
+}
+
 .utts {
   display: flex;
   flex-direction: column;
@@ -3080,7 +3213,7 @@ li + li > .ti::before {
 .utt {
   position: relative;
   display: grid;
-  grid-template-columns: 58px 1fr;
+  grid-template-columns: 58px 1fr 26px;
   gap: 6px;
   padding: 1px 8px;
   border-radius: var(--r-md);
@@ -3146,11 +3279,31 @@ li + li > .ti::before {
   user-select: text;
 }
 
-.ut:hover {
-  background: var(--hover);
+/* A line's pencil: shown on hover, the text itself plain to select and copy. */
+.ued {
+  align-self: start;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  visibility: hidden;
+  color: var(--muted);
 }
 
-.ut:focus {
+.utt.first.has-who .ued {
+  margin-top: 24px;
+}
+
+.utt:hover .ued,
+.ued:focus-visible {
+  visibility: visible;
+}
+
+.ut.editing {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.ut.editing:focus {
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--focus);
 }

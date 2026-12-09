@@ -83,6 +83,12 @@ ipcMain.handle('host-call', async (_e, r: { call: string; method?: string; route
     const row = { id, title: 'Meeting njd-tckr-mcb', source: 'meet', created: '2026-11-10T14:51:00', duration: 1508, status: 'working', stage: 'words', progress: 0.31, error: '', language: 'ru', speakers_status: '', ran: { model: making[id] === 'lighter' ? 'large-v3-turbo' : 'large-v3', device: making[id] === 'lighter' ? 'cuda' : 'cpu', why: making[id] } }
     return { ok: true, status: 200, data: { row, transcript: null } }
   }
+  // The library and one meeting of it (2026-12-09: the months, picking, the speakers set right, the crumb).
+  if (r.call === 'speech' && r.method === 'GET' && r.route?.startsWith('/transcripts?')) return { ok: true, status: 200, data: LIBRARY }
+  if (r.call === 'speech' && r.method === 'GET' && id && LIBRARY.some(row => row.id === id)) {
+    const row = LIBRARY.find(x => x.id === id)!
+    return { ok: true, status: 200, data: { row, transcript: row.status === 'done' ? { ...MEETING, id, title: row.title } : null } }
+  }
   if (r.call === 'speech') {
     if (r.method === 'PUT') return { ok: true, status: 200, data: { pending, heard } }
     if (r.route?.endsWith('/finish')) return { ok: true, status: 200, data: { text: heard, language: 'ru', sure: true } }
@@ -92,6 +98,33 @@ ipcMain.handle('host-call', async (_e, r: { call: string; method?: string; route
   if (r.call === 'openChrome') return true
   return null
 })
+
+const now = new Date()
+const ago = (days: number, hour = 10) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour).toISOString().slice(0, 19)
+const lib = (id: string, title: string, days: number, duration: number, source = 'meet', status = 'done') =>
+  ({ id, title, source, created: ago(days), duration, status, stage: '', progress: 0, error: status === 'failed' ? 'The sound is gone' : '', language: 'ru', speakers_status: 'ok' })
+const LIBRARY = [
+  lib('t1', 'Meeting ydk-uybj-vdx', 1, 6120),
+  lib('t2', 'Team Sync', 1, 720),
+  lib('t3', 'Avia Product Meeting', 5, 1980),
+  lib('t4', 'Interview with Lena', 6, 2400, 'file'),
+  lib('t5', 'Meeting etr-irep-mwn', 9, 0, 'meet', 'failed'),
+  lib('t6', 'Team Sync', 40, 900),
+  lib('t7', 'Voice note', 42, 45, 'note'),
+  lib('t8', 'White core', 70, 3420),
+]
+const MEETING = {
+  source: 'meet', created: ago(1), duration: 6120, language: 'ru', speakersStatus: 'ok', hasWords: true,
+  speakers: { me: { name: 'Me' }, S1: { name: 'Speaker 1' }, S2: { name: 'Lena' } },
+  utterances: [
+    { speaker: 'me', start: 79, end: 90, text: 'А чем Antigravity отличается от Antigravity IDE? Допустим, в проекте я могу вести разработку аналогично как CloudCode.' },
+    { speaker: 'me', start: 172, end: 180, text: 'Да, давай уточним у Арчи, что делать, если тело зашифровано.' },
+    { speaker: 'S1', start: 314, end: 330, text: 'Привет! Как судьба, блин, интересная штука, да, сводит.' },
+    { speaker: 'me', start: 315, end: 320, text: 'Салют, сто лет не виделись.' },
+    { speaker: 'S2', start: 345, end: 348, text: 'Лена, очень приятно.' },
+    { speaker: 'S1', start: 350, end: 352, text: 'Совсем так хочется.' },
+  ],
+}
 
 const heights = new Map<number, number>()
 ipcMain.on('to-host', (e, m: { type: string; px?: number }) => {
@@ -279,6 +312,48 @@ async function cardShots(theme: 'dark' | 'light'): Promise<void> {
   check(9, '', { status: 'none' })
   await fit()
   await shot(w, `card-${theme}-check-empty`)
+  w.destroy()
+}
+
+/** SHOTS=transcripts: the Recordings page's numbers, the library by month, picking several, a meeting open with its title in the bar. */
+async function transcriptShots(theme: 'dark' | 'light'): Promise<void> {
+  nativeTheme.themeSource = theme
+  const w = win('app.html', 960, 700, colors().bg)
+  await new Promise<void>(r => w.webContents.once('did-finish-load', () => r()))
+  await sleep(400)
+  send(w, { type: 'app', view: appView() })
+  send(w, { type: 'appWindow', maximized: false })
+  await sleep(500)
+  const tag = (n: string) => `tr-${theme}-${n}`
+  // Who spoke when installed, so the number of speakers can be set right on the meeting.
+  const v = appView()
+  v.speech = { ...v.speech, pack: { status: 'ready', parts: ['core', 'gpu', 'speakers'], nvidia: true, speakersOn: 'cuda' }, health: { ...v.speech.health!, diarization: 'ready', parts: { core: true, gpu: true, speakers: true } } }
+  send(w, { type: 'app', view: v })
+  log.push(`recordings: ${await click(w, '.side [data-nav="recordings"]')}`)
+  await sleep(600)
+  await shot(w, tag('recordings'))
+  log.push(`library: ${await click(w, '[data-sub="transcripts"]')}`)
+  await sleep(700)
+  await shot(w, tag('library'))
+  log.push(`pick: ${await click(w, '.tl li:nth-of-type(2) .tick')}`)
+  log.push(`pick: ${await click(w, '.tl li:nth-of-type(3) .tick')}`)
+  await sleep(300)
+  await shot(w, tag('picked'))
+  send(w, { type: 'openTranscript', id: 't1' })
+  await sleep(800)
+  // A selection over three lines, as the person would drag it.
+  log.push(
+    `select: ${await js(
+      w,
+      `(() => { const u = document.querySelectorAll('.ut'); const r = document.createRange(); r.setStart(u[1].firstChild, 10); r.setEnd(u[3].firstChild, 8); const s = getSelection(); s.removeAllRanges(); s.addRange(r); const e = new ClipboardEvent('copy', { clipboardData: new DataTransfer(), bubbles: true, cancelable: true }); document.dispatchEvent(e); return e.clipboardData.getData('text/plain') })()`,
+    )}`,
+  )
+  await shot(w, tag('meeting'))
+  log.push(`recount: ${await click(w, '.recount .chip')}`)
+  await sleep(300)
+  log.push(`fix: ${await click(w, '.utt:nth-child(3) .ued')}`)
+  await sleep(300)
+  await shot(w, tag('meeting-recount-fix'))
   w.destroy()
 }
 
@@ -936,7 +1011,10 @@ app.whenReady().then(async () => {
     // SHOTS=card: the card alone; SHOTS=menu: the menu on one key; SHOTS=shot: a screenshot's page alone; SHOTS=daily: the card, the menu, the badge, the talk window and the setup.
     // The tray's menu is Windows' own (traymenu.ts): it cannot be pictured offscreen.
     // SHOTS=app: the app window's pages in the dark theme.
-    if (process.env.SHOTS === 'app') {
+    if (process.env.SHOTS === 'transcripts') {
+      await transcriptShots('dark')
+      await transcriptShots('light')
+    } else if (process.env.SHOTS === 'app') {
       await appShots('dark')
     } else if (process.env.SHOTS === 'dictation') {
       await badgeShots('dark')

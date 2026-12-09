@@ -11,5 +11,5 @@ await build({ entryPoints: ['scripts/shots/harness.ts'], bundle: true, platform:
 // A shell from VS Code may carry ELECTRON_RUN_AS_NODE, which would make Electron plain Node.
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE
-const r = spawnSync(String(electron), ['.cache/shots/harness.js'], { stdio: 'inherit', env })
+const r = spawnSync(String(electron), [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '.cache/shots/harness.js'], { stdio: 'inherit', env })
 process.exit(r.status ?? 1)
