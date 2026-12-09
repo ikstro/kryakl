@@ -257,8 +257,11 @@ export function elementsAt(hwnd: bigint, x: number, y: number, budget: number): 
           const element = item[0]
           const box = boxOf(element)
           const holds = box && x >= box.x && y >= box.y && x < box.x + box.width && y < box.y + box.height
-          // The smallest that holds the point; on a tie the later one, drawn over the earlier.
-          if (box && holds && (!best || box.width * box.height <= best.box.width * best.box.height)) {
+          // The smallest that holds the point; on a tie the later one, drawn over the earlier. A page among them
+          // wins over anything smaller beside it (an overlay or a splitter a program lays over its page).
+          const page = (b: ElementBox) => b.type === UIA_DocumentControlTypeId
+          const better = (b: ElementBox) => !best || (page(b) && !page(best.box)) || (page(b) === page(best.box) && b.width * b.height <= best.box.width * best.box.height)
+          if (box && holds && better(box)) {
             if (best) release(best.element)
             best = { element, box }
           } else release(element)

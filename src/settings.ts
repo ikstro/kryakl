@@ -84,6 +84,8 @@ export type Settings = {
   menuKey: string
   /** A screenshot on the frozen screen, with its tools (shotwindow.ts); empty for none, offered once as Print Screen. */
   shotKey: string
+  /** The window in front framed at once, its bar ready (2026-12-09, the owner); empty for none. */
+  shotWindowKey: string
   /** Where Save puts a screenshot; empty: asked the first time. */
   shotFolder: string
   /** The look the screenshot's tools last had. */
@@ -277,6 +279,7 @@ export const DEFAULTS: Settings = {
   cardHeight: 0,
   menuKey: '',
   shotKey: '',
+  shotWindowKey: '',
   shotFolder: '',
   shotStyle: SHOT_STYLE,
   shotTool: '',
@@ -508,6 +511,7 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     cardHeight: r.cardHeight === 0 ? 0 : within(r.cardHeight, CARD_HEIGHT, DEFAULTS.cardHeight),
     menuKey: key(r.menuKey, DEFAULTS.menuKey),
     shotKey: key(r.shotKey, DEFAULTS.shotKey),
+    shotWindowKey: key(r.shotWindowKey, DEFAULTS.shotWindowKey),
     shotFolder: typeof r.shotFolder === 'string' ? r.shotFolder : DEFAULTS.shotFolder,
     shotStyle: shotStyleOf(r.shotStyle),
     shotTool: shotToolOf(r.shotTool),

@@ -104,7 +104,7 @@ const TALK_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>([
 const MENU_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>(['menuReady', 'menuHeight', 'menuHover', 'menuPick'])
 
 /** Messages only a screenshot's page sends, and the only ones it may: it holds a picture of the whole screen, and asks for nothing but to hand over what the person made of it. */
-const SHOT_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>(['shotReady', 'shotShown', 'shotBegan', 'shotHover', 'shotCancel', 'shotEffects', 'shotDone', 'shotRecord', 'shotSound', 'shotProbe', 'shotCursor', 'shotKeep'])
+const SHOT_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>(['shotReady', 'shotShown', 'shotBegan', 'shotHover', 'shotCancel', 'shotEffects', 'shotDone', 'shotRecord', 'shotSound', 'shotProbe', 'shotSpan', 'shotCursor', 'shotKeep'])
 
 /** Messages only the Screenshots window sends, and the only ones it may, with the look of what is drawn, which it shares with a screenshot's page: it holds screenshots, and hands over what the person made of them. */
 const SHOTS_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>(['shotsReady', 'shotsWant', 'shotsEdit', 'shotsAction', 'shotsDrag', 'shotsWindow'])

@@ -127,6 +127,7 @@ export class KeyboardHelper {
       if (s.menuKey && !isCopyTwice(s.menuKey)) keys.menu = s.menuKey
       // Always the thread's: the hook runs before Windows' own use of Print Screen, which a shortcut of Electron's may lose to.
       if (s.shotKey && !isCopyTwice(s.shotKey)) keys.shot = s.shotKey
+      if (s.shotWindowKey && !isCopyTwice(s.shotWindowKey)) keys.shotWindow = s.shotWindowKey
       if (s.videoKey && !isCopyTwice(s.videoKey)) keys.video = s.videoKey
       for (const [action, key] of [
         ['select', s.selectKey],

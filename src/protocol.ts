@@ -452,11 +452,15 @@ export type ToView =
   /** Kryakl's menu on one key: what it draws now. */
   | { type: 'menu'; view: MenuView }
   /** A screenshot: this monitor as it was at the press, in its physical pixels (`rgba`, handed over to the page), how wide the window is in CSS pixels, and the windows on it, the top one first; `video`: opened to record; `quick`: only for the text in a frame. */
-  | { type: 'shotFrame'; width: number; height: number; cssWidth: number; rgba: Uint8Array; windows: ShotTarget[]; style: ShotStyle; tool: Tool | ''; video: boolean; quick: boolean; sound: VideoSound; effects: VideoEffects; shutter: boolean; cursor?: ShotPointer; cursorOn: boolean }
+  | { type: 'shotFrame'; width: number; height: number; cssWidth: number; rgba: Uint8Array; windows: ShotTarget[]; style: ShotStyle; tool: Tool | ''; video: boolean; quick: boolean; sound: VideoSound; effects: VideoEffects; shutter: boolean; cursor?: ShotPointer; cursorOn: boolean; take?: number; dim?: boolean }
   /** The parts the program names there, the narrowest first, as panels of that window. */
   | { type: 'shotElements'; window: number; boxes: ShotTarget[] }
   /** The screenshot is over: its pixels go. */
   | { type: 'shotClear' }
+  /** The part of a frame drawn across monitors on this one (none: it is not here, or the drawing ended), and the whole frame's size. */
+  | { type: 'shotSpanBox'; box?: Box; size?: { width: number; height: number } }
+  /** A frame drawn past the edge ended on this monitor alone (no other one there): it is this box. */
+  | { type: 'shotSpanEnd'; box: Box }
   /** A frame was begun on another monitor: this one only stays dim. */
   | { type: 'shotOther' }
   /** The pointer is on another monitor now: nothing lit here, no loupe. */
@@ -596,6 +600,8 @@ export type ToHost =
   | { type: 'shotRecord'; frame: Box; window?: number; sound: VideoSound }
   /** The parts of the window at this place of the page's list under the pointer (picture pixels). */
   | { type: 'shotProbe'; window: number; x: number; y: number }
+  /** A frame being drawn went past this monitor's edge: it goes on across the others, from `from` (picture pixels) to the pointer; `end` on the release, `cancel` on Esc. */
+  | { type: 'shotSpan'; from: { x: number; y: number }; phase: 'move' | 'end' | 'cancel' }
   /** Rings or zooming were switched in the bar, to be remembered. */
   | { type: 'shotEffects'; effects: VideoEffects }
   /** The sound was switched in the bar, to be remembered. */

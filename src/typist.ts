@@ -71,6 +71,7 @@ export type KeyAction =
   | 'window'
   | 'menu'
   | 'shot'
+  | 'shotWindow'
   | 'video'
   | 'zoom'
 
@@ -580,7 +581,7 @@ export class Typist {
       this.spoilTap()
       const heard = this.hotkeyOf(vk, this.heldMods())
       // The screenshot key works over a video or a browser on the full screen, never over a game; while the frame is open it takes the frame itself into a new one (2026-11-11), and never reaches Windows' own tool; the recording's key does nothing there.
-      if ((heard?.action === 'shot' || heard?.action === 'video') && (this.shooting || (heard.action === 'video' && this.videoRecording) || (!this.env.game() && !this.offHere('keys')))) {
+      if ((heard?.action === 'shot' || heard?.action === 'shotWindow' || heard?.action === 'video') && (this.shooting || (heard.action === 'video' && this.videoRecording) || (!this.env.game() && !this.offHere('keys')))) {
         this.swallowed.add(vk)
         if (!repeat && (!this.shooting || heard.action === 'shot')) this.env.send({ type: 'hotkey', action: heard.action })
         return true
@@ -869,7 +870,7 @@ export class Typist {
   /** Whether a key works in the program in front: a program can be left out of Kryakl's keys, or of switching; the pause key works everywhere. */
   private allowed(key: Bound): boolean {
     if (key.action === 'pause' || ((key.action === 'video' || key.action === 'zoom') && this.videoRecording)) return true
-    if ((key.action === 'shot' || key.action === 'video') && this.env.game()) return false
+    if ((key.action === 'shot' || key.action === 'shotWindow' || key.action === 'video') && this.env.game()) return false
     if (this.quiet() && !DICTATION_ACTIONS.has(key.action)) return false
     const front = this.env.foreground()
     if (this.offHere('keys', front)) return false

@@ -6,16 +6,17 @@
 
 import { Worker } from 'node:worker_threads'
 
-import { BrowserWindow, screen, type Display, type WebContents } from 'electron'
+import { BrowserWindow, nativeImage, screen, type Display, type WebContents } from 'electron'
 
 import { calmWhenHidden } from './calm'
 import type { ShotAction, ToHost, ToView } from './protocol'
 import type { VideoEffects, VideoSound } from './recordmodel'
 import { MIN_VIDEO_FRAME, videoSoundOf } from './recordmodel'
 import type { RecordRequest } from './recordwindow'
-import type { ShotWindow } from './shot-worker'
+import type { ShotReply, ShotWindow } from './shot-worker'
 import type { Box, Shape, ShotStyle, ShotTarget, Tool } from './shotmodel'
-import { clampBox, elementsOf, withoutWindows } from './shotmodel'
+import { boxOf, clampBox, elementsOf, withoutWindows } from './shotmodel'
+import { stitch } from './shotpixels'
 import type { ElementBox } from './uia'
 import { captureScreens } from './winshot'
 import { handleOf } from './winclip'
@@ -95,7 +96,9 @@ export class ShotOverlay {
   private elements: Worker | undefined
   private asking: Probe | undefined
   private next: Probe | undefined
-  private asked = { count: 0, slowest: 0, most: 0 }
+  /** The monitors' pictures while the frame is open, for a frame drawn across them. */
+  private monitors: ShotReply['monitors'] = []
+  private asked = { count: 0, slowest: 0, most: 0, pages: 0, listed: 0, paths: new Set<string>() }
 
   constructor(private readonly o: ShotOptions) {
     screen.on('display-added', () => this.reset())
@@ -116,7 +119,7 @@ export class ShotOverlay {
    * A screenshot asked for while the frame is open takes the frame itself, its bar and drawings, into a new one
    * over it (2026-11-11, the owner: a picture of Kryakl's own frame); the first goes, and the program in front before stays the one to return to.
    */
-  async open(mode: 'shot' | 'video' | 'quick' = 'shot'): Promise<void> {
+  async open(mode: 'shot' | 'video' | 'quick' | 'window' = 'shot'): Promise<void> {
     const over = this.state === 'open' && mode === 'shot' && !this.finishing
     if (this.state !== 'idle' && !over) return
     this.state = 'opening'
@@ -139,6 +142,11 @@ export class ShotOverlay {
       if (over) shot.windows = withoutWindows(shot.windows, new Set([...this.panes.values()].filter(p => !p.win.isDestroyed()).map(p => String(handleOf(p.win)))))
       const took = Date.now() - began
       if ((this.state as string) === 'idle') return
+      this.monitors = shot.monitors
+      // The window key: the window in front framed at once, on the monitor that shows most of it; the others stay dim.
+      const front = mode === 'window' ? shot.windows.find(w => !w.panel && w.hwnd === String(this.before)) : undefined
+      const home = front && mostOf(front, shot.monitors)
+      if (mode === 'window' && !front) this.o.say('shot: the window key found no window in front to take: the frame opens as usual')
       const panes = displays.map(display => this.pane(display))
       const shownOne = new Promise<void>(resolve => {
         this.allShown = resolve
@@ -157,6 +165,7 @@ export class ShotOverlay {
         }
         pane.shown = false
         const { boxes, hwnds } = windowsOn(shot.windows, monitor)
+        const take = home === undefined ? -1 : home.id === monitor.id ? hwnds.findIndex((h, i) => h === front?.hwnd && !boxes[i]?.panel) : -1
         pane.hwnds = hwnds
         pane.windows = boxes
         pane.origin = { x: monitor.x, y: monitor.y }
@@ -176,7 +185,8 @@ export class ShotOverlay {
           effects: this.o.effects(),
           // The page sounds it on the monitor where the frame is fixed.
           shutter,
-          ...(monitor.cursor && mode === 'shot' ? { cursor: { ...monitor.cursor, rgba: new Uint8Array(monitor.cursor.rgba) } } : {}),
+          ...(take >= 0 ? { take } : home !== undefined && front ? { dim: true } : {}),
+          ...(monitor.cursor && (mode === 'shot' || mode === 'window') ? { cursor: { ...monitor.cursor, rgba: new Uint8Array(monitor.cursor.rgba) } } : {}),
           cursorOn: this.o.cursor(),
         }
         this.sendFrame(pane)
@@ -221,8 +231,14 @@ export class ShotOverlay {
     this.finishing = false
     this.allShown = undefined
     this.next = undefined
-    if (this.asked.count) this.o.say(`shot: parts asked ${this.asked.count} times, ${this.asked.slowest} ms at the slowest, ${this.asked.most} at most`)
-    this.asked = { count: 0, slowest: 0, most: 0 }
+    this.monitors = []
+    if (this.asked.count) {
+      const { count, slowest, most, pages, listed, paths } = this.asked
+      // Control types only, never a name: what a program's tree looked like where no page was found.
+      const where = paths.size ? `; no page under ${[...paths].join(', ')}` : ''
+      this.o.say(`shot: parts asked ${count} times (${listed} of a window with panels of its own), ${slowest} ms at the slowest, ${most} at most, a page in ${pages}${where}`)
+    }
+    this.asked = { count: 0, slowest: 0, most: 0, pages: 0, listed: 0, paths: new Set<string>() }
     if (refocus && this.before) focusWindow(this.before)
     for (const pane of this.panes.values()) {
       if (pane.win.isDestroyed()) continue
@@ -275,6 +291,9 @@ export class ShotOverlay {
       case 'shotProbe':
         this.probe(message, pane)
         return
+      case 'shotSpan':
+        this.span(message, pane)
+        return
       case 'shotCursor':
         this.o.saveCursor(message.on === true)
         return
@@ -294,7 +313,53 @@ export class ShotOverlay {
     }
   }
 
-  /** A window with no child windows to list (Chrome, VS Code) is asked for the parts it names; its handle never leaves main. */
+  /**
+   * A frame drawn past its monitor's edge (2026-12-09, the owner: part on one
+   * monitor, part on another): each monitor draws its part of it as it goes;
+   * let go across two or more, the picture is stitched from theirs and goes to
+   * the Screenshots window, where its tools, Copy and Save work on it (the frame
+   * itself stays one monitor's: a page draws one monitor, of one scaling).
+   * The pointer's place is main's to read, in the screen's pixels, as the page
+   * does not know the other monitors.
+   */
+  private span(message: Extract<ToHost, { type: 'shotSpan' }>, pane: Pane): void {
+    if (this.state !== 'open' || this.finishing) return
+    const from = message.from as { x?: unknown; y?: unknown } | undefined
+    if (!Number.isInteger(from?.x) || !Number.isInteger(from?.y)) return
+    const panes = [...this.panes.values()].filter(p => !p.win.isDestroyed())
+    const tell = (p: Pane, view: ToView) => p.win.webContents.send('to-view', view)
+    if (message.phase === 'cancel') {
+      for (const p of panes) tell(p, { type: 'shotSpanBox' })
+      return
+    }
+    const pointer = screen.dipToScreenPoint(screen.getCursorScreenPoint())
+    const box = boxOf({ x: pane.origin.x + (from!.x as number), y: pane.origin.y + (from!.y as number) }, pointer)
+    const on = (p: Pane) => clampBox({ ...box, x: box.x - p.origin.x, y: box.y - p.origin.y }, p.size)
+    const shows = (b: Box) => b.width > 0 && b.height > 0
+    if (message.phase === 'move') {
+      const size = { width: box.width, height: box.height }
+      for (const p of panes) {
+        const part = on(p)
+        tell(p, shows(part) ? { type: 'shotSpanBox', box: part, size } : { type: 'shotSpanBox' })
+      }
+      return
+    }
+    for (const p of panes) if (p !== pane) tell(p, { type: 'shotSpanBox' })
+    const across = panes.filter(p => shows(on(p)))
+    if (across.length <= 1 || box.width < 4 || box.height < 4) {
+      tell(pane, { type: 'shotSpanBox' })
+      tell(pane, { type: 'shotSpanEnd', box: on(pane) })
+      return
+    }
+    const monitors = this.monitors.map(m => ({ ...m, rgba: new Uint8Array(m.rgba) }))
+    const png = nativeImage.createFromBitmap(Buffer.from(stitch(box, monitors, true)), { width: box.width, height: box.height }).toPNG()
+    const ink = pane.size.width / pane.display.bounds.width
+    this.o.say(`shot: a frame across ${across.length} monitors, ${box.width}×${box.height}, into the Screenshots window`)
+    this.close()
+    this.o.keep({ png, flat: png, shapes: [], ink })
+  }
+
+  /** A window is asked for the parts it names (Chrome's page, also beside a side panel Windows lists); its handle never leaves main. */
   private probe(message: Extract<ToHost, { type: 'shotProbe' }>, pane: Pane): void {
     if (this.state !== 'open' || this.finishing) return
     if (![message.window, message.x, message.y].every(Number.isInteger)) return
@@ -330,7 +395,10 @@ export class ShotOverlay {
     if (!window) return
     const { x, y } = probe.pane.origin
     const boxes = elementsOf(window, reply.boxes.map(b => ({ ...b, x: b.x - x, y: b.y - y })))
-    this.asked = { count: this.asked.count + 1, slowest: Math.max(this.asked.slowest, reply.ms), most: Math.max(this.asked.most, boxes.length) }
+    const a = this.asked
+    const listed = probe.pane.windows[probe.window - 1]?.panel === true
+    if (!boxes.length && reply.boxes.length && a.paths.size < 6) a.paths.add(reply.boxes.map(b => b.type).reverse().join('>'))
+    this.asked = { ...a, count: a.count + 1, slowest: Math.max(a.slowest, reply.ms), most: Math.max(a.most, boxes.length), pages: a.pages + (boxes.length ? 1 : 0), listed: a.listed + (listed ? 1 : 0) }
     probe.pane.win.webContents.send('to-view', { type: 'shotElements', window: probe.window, boxes } satisfies ToView)
   }
 
@@ -436,6 +504,16 @@ export class ShotOverlay {
     this.panes.set(display.id, pane)
     return pane
   }
+}
+
+/** The monitor that shows most of a box. */
+function mostOf<M extends Box>(box: Box, monitors: readonly M[]): M | undefined {
+  const area = (m: Box) => {
+    const part = clampBox(box, m)
+    return part.width * part.height
+  }
+  const best = monitors.reduce<M | undefined>((a, m) => (!a || area(m) > area(a) ? m : a), undefined)
+  return best && area(best) > 0 ? best : undefined
 }
 
 /** The windows and panels that show on this monitor, in its own pixels, and their handles beside them ('' for a panel, recorded as a piece of the screen). */

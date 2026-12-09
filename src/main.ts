@@ -210,7 +210,7 @@ const TRAY_SAY_MS = 1200
 /** Ctrl+C pressed twice, a key of an action on the selection (settings.ts COPY_TWICE_KEYS), as a card's header draws it too. */
 const DOUBLE_COPY = COPY_TWICE
 /** The settings that are keys of actions. */
-const ACTION_KEYS: readonly (keyof Settings)[] = ['menuKey', 'shotKey', 'videoKey', 'videoZoomKey', 'selectKey', 'snipKey', 'translateKey', 'textKey', 'inPlaceKey', 'checkKey', 'typeKey', 'typeCheckKey', 'switchKey', 'fixKey', 'pauseKey', 'windowKey']
+const ACTION_KEYS: readonly (keyof Settings)[] = ['menuKey', 'shotKey', 'shotWindowKey', 'videoKey', 'videoZoomKey', 'selectKey', 'snipKey', 'translateKey', 'textKey', 'inPlaceKey', 'checkKey', 'typeKey', 'typeCheckKey', 'switchKey', 'fixKey', 'pauseKey', 'windowKey']
 /** The settings the keyboard thread is given (besides the keys). */
 const KEYBOARD_SETTINGS: readonly (keyof Settings)[] = [
   'layouts',
@@ -3577,7 +3577,7 @@ async function borrowClipboard<T>(work: () => Promise<T>, after: (result: T | un
 }
 
 /** The frame, unless a recording is going: that one would be filmed, and it is said why nothing opens. */
-function openShot(mode: 'shot' | 'video' = 'shot'): void {
+function openShot(mode: 'shot' | 'video' | 'window' = 'shot'): void {
   if (recorder?.active) {
     keyboard.say(t('record.busy'), SHOT_SAY_MS)
     return
@@ -4534,6 +4534,7 @@ function start(): void {
       else if (action === 'window') openApp()
       else if (action === 'menu') menuPressed()
       else if (action === 'shot') openShot()
+      else if (action === 'shotWindow') openShot('window')
       else if (action === 'video') videoPressed()
       else snip('listen', settings.snipKey)
     },

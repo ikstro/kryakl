@@ -241,6 +241,40 @@ export function elementsOf(window: Box, boxes: readonly (Box & { type?: number }
   return [{ ...box, panel: true }]
 }
 
+/** Whether two boxes are the same, give or take SAME_EDGE on each edge. */
+function sameBox(a: Box, b: Box): boolean {
+  const same = (p: number, q: number) => Math.abs(p - q) <= SAME_EDGE
+  return same(a.x, b.x) && same(a.y, b.y) && same(a.x + a.width, b.x + b.width) && same(a.y + a.height, b.y + b.height)
+}
+
+/** Whether `outer` holds all of `inner`. */
+function holds(outer: Box, inner: Box): boolean {
+  return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height
+}
+
+/**
+ * The list with the parts a window named (`elementsOf`) put among that window's
+ * own panels, which come right before it (shot-worker.ts): each part before the
+ * first of them that holds it, so the narrowest still comes first, else right
+ * before the window; a part that is one of those panels already is left out.
+ * `window`: the window's place in the list.
+ */
+export function withParts<T extends ShotTarget>(targets: readonly T[], window: number, parts: readonly T[]): T[] {
+  const list = targets.slice()
+  if (!list[window] || list[window]!.panel) return list
+  let first = window
+  while (first > 0 && list[first - 1]!.panel) first--
+  for (const part of parts) {
+    const panels = list.slice(first, window)
+    if (panels.some(panel => sameBox(panel, part))) continue
+    const wider = panels.findIndex(panel => holds(panel, part))
+    const at = wider < 0 ? window : first + wider
+    list.splice(at, 0, part)
+    window++
+  }
+  return list
+}
+
 /** What can be taken at a point, the narrowest first, up to and including its window. `targets`: each window's panels before it, the top window first. */
 export function targetsAt<T extends ShotTarget>(targets: readonly T[], p: Point): T[] {
   const chain: T[] = []

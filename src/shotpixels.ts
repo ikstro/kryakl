@@ -119,3 +119,32 @@ export function dibFromBgra(bgra: Uint8Array, width: number, height: number): Bu
   }
   return out
 }
+
+/**
+ * A box of the whole desktop out of the monitors' pictures (a frame drawn
+ * across monitors, 2026-12-09): each monitor's pixels at its place, in the
+ * screen's pixels; what no monitor shows (monitors of other heights side by
+ * side) stays clear. RGBA, or with `bgra` Windows' and Electron's order.
+ */
+export function stitch(box: { x: number; y: number; width: number; height: number }, monitors: readonly { x: number; y: number; width: number; height: number; rgba: Uint8Array }[], bgra = false): Uint8Array {
+  const out = new Uint8Array(box.width * box.height * 4)
+  for (const m of monitors) {
+    const left = Math.max(box.x, m.x)
+    const top = Math.max(box.y, m.y)
+    const right = Math.min(box.x + box.width, m.x + m.width)
+    const bottom = Math.min(box.y + box.height, m.y + m.height)
+    if (right <= left || bottom <= top) continue
+    for (let y = top; y < bottom; y++) {
+      const from = ((y - m.y) * m.width + (left - m.x)) * 4
+      out.set(m.rgba.subarray(from, from + (right - left) * 4), ((y - box.y) * box.width + (left - box.x)) * 4)
+    }
+  }
+  if (bgra) {
+    for (let i = 0; i + 3 < out.length; i += 4) {
+      const red = out[i] as number
+      out[i] = out[i + 2] as number
+      out[i + 2] = red
+    }
+  }
+  return out
+}
