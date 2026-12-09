@@ -75,6 +75,7 @@ export function settingsSummary(settings: object): Record<string, unknown> {
   if (typeof out.talkAbout === 'string') out.talkAbout = `${out.talkAbout.length} characters, not shown`
   // A folder of theirs, with who knows what in its name.
   if (typeof out.shotFolder === 'string' && out.shotFolder) out.shotFolder = 'set, not shown'
+  if (out.lastSaveFolders && typeof out.lastSaveFolders === 'object') out.lastSaveFolders = Object.keys(out.lastSaveFolders).length
   if (typeof out.videoFolder === 'string' && out.videoFolder) out.videoFolder = 'set, not shown'
   // A microphone's name may carry the person's own.
   const sound = out.videoSound as { micName?: unknown } | undefined

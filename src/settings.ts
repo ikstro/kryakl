@@ -86,6 +86,10 @@ export type Settings = {
   shotKey: string
   /** Where Save puts a screenshot; empty: asked the first time. */
   shotFolder: string
+  /** Where every Save As opens: `fixed` in the action's own folder (screenshots' folder, Documents), `last` in the folder the last file of that kind went to. */
+  saveWhere: 'fixed' | 'last'
+  /** The folder the last file of each kind (`shot`, `transcript`, `words`, `backup`) was saved to; kept whatever `saveWhere` says, so switching to `last` has it. */
+  lastSaveFolders: Record<string, string>
   /** The look the screenshot's tools last had. */
   shotStyle: ShotStyle
   /** The tool last picked, in hand again at the next screenshot; '' for none yet. */
@@ -278,6 +282,8 @@ export const DEFAULTS: Settings = {
   menuKey: '',
   shotKey: '',
   shotFolder: '',
+  saveWhere: 'fixed',
+  lastSaveFolders: {},
   shotStyle: SHOT_STYLE,
   shotTool: '',
   shotShutter: true,
@@ -481,6 +487,15 @@ function levelAndModel(level: unknown, model: unknown): Pick<Settings, 'translat
   return { translationLevel: isModel(level) ? m : 'fast', model: m }
 }
 
+/** The folders last saved to, by kind: strings only, at most a few kinds. */
+function folderMap(value: unknown): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (value && typeof value === 'object') {
+    for (const [kind, folder] of Object.entries(value as Record<string, unknown>).slice(0, 20)) if (typeof folder === 'string' && folder) out[kind] = folder
+  }
+  return out
+}
+
 export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Settings | 'fixApps' | 'doubleCopy', unknown>>
   const flag = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d)
@@ -509,6 +524,8 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     menuKey: key(r.menuKey, DEFAULTS.menuKey),
     shotKey: key(r.shotKey, DEFAULTS.shotKey),
     shotFolder: typeof r.shotFolder === 'string' ? r.shotFolder : DEFAULTS.shotFolder,
+    saveWhere: r.saveWhere === 'last' ? 'last' : 'fixed',
+    lastSaveFolders: folderMap(r.lastSaveFolders),
     shotStyle: shotStyleOf(r.shotStyle),
     shotTool: shotToolOf(r.shotTool),
     shotShutter: flag(r.shotShutter, DEFAULTS.shotShutter),

@@ -844,10 +844,13 @@ function unsaveWord(word: string): void {
 async function exportWords(): Promise<void> {
   const { filePath } = await dialog.showSaveDialog(appWin ?? ({} as BrowserWindow), {
     title: t('main.saveWords'),
-    defaultPath: path.join(app.getPath('documents'), 'Kryakl words.txt'),
+    defaultPath: path.join(saveStart('words', app.getPath('documents')), 'Kryakl words.txt'),
     filters: [{ name: t('main.ankiText'), extensions: ['txt'] }],
   })
-  if (filePath) fs.writeFileSync(filePath, ankiTsv(words.list()) + '\n', 'utf8')
+  if (filePath) {
+    fs.writeFileSync(filePath, ankiTsv(words.list()) + '\n', 'utf8')
+    savedTo('words', filePath)
+  }
 }
 
 /** A backup (backup.ts): the settings and everything the person made here, one file to keep or to take to another computer. */
@@ -855,7 +858,7 @@ async function exportBackup(): Promise<void> {
   const day = new Date().toISOString().slice(0, 10)
   const options: Electron.SaveDialogOptions = {
     title: t('main.saveBackup'),
-    defaultPath: path.join(app.getPath('documents'), `Kryakl backup ${day}.json`),
+    defaultPath: path.join(saveStart('backup', app.getPath('documents')), `Kryakl backup ${day}.json`),
     filters: [{ name: t('main.backupFile'), extensions: ['json'] }],
   }
   const { filePath } = appWin ? await dialog.showSaveDialog(appWin, options) : await dialog.showSaveDialog(options)
@@ -3667,11 +3670,36 @@ async function saveShotAs(png: Buffer, giveBack: () => void): Promise<void> {
 
 /** Where a screenshot goes, by Windows' Save As starting in the screenshots' folder; nothing when cancelled. With `win`, the dialog belongs to it. */
 async function askShotPath(name: string, win?: BrowserWindow): Promise<string | undefined> {
-  const folder = shotFolder()
+  const folder = saveStart('shot', shotFolder())
   fs.mkdirSync(folder, { recursive: true })
   const options: Electron.SaveDialogOptions = { title: t('shot.saveAs'), defaultPath: path.join(folder, name), filters: [{ name: 'PNG', extensions: ['png'] }] }
   const { canceled, filePath } = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
-  return canceled || !filePath ? undefined : path.extname(filePath) ? filePath : `${filePath}.png`
+  if (canceled || !filePath) return undefined
+  savedTo('shot', filePath)
+  return path.extname(filePath) ? filePath : `${filePath}.png`
+}
+
+/** Where a Save As of this kind opens: the folder the last file went to when the person chose that (Settings › Where Save opens) and it is still there, else the action's own `fixed` one. */
+function saveStart(kind: string, fixed: string): string {
+  const last = settings.lastSaveFolders[kind]
+  if (settings.saveWhere === 'last' && last) {
+    try {
+      if (fs.statSync(last).isDirectory()) return last
+    } catch {
+      // gone (a removed drive, a deleted folder): the action's own folder
+    }
+  }
+  return fixed
+}
+
+/** Remembers the folder a file of this kind was just saved to, for the next Save As, whichever way it opens. */
+function savedTo(kind: string, filePath: string): void {
+  rememberSaveFolder(kind, path.dirname(filePath))
+}
+
+function rememberSaveFolder(kind: string, folder: string): void {
+  if (settings.lastSaveFolders[kind] === folder) return
+  saveSettings({ lastSaveFolders: { ...settings.lastSaveFolders, [kind]: folder } })
 }
 
 /** The folder screenshots are saved in by default: the one chosen on the Screenshots page, else Pictures\Kryakl (as recordings go to Videos\Kryakl). */
@@ -3700,11 +3728,12 @@ async function saveShots(files: { name: string; png: Buffer }[], win: BrowserWin
     fs.writeFileSync(target, files[0]!.png)
     return true
   }
-  const start = shotFolder()
+  const start = saveStart('shot', shotFolder())
   fs.mkdirSync(start, { recursive: true })
   const picked = await dialog.showOpenDialog(win, { title: t('shot.saveMany'), defaultPath: start, properties: ['openDirectory', 'createDirectory'] })
   const folder = picked.canceled ? undefined : picked.filePaths[0]
   if (!folder) return false
+  rememberSaveFolder('shot', folder)
   for (const file of files) {
     const { name, ext } = path.parse(file.name)
     let target = path.join(folder, file.name)
@@ -4358,11 +4387,12 @@ async function hostCall(request: HostCall): Promise<unknown> {
       const safe = request.name.replace(/[<>:"/\\|?*\x00-\x1f]+/g, ' ').trim() || 'Transcript'
       const options: Electron.SaveDialogOptions = {
         title: t('main.saveTranscript'),
-        defaultPath: path.join(app.getPath('documents'), `${safe}.${request.format}`),
+        defaultPath: path.join(saveStart('transcript', app.getPath('documents')), `${safe}.${request.format}`),
         filters: [{ name: request.format.toUpperCase(), extensions: [request.format] }],
       }
       const { canceled, filePath } = appWin ? await dialog.showSaveDialog(appWin, options) : await dialog.showSaveDialog(options)
       if (canceled || !filePath) return null
+      savedTo('transcript', filePath)
       // The engine gives the bytes; Kryakl writes them where the person chose (the engine writes no file a caller names).
       fs.writeFileSync(filePath, await speech.bytes(`/transcripts/${encodeURIComponent(request.id)}/file?format=${request.format}`))
       return filePath
