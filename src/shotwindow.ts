@@ -99,6 +99,10 @@ export class ShotOverlay {
   /** The monitors' pictures while the frame is open, for a frame drawn across them. */
   private monitors: ShotReply['monitors'] = []
   private asked = { count: 0, slowest: 0, most: 0, pages: 0, listed: 0, paths: new Set<string>() }
+  /** A frame let go across monitors: one window over them (join). */
+  private joined: Pane | undefined
+  private joinedShown: (() => void) | undefined
+  private joining = false
 
   constructor(private readonly o: ShotOptions) {
     screen.on('display-added', () => this.reset())
@@ -139,7 +143,7 @@ export class ShotOverlay {
       const shot = await captureScreens(this.o.worker, rects)
       this.o.captured()
       // The frame's own windows are in the picture, not windows to light: over every other one, they would take every click.
-      if (over) shot.windows = withoutWindows(shot.windows, new Set([...this.panes.values()].filter(p => !p.win.isDestroyed()).map(p => String(handleOf(p.win)))))
+      if (over) shot.windows = withoutWindows(shot.windows, new Set([...this.panes.values(), ...(this.joined ? [this.joined] : [])].filter(p => !p.win.isDestroyed()).map(p => String(handleOf(p.win)))))
       const took = Date.now() - began
       if ((this.state as string) === 'idle') return
       this.monitors = shot.monitors
@@ -195,6 +199,8 @@ export class ShotOverlay {
       if ((this.state as string) === 'idle') return
       this.state = 'open'
       this.reveal(panes)
+      // The window over several monitors is in the new picture now: the monitors' own windows, shown again, take over.
+      if (over) this.dropJoined()
       this.o.say(`shot: ${over ? 'again over the frame' : 'open'}, ${panes.length} monitor(s), captured in ${took} ms, shown in ${Date.now() - began} ms`)
     } catch (error) {
       this.o.say(`shot: could not open: ${error instanceof Error ? error.message : String(error)}`)
@@ -240,6 +246,7 @@ export class ShotOverlay {
     }
     this.asked = { count: 0, slowest: 0, most: 0, pages: 0, listed: 0, paths: new Set<string>() }
     if (refocus && this.before) focusWindow(this.before)
+    this.dropJoined()
     for (const pane of this.panes.values()) {
       if (pane.win.isDestroyed()) continue
       pane.frame = undefined
@@ -252,7 +259,7 @@ export class ShotOverlay {
 
   /** The page's messages; only a screenshot's page sends them (bridge.ts). */
   onMessage(message: ToHost, sender: WebContents): void {
-    const pane = [...this.panes.values()].find(p => !p.win.isDestroyed() && p.win.webContents === sender)
+    const pane = [...this.panes.values(), ...(this.joined ? [this.joined] : [])].find(p => !p.win.isDestroyed() && p.win.webContents === sender)
     if (!pane) return
     switch (message.type) {
       case 'shotReady':
@@ -261,6 +268,10 @@ export class ShotOverlay {
         return
       case 'shotShown':
         pane.shown = true
+        if (pane === this.joined) {
+          this.joinedShown?.()
+          return
+        }
         if ([...this.panes.values()].every(p => p.shown)) this.allShown?.()
         return
       case 'shotBegan':
@@ -315,15 +326,19 @@ export class ShotOverlay {
 
   /**
    * A frame drawn past its monitor's edge (2026-12-09, the owner: part on one
-   * monitor, part on another): each monitor draws its part of it as it goes;
-   * let go across two or more, the picture is stitched from theirs and goes to
-   * the Screenshots window, where its tools, Copy and Save work on it (the frame
-   * itself stays one monitor's: a page draws one monitor, of one scaling).
+   * monitor, part on another): each monitor draws the whole frame in its own
+   * pixels as it goes, so its edges cut off at the seam and no line runs along
+   * it (the owner, 2026-12-09: "на стыке есть пунктир"); the size shows once,
+   * by the frame's corner. Let go across two or more monitors of one scaling,
+   * one window goes over all of them with their pictures stitched together and
+   * the frame fixed in it, its bar and tools as on one monitor (the owner: the
+   * result opened in the Screenshots window instead). Monitors of different
+   * scalings cannot share a window: the picture goes to the Screenshots window.
    * The pointer's place is main's to read, in the screen's pixels, as the page
    * does not know the other monitors.
    */
   private span(message: Extract<ToHost, { type: 'shotSpan' }>, pane: Pane): void {
-    if (this.state !== 'open' || this.finishing) return
+    if (this.state !== 'open' || this.finishing || this.joining || pane === this.joined) return
     const from = message.from as { x?: unknown; y?: unknown } | undefined
     if (!Number.isInteger(from?.x) || !Number.isInteger(from?.y)) return
     const panes = [...this.panes.values()].filter(p => !p.win.isDestroyed())
@@ -334,29 +349,100 @@ export class ShotOverlay {
     }
     const pointer = screen.dipToScreenPoint(screen.getCursorScreenPoint())
     const box = boxOf({ x: pane.origin.x + (from!.x as number), y: pane.origin.y + (from!.y as number) }, pointer)
-    const on = (p: Pane) => clampBox({ ...box, x: box.x - p.origin.x, y: box.y - p.origin.y }, p.size)
-    const shows = (b: Box) => b.width > 0 && b.height > 0
+    const whole = (p: Pane): Box => ({ ...box, x: box.x - p.origin.x, y: box.y - p.origin.y })
+    const shows = (p: Pane) => {
+      const part = clampBox(whole(p), p.size)
+      return part.width > 0 && part.height > 0
+    }
     if (message.phase === 'move') {
       const size = { width: box.width, height: box.height }
-      for (const p of panes) {
-        const part = on(p)
-        tell(p, shows(part) ? { type: 'shotSpanBox', box: part, size } : { type: 'shotSpanBox' })
-      }
+      for (const p of panes) tell(p, shows(p) ? { type: 'shotSpanBox', box: whole(p), size } : { type: 'shotSpanBox' })
       return
     }
-    for (const p of panes) if (p !== pane) tell(p, { type: 'shotSpanBox' })
-    const across = panes.filter(p => shows(on(p)))
+    const across = panes.filter(shows)
     if (across.length <= 1 || box.width < 4 || box.height < 4) {
-      tell(pane, { type: 'shotSpanBox' })
-      tell(pane, { type: 'shotSpanEnd', box: on(pane) })
+      for (const p of panes) tell(p, { type: 'shotSpanBox' })
+      tell(pane, { type: 'shotSpanEnd', box: clampBox(whole(pane), pane.size) })
       return
     }
     const monitors = this.monitors.map(m => ({ ...m, rgba: new Uint8Array(m.rgba) }))
-    const png = nativeImage.createFromBitmap(Buffer.from(stitch(box, monitors, true)), { width: box.width, height: box.height }).toPNG()
-    const ink = pane.size.width / pane.display.bounds.width
-    this.o.say(`shot: a frame across ${across.length} monitors, ${box.width}×${box.height}, into the Screenshots window`)
-    this.close()
-    this.o.keep({ png, flat: png, shapes: [], ink })
+    const scales = new Set(across.map(p => p.display.scaleFactor))
+    if (scales.size > 1) {
+      const png = nativeImage.createFromBitmap(Buffer.from(stitch(box, monitors, true)), { width: box.width, height: box.height }).toPNG()
+      const ink = pane.size.width / pane.display.bounds.width
+      this.o.say(`shot: a frame across ${across.length} monitors of different scalings, ${box.width}×${box.height}, into the Screenshots window`)
+      this.close()
+      this.o.keep({ png, flat: png, shapes: [], ink })
+      return
+    }
+    void this.join(across, box, pane)
+  }
+
+  /**
+   * One window over the monitors a frame crosses, of one scaling: their
+   * pictures stitched into one, the frame fixed in it at once. Photo only (a
+   * recording is of one monitor); the monitors under it are hidden once it
+   * shows, the others stay dim.
+   */
+  private async join(across: Pane[], box: Box, from: Pane): Promise<void> {
+    this.joining = true
+    const px = unionOf(across.map(p => ({ ...p.origin, width: p.size.width, height: p.size.height })))
+    const dip = unionOf(across.map(p => p.display.bounds))
+    const monitors = this.monitors.filter(m => across.some(p => p.display.id === m.id)).map(m => ({ ...m, rgba: new Uint8Array(m.rgba) }))
+    const win = this.overlayWindow(dip)
+    const joined: Pane = { display: from.display, win, ready: false, shown: false, hwnds: [], windows: [], origin: { x: px.x, y: px.y }, size: { x: 0, y: 0, width: px.width, height: px.height } }
+    joined.frame = {
+      type: 'shotFrame',
+      width: px.width,
+      height: px.height,
+      cssWidth: dip.width,
+      rgba: stitch(px, monitors),
+      windows: [],
+      style: this.o.style(),
+      tool: this.o.tool(),
+      video: false,
+      quick: false,
+      sound: this.o.sound(),
+      effects: this.o.effects(),
+      shutter: this.o.shutter(),
+      cursorOn: false,
+      frameAt: { ...box, x: box.x - px.x, y: box.y - px.y },
+      photoOnly: true,
+    }
+    this.joined = joined
+    win.webContents.on('render-process-gone', () => this.close())
+    const shown = new Promise<void>(resolve => {
+      this.joinedShown = resolve
+    })
+    win.setOpacity(0)
+    win.setBounds(dip)
+    win.showInactive()
+    win.setBounds(dip)
+    await Promise.race([shown, new Promise(resolve => setTimeout(resolve, SHOW_WAIT_MS))])
+    this.joinedShown = undefined
+    this.joining = false
+    if (this.state !== 'open' || this.joined !== joined || win.isDestroyed()) return
+    win.setOpacity(1)
+    putOnTop(handleOf(win))
+    mayTakeKeyboard()
+    win.show()
+    win.focus()
+    for (const p of this.panes.values()) {
+      if (p.win.isDestroyed()) continue
+      p.win.webContents.send('to-view', { type: 'shotSpanBox' } satisfies ToView)
+      if (across.includes(p)) p.win.hide()
+      else p.win.webContents.send('to-view', { type: 'shotOther' } satisfies ToView)
+    }
+    this.o.say(`shot: a frame across ${across.length} monitors, ${box.width}×${box.height}, in one window over them`)
+  }
+
+  /** The window over several monitors goes: it is made anew for each such frame. */
+  private dropJoined(): void {
+    const joined = this.joined
+    this.joined = undefined
+    this.joinedShown = undefined
+    this.joining = false
+    if (joined && !joined.win.isDestroyed()) joined.win.destroy()
   }
 
   /** A window is asked for the parts it names (Chrome's page, also beside a side panel Windows lists); its handle never leaves main. */
@@ -404,7 +490,7 @@ export class ShotOverlay {
 
   /** The frame becomes a recording: the frozen screen goes first, so that what is recorded is the live one. */
   private startRecording(message: Extract<ToHost, { type: 'shotRecord' }>, pane: Pane): void {
-    if (this.state !== 'open' || this.finishing) return
+    if (this.state !== 'open' || this.finishing || pane === this.joined) return
     const box = message.frame as Box | undefined
     if (![box?.x, box?.y, box?.width, box?.height].every(Number.isFinite)) return
     const frame = clampBox(message.frame, pane.size)
@@ -451,6 +537,7 @@ export class ShotOverlay {
   private destroy(): void {
     if (this.state !== 'idle') return
     if (this.idle) clearTimeout(this.idle)
+    this.dropJoined()
     for (const pane of this.panes.values()) if (!pane.win.isDestroyed()) pane.win.destroy()
     void this.elements?.terminate()
     this.elements = undefined
@@ -464,8 +551,22 @@ export class ShotOverlay {
       found.display = display
       return found
     }
+    const win = this.overlayWindow(display.bounds)
+    // A page that died cannot answer Esc: the frame goes, and the next press makes this window anew.
+    win.webContents.on('render-process-gone', () => {
+      this.panes.delete(display.id)
+      this.close()
+      if (!win.isDestroyed()) win.destroy()
+    })
+    const pane: Pane = { display, win, ready: false, shown: false, hwnds: [], size: { x: 0, y: 0, width: 0, height: 0 }, windows: [], origin: { x: 0, y: 0 } }
+    this.panes.set(display.id, pane)
+    return pane
+  }
+
+  /** A window of the frozen screen over these bounds, its page loading. */
+  private overlayWindow(bounds: Electron.Rectangle): BrowserWindow {
     const win = new BrowserWindow({
-      ...display.bounds,
+      ...bounds,
       show: false,
       frame: false,
       thickFrame: false,
@@ -487,12 +588,6 @@ export class ShotOverlay {
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     win.webContents.on('will-navigate', event => event.preventDefault())
     this.o.log(win)
-    // A page that died cannot answer Esc: the frame goes, and the next press makes this window anew.
-    win.webContents.on('render-process-gone', () => {
-      this.panes.delete(display.id)
-      this.close()
-      if (!win.isDestroyed()) win.destroy()
-    })
     // Alt+F4 is Esc here: the window is kept for the next press.
     win.on('close', event => {
       if (this.o.quitting()) return
@@ -500,10 +595,17 @@ export class ShotOverlay {
       this.close()
     })
     void win.loadFile(this.o.page, { query: this.o.query() })
-    const pane: Pane = { display, win, ready: false, shown: false, hwnds: [], size: { x: 0, y: 0, width: 0, height: 0 }, windows: [], origin: { x: 0, y: 0 } }
-    this.panes.set(display.id, pane)
-    return pane
+    return win
   }
+}
+
+/** The smallest box that holds them all. */
+function unionOf(boxes: readonly Box[]): Box {
+  const left = Math.min(...boxes.map(b => b.x))
+  const top = Math.min(...boxes.map(b => b.y))
+  const right = Math.max(...boxes.map(b => b.x + b.width))
+  const bottom = Math.max(...boxes.map(b => b.y + b.height))
+  return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
 /** The monitor that shows most of a box. */

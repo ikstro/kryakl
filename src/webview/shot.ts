@@ -132,6 +132,8 @@ let barDrag: Point | undefined
 let quick = false
 /** The bar's Video side: the frame is what will be recorded, and what is drawn stays out of sight. */
 let video = false
+/** A window over several monitors (a frame let go across them): photo only, no Video side. */
+let photoOnly = false
 let sound: VideoSound = VIDEO_SOUND
 let effects: VideoEffects = VIDEO_EFFECTS
 /** The window a click took, by its place in the page's list; it is recorded as a window while the frame is still exactly that window. */
@@ -509,6 +511,11 @@ function placeSize(frame: Box | undefined): void {
     sizeLabel.hidden = true
     return
   }
+  // A frame across monitors is drawn whole on each: its size shows once, on the monitor with its top left corner.
+  if (span && picture && !inBox(picture.bounds, { x: span.x, y: span.y })) {
+    sizeLabel.hidden = true
+    return
+  }
   sizeLabel.hidden = false
   const size = span && spanSize ? spanSize : frame
   sizeLabel.textContent = `${size.width} × ${size.height}`
@@ -578,7 +585,7 @@ function drawBar(): void {
   const row = el(
     'div',
     { class: 'row' },
-    ...(editor ? [] : [modeSwitch(), separator()]),
+    ...(editor || photoOnly ? [] : [modeSwitch(), separator()]),
     ...tools,
     ...(options ? [swatchButton()] : []),
     ...(pointerPatch && !editor ? [separator(), button('mouse-pointer-2', t('shot.cursor'), toggleCursor, { on: cursorOn })] : []),
@@ -1063,7 +1070,7 @@ window.addEventListener('mousemove', event => {
     case 'new':
       d.now = p
       // Past this monitor's edge, a new frame goes on across the others: main follows the pointer there.
-      if (!history && !video && !quick && !editor && (spanning || !inBox(picture.bounds, p))) {
+      if (!history && !video && !quick && !editor && !photoOnly && (spanning || !inBox(picture.bounds, p))) {
         spanning = true
         post({ type: 'shotSpan', from: d.from, phase: 'move' })
       }
@@ -1221,7 +1228,7 @@ window.addEventListener(
       takenWindow = undefined
       if (history) setFrame(picture.bounds)
       else begin(picture.bounds)
-    } else if (code === 'KeyV' && !ctrl && !event.altKey && !event.metaKey && !quick && !editor) setVideo(!video)
+    } else if (code === 'KeyV' && !ctrl && !event.altKey && !event.metaKey && !quick && !editor && !photoOnly) setVideo(!video)
     else if (code.startsWith('Arrow') && history && !event.altKey) nudgeBy(code, event.shiftKey ? 10 : 1, ctrl)
     else if (video) {
       if (code === 'Enter' || code === 'NumpadEnter') startRecording()
@@ -1347,6 +1354,7 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
   lastTool = frame.tool || undefined
   video = frame.video
   quick = frame.quick
+  photoOnly = frame.photoOnly === true
   sound = frame.sound
   effects = frame.effects
   takenWindow = undefined
@@ -1376,6 +1384,11 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
     // The window in front, framed at once as a click on it would: Ctrl+C copies it, and it is recorded as a window on Video.
     takenWindow = frame.take
     begin({ x: taken.x, y: taken.y, width: taken.width, height: taken.height })
+  } else if (frame.frameAt) {
+    // A frame let go across monitors, in the window over them: fixed at once, its bar as on one monitor.
+    const box = clampBox(frame.frameAt, picture.bounds)
+    if (box.width >= MIN_FRAME && box.height >= MIN_FRAME) begin(box)
+    else paint()
   } else paint()
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
