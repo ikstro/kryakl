@@ -1,18 +1,16 @@
-## What's new in 0.19.0
+## What's new in 0.20.0
 
-**Models here or by your own Groq key (new).** You choose where the heavy models run: on this computer, as before, or on Groq's servers with a key of your own, quick on any laptop and with nothing to download. Voice typing, recordings and meetings, accurate translation, Check my English, Talk and text editing can each go to Groq; text from screenshots has a switch of its own. Groq has a free plan, enough for a working day; while no card is linked to your Groq account nothing is charged, and past the limit Groq only pauses. The first setup asks; later, Models › Groq has the key, a switch per part and the day's use. A cloud icon marks what Groq did. With no connection, Kryakl uses the model on your computer if it is here, and translation falls back to Fast. The key is encrypted for your Windows account and never goes into a log, a problem report or a backup. Models that Groq makes needless can be removed in one line, Remove the spare.
+**Recordings and meetings: a tidier library.** Transcripts are grouped by month, with how many and how long. Chips show only meetings, files, the microphone or notes. Pick several with the round tick (or Ctrl/Shift+click) and delete them together; failed ones go in one press. Recordings › Setup can keep transcripts for good (the default), 3 months, 6 months or a year. An open transcript shows its title in the bar, so you always know where you are.
 
-**The tray menu is Windows' own (new).** A click on the tray icon opens the window, a right click a compact menu: the actions first, then Keyboard layout, Your words, Dictated phrases and, while anything goes to Groq, how much of today's free limit is used.
+**Speakers per transcript.** The general Speakers choice is gone: files and the microphone start on Auto. If a transcript has the wrong number of people, split the voices again into 1 to 6 people right in that transcript; the text stays.
 
-**Dictation.** On Automatic, a computer with a free graphics card now dictates with Whisper turbo on it, which writes much better than the processor's model; Parakeet on the processor types while other programs fill the card. On a GTX 16xx card Whisper runs in a compact format, about four times quicker there. A pause in the middle of a sentence no longer leaves an ellipsis.
+**Copy part of a transcript.** Select a few lines and Copy: each line comes with the speaker and the time, "Lena (5:45): …". A pencil on a line fixes that line.
 
-**The typed text.** Voice typing › The typed text: a space after each phrase, a full stop after a single sentence and ё in Russian, each a setting. Sounds at the start and the end of a phrase can be turned on.
+**Screenshots.** Chrome's page can be taken beside an open side panel. A new key takes the window in front (none by default, set it on the Screenshots page). A frame can go over two monitors; the picture opens in the Screenshots window.
 
-**Recordings and meetings.** Windows says when a transcript is ready. A Google Meet call gets people's real names from Meet's own captions. Chrome's extension shows the transcript's progress on its icon after the call.
+**Where Save opens.** Settings › Where Save opens: always the same folder (as before) or the folder used last. It works for screenshots, transcript export, words for Anki and backup.
 
-**Report a problem with dictation.** Report a problem › A problem with what was typed records your next phrases with their sound, for a report; you hear each one and can remove it before sending. It turns itself off after 20 phrases or a day.
-
-**Known issues.** Long English dictation can still drop a sentence. Groq in real use, a live Meet call with names and Teams, Zoom and Whereby in a real call have not all been tried yet. If something breaks, use Report a problem in Kryakl.
+**Known issues.** Long English dictation can still drop a sentence. A frame over monitors with different scaling, and the new transcript library on a large real archive, have not been tried much yet. If something breaks, use Report a problem in Kryakl.
 
 ## Install and update
 
