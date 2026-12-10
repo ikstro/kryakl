@@ -127,3 +127,13 @@ describe('normalize', () => {
     expect(myLanguages(normalize({}))).toEqual(['ru', 'en'])
   })
 })
+
+describe('Where Save opens', () => {
+  test('is the fixed folder until the person picks the last one, and keeps the last folders by kind', () => {
+    expect(normalize({}).saveWhere).toBe('fixed')
+    expect(normalize({ saveWhere: 'last' }).saveWhere).toBe('last')
+    expect(normalize({ saveWhere: 'elsewhere' }).saveWhere).toBe('fixed')
+    expect(normalize({ lastSaveFolders: { shot: 'C:\\Pics', bad: 5, empty: '' } }).lastSaveFolders).toEqual({ shot: 'C:\\Pics' })
+    expect(normalize({ lastSaveFolders: 'x' }).lastSaveFolders).toEqual({})
+  })
+})

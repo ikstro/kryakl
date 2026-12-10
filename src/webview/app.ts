@@ -3458,6 +3458,19 @@ function settingsPage(v: AppView): HTMLElement[] {
         theme => save({ theme }),
       ),
     ),
+    card(
+      'folder',
+      t('settings.saveWhere'),
+      [t('settings.saveWhereNote')],
+      select<'fixed' | 'last'>(
+        s.saveWhere,
+        [
+          ['fixed', t('settings.saveFixed')],
+          ['last', t('settings.saveLast')],
+        ],
+        saveWhere => save({ saveWhere }),
+      ),
+    ),
     toggleCard('power', t('settings.startWithWindows'), s.startWithWindows, startWithWindows => save({ startWithWindows })),
     toggleCard('pause', t('settings.pause'), s.paused, paused => save({ paused }), t('settings.pauseNote')),
     grp(t('settings.backup')),
