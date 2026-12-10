@@ -32,6 +32,7 @@ import {
   shotToolOf,
   targetAt,
   targetsAt,
+  withParts,
   worthKeeping,
   type Measure,
   type Scene,
@@ -326,6 +327,21 @@ describe('parts a program names (Chrome, VS Code)', () => {
     const targets = [...parts, chrome]
     expect(targetAt(targets, { x: 1000, y: 600 }, 0)).toEqual(parts[0])
     expect(targetAt(targets, { x: 1000, y: 600 }, 1)).toEqual(chrome)
+  })
+  // 2026-12-09, the owner's Chrome with the bookmarks open beside the page: Windows lists the side panel, so the page was never asked for.
+  test('with a side panel Windows lists, the page is offered beside it', () => {
+    const side = { x: 2190, y: 89, width: 370, height: 1303, panel: true }
+    const page = { x: 240, y: 89, width: 1940, height: 1303, panel: true }
+    const list = withParts([side, chrome], 1, [page])
+    expect(list).toEqual([side, page, chrome])
+    expect(targetsAt(list, { x: 1000, y: 600 })).toEqual([page, chrome])
+    expect(targetsAt(list, { x: 2300, y: 600 })).toEqual([side, chrome])
+  })
+  test('a part inside a panel comes before it; one that is the panel itself is left out', () => {
+    const content = { x: 240, y: 89, width: 2320, height: 1303, panel: true }
+    const page = { x: 240, y: 89, width: 1940, height: 1303, panel: true }
+    expect(withParts([content, chrome], 1, [page])).toEqual([page, content, chrome])
+    expect(withParts([content, chrome], 1, [{ ...content, width: 2318 }])).toEqual([content, chrome])
   })
 })
 

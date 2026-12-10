@@ -1323,6 +1323,18 @@ describe('the screenshot key', () => {
     expect(shots(desk)).toBe(1)
   })
 
+  test('Alt+Print Screen as the window key: kept from Windows, one press; nothing while the frame is open', () => {
+    const desk = new Desk({ keys: { shotWindow: 'Alt+PrintScreen' } })
+    const windowShots = () => desk.sent.filter(m => m.type === 'hotkey' && m.action === 'shotWindow').length
+    desk.typist.key(0xa4, 0x38, true)
+    expect(press(desk)).toEqual([true, true])
+    expect(windowShots()).toBe(1)
+    desk.typist.setShooting(true)
+    expect(press(desk)).toEqual([true, true])
+    expect(windowShots()).toBe(1)
+    desk.typist.key(0xa4, 0x38, false)
+  })
+
   test('with no key set, Print Screen is left to Windows', () => {
     const desk = new Desk({})
     expect(press(desk)).toEqual([false, false])

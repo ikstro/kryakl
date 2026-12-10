@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { bgraToOpaqueRgba, blockOf, blurred, cut, dibFromBgra, pixelated } from './shotpixels'
+import { bgraToOpaqueRgba, blockOf, blurred, cut, dibFromBgra, pixelated, stitch } from './shotpixels'
 
 /** A repeatable source of noise. */
 function seeded(seed = 7): () => number {
@@ -94,5 +94,25 @@ describe('the picture for the clipboard', () => {
     expect(dib.readInt32LE(8)).toBe(2)
     expect(dib.readUInt16LE(14)).toBe(32)
     expect([...dib.subarray(40)]).toEqual([2, 2, 2, 255, 1, 1, 1, 255])
+  })
+})
+
+describe('a frame across monitors', () => {
+  // Two monitors side by side, 2×2 and 2×1, the second lower; each pixel's red its monitor, green its x, blue its y.
+  const monitor = (id: number, x: number, y: number, width: number, height: number) => {
+    const rgba = new Uint8Array(width * height * 4)
+    for (let py = 0; py < height; py++) for (let px = 0; px < width; px++) rgba.set([id, px, py, 255], (py * width + px) * 4)
+    return { x, y, width, height, rgba }
+  }
+  const left = monitor(1, 0, 0, 2, 2)
+  const right = monitor(2, 2, 1, 2, 1)
+
+  test('each monitor at its place, what none shows left clear', () => {
+    const out = stitch({ x: 1, y: 0, width: 2, height: 2 }, [left, right])
+    expect([...out]).toEqual([1, 1, 0, 255, 0, 0, 0, 0, 1, 1, 1, 255, 2, 0, 0, 255])
+  })
+
+  test("in Windows' order on request", () => {
+    expect([...stitch({ x: 2, y: 1, width: 1, height: 1 }, [left, right], true)]).toEqual([0, 0, 2, 255])
   })
 })

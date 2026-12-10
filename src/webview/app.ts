@@ -354,6 +354,7 @@ const HOME_KEYS: readonly HomeKey[] = [
   { key: 'againKey', title: 'dictate.againKey', page: 'voice', speech: true, heard: true },
   { key: 'noteKey', title: 'dict.note', page: 'voice', speech: true },
   { key: 'shotKey', title: 'shot.keyTitle', page: 'shots' },
+  { key: 'shotWindowKey', title: 'shot.windowKeyTitle', page: 'shots' },
   { key: 'videoKey', title: 'video.keyTitle', page: 'shots' },
   { key: 'videoZoomKey', title: 'video.zoomKey', page: 'shots' },
   { key: 'fixKey', title: 'kb.fixKey', page: 'layout', section: 'act.fixGroup', chain: 'fix' },
@@ -1267,6 +1268,7 @@ function tryIt(text: string, how: string): HTMLElement {
 type KeyName =
   | 'menuKey'
   | 'shotKey'
+  | 'shotWindowKey'
   | 'videoKey'
   | 'videoZoomKey'
   | 'selectKey'
@@ -1291,6 +1293,7 @@ type KeyName =
 const KEY_USE: Record<KeyName, string> = phrases({
   menuKey: 'keys.useMenu',
   shotKey: 'keys.useShot',
+  shotWindowKey: 'keys.useShotWindow',
   videoKey: 'keys.useVideo',
   videoZoomKey: 'keys.useZoom',
   selectKey: 'keys.useSelect',
@@ -3039,6 +3042,7 @@ function shotsPage(v: AppView): HTMLElement[] {
     offer,
     grp(t('shot.group')),
     keyRow('shotKey', t('shot.keyTitle'), t('shot.keyNote')),
+    keyRow('shotWindowKey', t('shot.windowKeyTitle'), t('shot.windowKeyNote')),
     v.shotApps.length ? warn(t('shot.others', { names: v.shotApps.join(` ${t('common.and')} `) })) : null,
     toggleCard('camera', t('shot.shutter'), s.shotShutter, shotShutter => save({ shotShutter }), t('shot.shutterNote')),
     toggleCard('mouse-pointer-2', t('shot.cursor'), s.shotCursor, shotCursor => save({ shotCursor }), t('shot.cursorNote')),

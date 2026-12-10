@@ -8,7 +8,7 @@
 import { t } from '../i18n'
 import type { ShotAction, ToHost, ToView, TutorHost } from '../protocol'
 import { micNames, micTitle, MIN_VIDEO_FRAME, VIDEO_EFFECTS, VIDEO_SOUND, type VideoEffects, type VideoSound } from '../recordmodel'
-import { arrowHead, barPlace, boundsOf, boxOf, clampBox, commit, dragFrame, fontOf, handleAt, historyOf, inBox, MIN_FRAME, moved, nudge, onShape, optionsOf, redo, shapeAt, SHOT_COLORS, SHOT_STYLE, SHOT_TOOLS, snap45, squareOf, stepNumber, stepOf, strokeOf, targetAt, targetsAt, toolOfCode, undo, worthKeeping, type Box, type Handle, type History, type Measure, type Point, type Shape, type ShotStyle, type ShotTarget, type Tool } from '../shotmodel'
+import { arrowHead, barPlace, boundsOf, boxOf, clampBox, commit, dragFrame, fontOf, handleAt, historyOf, inBox, MIN_FRAME, moved, nudge, onShape, optionsOf, redo, shapeAt, SHOT_COLORS, SHOT_STYLE, SHOT_TOOLS, snap45, squareOf, stepNumber, stepOf, strokeOf, targetAt, targetsAt, toolOfCode, undo, withParts, worthKeeping, type Box, type Handle, type History, type Measure, type Point, type Shape, type ShotStyle, type ShotTarget, type Tool } from '../shotmodel'
 import { blockOf, blurred, cut, pixelated } from '../shotpixels'
 import { el } from './dom'
 import { lucide, type LucideName } from './lucide'
@@ -143,24 +143,31 @@ const PROBE_MS = 60
 let probedAt = 0
 let probeLater: number | undefined
 let pointer: Point | undefined
+/** A frame drawn past this monitor's edge goes on across the others (main.ts's shotwindow.ts span): `spanning` on the monitor it began on; `span`, its part here, on each; `spanSize`, the whole of it. */
+let spanning = false
+let span: Box | undefined
+let spanSize: { width: number; height: number } | undefined
+/** This page shows several monitors at once, stitched (a frame across them, let go): no Video, as a recording takes one monitor. */
+let stitched = false
 
 /** What a click can take: the windows and their panels, and the parts named under the pointer before their window. */
 function targetList(): ShotTarget[] {
   if (!picture) return []
   if (!parts) return picture.windows
-  const list = picture.windows.slice()
-  list.splice(parts.window, 0, ...parts.boxes)
-  return list
+  return withParts(picture.windows, parts.window, parts.boxes)
 }
 
-/** The window under the pointer is asked for its parts, unless Windows lists its panels already. */
+/**
+ * The window under the pointer is asked for its parts, also when Windows lists
+ * panels of it: Chrome with a side panel open has one (2026-12-09, the owner
+ * could take only the side panel or the whole Chrome, never its page).
+ */
 function probe(p: Point): void {
   if (!picture) return
   const chain = targetsAt(picture.windows, p)
   const win = chain[chain.length - 1]
   if (!win || win.panel) return
   const index = picture.windows.indexOf(win)
-  if (picture.windows[index - 1]?.panel) return
   if (probeLater !== undefined) clearTimeout(probeLater)
   const wait = probedAt + PROBE_MS - Date.now()
   const send = () => {
@@ -364,6 +371,7 @@ function shapesNow(): readonly Shape[] {
 }
 
 function frameNow(): Box | undefined {
+  if (span) return span
   if (drag?.kind === 'new') return clampBox((shiftHeld ? squareOf : boxOf)(drag.from, drag.now), (picture as Picture).bounds)
   if (drag?.kind === 'frame') return drag.live
   return history?.now.frame ?? hovered
@@ -385,7 +393,7 @@ function paint(): void {
   if (!picture) return
   const c = ctx
   const { width, height } = picture
-  const frame = other ? undefined : frameNow()
+  const frame = span ?? (other ? undefined : frameNow())
   c.setTransform(1, 0, 0, 1, 0, 0)
   if (pad) {
     c.clearRect(0, 0, canvas.width, canvas.height)
@@ -421,7 +429,7 @@ function paint(): void {
     c.lineWidth = 1
     // Dashed while it is only being chosen (a window lit, a frame being drawn), solid once it is fixed (the owner, 2026-11-10);
     // the dashes run round it meanwhile, a frame drawn again every MARCH_EVERY_MS.
-    const choosing = !history || drag?.kind === 'new'
+    const choosing = !history || drag?.kind === 'new' || !!span
     c.setLineDash(choosing ? [Math.round(6 * view), Math.round(4 * view)] : [])
     c.lineDashOffset = choosing && !still.matches ? -Math.round((performance.now() / MARCH_MS) * view) : 0
     c.strokeRect(Math.round(frame.x) + 0.5, Math.round(frame.y) + 0.5, Math.round(frame.width) - 1, Math.round(frame.height) - 1)
@@ -447,7 +455,7 @@ function drawPointer(c: CanvasRenderingContext2D): void {
 /** Enlarged pixels round the pointer and a cross on the one under it, while the frame or its edge is placed: over the monitor before a frame, and while either is dragged. */
 function drawLoupe(): void {
   const placing = drag?.kind === 'new' || drag?.kind === 'frame' || (!editor && !history && !other && !busy)
-  if (!picture || !loupeAt || !placing || quick) {
+  if (!picture || !loupeAt || !placing || quick || spanning || span) {
     loupe.hidden = true
     return
   }
@@ -503,8 +511,14 @@ function placeSize(frame: Box | undefined): void {
     sizeLabel.hidden = true
     return
   }
+  // A frame across monitors is one frame: its size shows once, on the monitor that holds its top left corner.
+  if (span && !inBox((picture as Picture).bounds, { x: span.x, y: span.y })) {
+    sizeLabel.hidden = true
+    return
+  }
   sizeLabel.hidden = false
-  sizeLabel.textContent = `${frame.width} × ${frame.height}`
+  const size = span && spanSize ? spanSize : frame
+  sizeLabel.textContent = `${size.width} × ${size.height}`
   const at = cssOf(frame)
   const above = at.y - 24
   sizeLabel.style.transform = `translate(${Math.round(Math.max(4, at.x))}px, ${Math.round(above >= 4 ? above : at.y + 6)}px)`
@@ -571,7 +585,7 @@ function drawBar(): void {
   const row = el(
     'div',
     { class: 'row' },
-    ...(editor ? [] : [modeSwitch(), separator()]),
+    ...(editor || stitched ? [] : [modeSwitch(), separator()]),
     ...tools,
     ...(options ? [swatchButton()] : []),
     ...(pointerPatch && !editor ? [separator(), button('mouse-pointer-2', t('shot.cursor'), toggleCursor, { on: cursorOn })] : []),
@@ -676,7 +690,7 @@ function placeBar(): void {
 }
 
 function setVideo(on: boolean): void {
-  if (video === on) return
+  if (video === on || (on && stitched)) return
   if (writing) finishWriting()
   video = on
   tool = on ? undefined : lastTool
@@ -1055,6 +1069,11 @@ window.addEventListener('mousemove', event => {
   switch (d.kind) {
     case 'new':
       d.now = p
+      // Past this monitor's edge, a new frame goes on across the others: main follows the pointer there.
+      if (!history && !video && !quick && !editor && (spanning || !inBox(picture.bounds, p))) {
+        spanning = true
+        post({ type: 'shotSpan', from: d.from, phase: 'move' })
+      }
       break
     case 'frame':
       d.live = dragFrame(d.start, d.handle, p.x - d.from.x, p.y - d.from.y, picture.bounds)
@@ -1077,6 +1096,12 @@ window.addEventListener('mouseup', event => {
   drag = undefined
   switch (d.kind) {
     case 'new': {
+      if (spanning) {
+        // Main stitches it from the monitors it crosses, or answers with shotSpanEnd when it crossed none.
+        spanning = false
+        post({ type: 'shotSpan', from: d.from, phase: 'end' })
+        break
+      }
       const box = clampBox((event.shiftKey ? squareOf : boxOf)(d.from, d.now), picture.bounds)
       const big = box.width >= MIN_FRAME && box.height >= MIN_FRAME
       if (history) big ? setFrame(box) : repaint()
@@ -1193,6 +1218,8 @@ window.addEventListener(
     let handled = true
     if (code === 'Escape') {
       if (drag) {
+        if (drag.kind === 'new' && spanning) post({ type: 'shotSpan', from: drag.from, phase: 'cancel' })
+        spanning = false
         drag = undefined
         repaint()
       } else if (editor) select(undefined)
@@ -1340,15 +1367,27 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
   hoverDeepest = undefined
   parts = undefined
   pointer = undefined
+  spanning = false
+  span = spanSize = undefined
+  stitched = frame.stitched === true
   micList.hidden = true
-  other = false
+  // The window key: another monitor shows the window taken, and this one only stays dim.
+  other = frame.dim === true
   busy = false
   barOffset = { x: 0, y: 0 }
   bakes.clear()
   hint.textContent = hintText()
-  hint.hidden = false
+  hint.hidden = other
   bar.hidden = true
-  paint()
+  const taken = frame.take === undefined ? undefined : picture.windows[frame.take]
+  if (taken && !taken.panel) {
+    // The window in front, framed at once as a click on it would: Ctrl+C copies it, and it is recorded as a window on Video.
+    takenWindow = frame.take
+    begin({ x: taken.x, y: taken.y, width: taken.width, height: taken.height })
+  } else if (frame.frame) {
+    // A frame let go across monitors: this page now shows all of them, and the frame stays where it was drawn, with its bar.
+    begin(clampBox(frame.frame, picture.bounds))
+  } else paint()
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       post({ type: 'shotShown' })
@@ -1468,6 +1507,9 @@ if (editor) {
 function clear(): void {
   picture = undefined
   parts = undefined
+  spanning = false
+  span = spanSize = undefined
+  stitched = false
   if (probeLater !== undefined) clearTimeout(probeLater)
   probeLater = undefined
   history = undefined
@@ -1495,6 +1537,21 @@ window.addEventListener('message', (event: MessageEvent<ToView>) => {
     case 'shotClear':
       clear()
       break
+    case 'shotSpanBox':
+      if (!picture || history) break
+      span = message.box
+      spanSize = message.size
+      repaint()
+      break
+    case 'shotSpanEnd': {
+      if (!picture || history) break
+      span = spanSize = undefined
+      const box = clampBox(message.box, picture.bounds)
+      takenWindow = undefined
+      if (box.width >= MIN_FRAME && box.height >= MIN_FRAME) begin(box)
+      else repaint()
+      break
+    }
     case 'shotElements':
       if (!picture || history || other) break
       parts = { window: message.window, boxes: message.boxes }
