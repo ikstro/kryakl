@@ -729,8 +729,6 @@
     "tr.pick": "Pick a file\u2026",
     "tr.language": "Language",
     "tr.languageNote": "Auto: heard from the first seconds",
-    "tr.speakers": "Speakers",
-    "tr.speakersNote": "how many talk \xB7 Auto finds out",
     "tr.micTitle": "Record from the microphone",
     "tr.micNote": "a talk, a lecture, people in the room \xB7 the text comes after Stop",
     "tr.record": "Record",
@@ -813,6 +811,30 @@
     "tr.position": "Position",
     "tr.playSpace": "Play or pause \xB7 Space",
     "tr.play": "Play or pause",
+    "tr.kindAll": "All",
+    "tr.kindMeet": "Meetings",
+    "tr.kindFile": "Files",
+    "tr.kindMic": "Microphone",
+    "tr.kindNote": "Notes",
+    "tr.count": { one: "{n} recording", other: "{n} recordings" },
+    "tr.pickOne": "Pick \xB7 Ctrl+click or Shift+click picks several",
+    "tr.picked": { one: "{n} picked", other: "{n} picked" },
+    "tr.pickAll": "Pick all shown",
+    "tr.bulkAsk": { one: "Delete {n} transcript for good, with its sound?", other: "Delete {n} transcripts for good, with their sound?" },
+    "tr.failedCount": { one: "{n} transcript failed", other: "{n} transcripts failed" },
+    "tr.deleteFailed": "Delete the failed",
+    "tr.deletedMany": { one: "{n} transcript deleted", other: "{n} transcripts deleted" },
+    "tr.deletedSome": "Deleted: {n}. Kept, as they are being made right now: {held}",
+    "tr.statMonth": { one: "This month: {n} recording, {time}", other: "This month: {n} recordings, {time}" },
+    "tr.statNoMonth": "Nothing recorded this month",
+    "tr.statAll": { one: "{n} in all, {time}", other: "{n} in all, {time}" },
+    "tr.recountTitle": "Wrong number of people? Split the voices again into",
+    "tr.recountMeet": "Wrong number of people in the call, besides you? Split again into",
+    "tr.recountAsk": { one: "Split the voices into {n} speaker? The text stays; names given by hand go back to \u201CSpeaker 1, 2\u2026\u201D.", other: "Split the voices into {n} speakers? The text stays; names given by hand go back to \u201CSpeaker 1, 2\u2026\u201D." },
+    "tr.recountGo": "Split",
+    "tr.fixLine": "Fix this line",
+    "tr.copiedPart": "The selected part is copied",
+    "tr.copyTitle": "Copies the part selected, or the whole text",
     "nav.home": "Home",
     "nav.english": "English",
     "nav.voice": "Voice typing",
@@ -1474,6 +1496,13 @@
     "transcribe.new": "New transcription",
     "transcribe.setup": "Setup",
     "transcribe.keptIn": "Transcripts are kept in",
+    "transcribe.keepFor": "Keep transcripts",
+    "transcribe.keepForNote": "older ones are deleted with their sound \xB7 one being made is never touched",
+    "transcribe.keepAlways": "For good",
+    "transcribe.keep3": "3 months",
+    "transcribe.keep6": "6 months",
+    "transcribe.keepYear": "A year",
+    "transcribe.keepAsk": { one: "{n} transcript is older than that and goes now.", other: "{n} transcripts are older than that and go now." },
     "kb.inOrder": "In this order",
     "kb.earlier": "Earlier",
     "kb.later": "Later",
@@ -2437,8 +2466,6 @@
     "tr.pick": "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0444\u0430\u0439\u043B\u2026",
     "tr.language": "\u042F\u0437\u044B\u043A",
     "tr.languageNote": "\u0410\u0432\u0442\u043E: \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u044F\u0435\u0442\u0441\u044F \u043F\u043E \u043F\u0435\u0440\u0432\u044B\u043C \u0441\u0435\u043A\u0443\u043D\u0434\u0430\u043C",
-    "tr.speakers": "\u0421\u043F\u0438\u043A\u0435\u0440\u044B",
-    "tr.speakersNote": "\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0447\u0435\u043B\u043E\u0432\u0435\u043A \u0433\u043E\u0432\u043E\u0440\u0438\u0442 \xB7 \xAB\u0410\u0432\u0442\u043E\xBB \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0438\u0442 \u0441\u0430\u043C\u043E",
     "tr.micTitle": "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0441 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D\u0430",
     "tr.micNote": "\u0440\u0430\u0437\u0433\u043E\u0432\u043E\u0440, \u043B\u0435\u043A\u0446\u0438\u044F, \u043B\u044E\u0434\u0438 \u0432 \u043A\u043E\u043C\u043D\u0430\u0442\u0435 \xB7 \u0442\u0435\u043A\u0441\u0442 \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u043F\u043E\u0441\u043B\u0435 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0438",
     "tr.record": "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C",
@@ -2521,6 +2548,30 @@
     "tr.position": "\u041F\u043E\u0437\u0438\u0446\u0438\u044F",
     "tr.playSpace": "\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0441\u0442\u0438 \u0438\u043B\u0438 \u043F\u0430\u0443\u0437\u0430 \xB7 Space",
     "tr.play": "\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0441\u0442\u0438 \u0438\u043B\u0438 \u043F\u0430\u0443\u0437\u0430",
+    "tr.kindAll": "\u0412\u0441\u0435",
+    "tr.kindMeet": "\u0412\u0441\u0442\u0440\u0435\u0447\u0438",
+    "tr.kindFile": "\u0424\u0430\u0439\u043B\u044B",
+    "tr.kindMic": "\u041C\u0438\u043A\u0440\u043E\u0444\u043E\u043D",
+    "tr.kindNote": "\u0417\u0430\u043C\u0435\u0442\u043A\u0438",
+    "tr.count": { one: "{n} \u0437\u0430\u043F\u0438\u0441\u044C", few: "{n} \u0437\u0430\u043F\u0438\u0441\u0438", many: "{n} \u0437\u0430\u043F\u0438\u0441\u0435\u0439", other: "{n} \u0437\u0430\u043F\u0438\u0441\u0438" },
+    "tr.pickOne": "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \xB7 Ctrl+\u043A\u043B\u0438\u043A \u0438\u043B\u0438 Shift+\u043A\u043B\u0438\u043A \u0432\u044B\u0431\u0438\u0440\u0430\u0435\u0442 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E",
+    "tr.picked": { one: "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 {n}", few: "\u0412\u044B\u0431\u0440\u0430\u043D\u043E {n}", many: "\u0412\u044B\u0431\u0440\u0430\u043D\u043E {n}", other: "\u0412\u044B\u0431\u0440\u0430\u043D\u043E {n}" },
+    "tr.pickAll": "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0432\u0441\u0435 \u043F\u043E\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0435",
+    "tr.bulkAsk": { one: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C {n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0443 \u043D\u0430\u0432\u0441\u0435\u0433\u0434\u0430, \u0432\u043C\u0435\u0441\u0442\u0435 \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C?", few: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C {n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u043D\u0430\u0432\u0441\u0435\u0433\u0434\u0430, \u0432\u043C\u0435\u0441\u0442\u0435 \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C?", many: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C {n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043E\u043A \u043D\u0430\u0432\u0441\u0435\u0433\u0434\u0430, \u0432\u043C\u0435\u0441\u0442\u0435 \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C?", other: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C {n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u043D\u0430\u0432\u0441\u0435\u0433\u0434\u0430, \u0432\u043C\u0435\u0441\u0442\u0435 \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C?" },
+    "tr.failedCount": { one: "{n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0430 \u043D\u0435 \u0443\u0434\u0430\u043B\u0430\u0441\u044C", few: "{n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u043D\u0435 \u0443\u0434\u0430\u043B\u0438\u0441\u044C", many: "{n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043E\u043A \u043D\u0435 \u0443\u0434\u0430\u043B\u0438\u0441\u044C", other: "{n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u043D\u0435 \u0443\u0434\u0430\u043B\u0438\u0441\u044C" },
+    "tr.deleteFailed": "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043D\u0435\u0443\u0434\u0430\u0447\u043D\u044B\u0435",
+    "tr.deletedMany": { one: "\u0423\u0434\u0430\u043B\u0435\u043D\u0430 {n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0430", few: "\u0423\u0434\u0430\u043B\u0435\u043D\u043E {n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438", many: "\u0423\u0434\u0430\u043B\u0435\u043D\u043E {n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043E\u043A", other: "\u0423\u0434\u0430\u043B\u0435\u043D\u043E {n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438" },
+    "tr.deletedSome": "\u0423\u0434\u0430\u043B\u0435\u043D\u043E: {n}. \u041E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u044B, \u0442\u0430\u043A \u043A\u0430\u043A \u0441\u0435\u0439\u0447\u0430\u0441 \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u044E\u0442\u0441\u044F: {held}",
+    "tr.statMonth": { one: "\u0412 \u044D\u0442\u043E\u043C \u043C\u0435\u0441\u044F\u0446\u0435: {n} \u0437\u0430\u043F\u0438\u0441\u044C, {time}", few: "\u0412 \u044D\u0442\u043E\u043C \u043C\u0435\u0441\u044F\u0446\u0435: {n} \u0437\u0430\u043F\u0438\u0441\u0438, {time}", many: "\u0412 \u044D\u0442\u043E\u043C \u043C\u0435\u0441\u044F\u0446\u0435: {n} \u0437\u0430\u043F\u0438\u0441\u0435\u0439, {time}", other: "\u0412 \u044D\u0442\u043E\u043C \u043C\u0435\u0441\u044F\u0446\u0435: {n} \u0437\u0430\u043F\u0438\u0441\u0438, {time}" },
+    "tr.statNoMonth": "\u0412 \u044D\u0442\u043E\u043C \u043C\u0435\u0441\u044F\u0446\u0435 \u0437\u0430\u043F\u0438\u0441\u0435\u0439 \u043D\u0435\u0442",
+    "tr.statAll": { one: "\u0432\u0441\u0435\u0433\u043E {n}, {time}", few: "\u0432\u0441\u0435\u0433\u043E {n}, {time}", many: "\u0432\u0441\u0435\u0433\u043E {n}, {time}", other: "\u0432\u0441\u0435\u0433\u043E {n}, {time}" },
+    "tr.recountTitle": "\u041D\u0435 \u0441\u0442\u043E\u043B\u044C\u043A\u043E \u043B\u044E\u0434\u0435\u0439? \u0420\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u0430 \u0437\u0430\u043D\u043E\u0432\u043E \u043D\u0430",
+    "tr.recountMeet": "\u041D\u0435 \u0441\u0442\u043E\u043B\u044C\u043A\u043E \u043B\u044E\u0434\u0435\u0439 \u0432 \u0437\u0432\u043E\u043D\u043A\u0435, \u043A\u0440\u043E\u043C\u0435 \u0432\u0430\u0441? \u0420\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C \u0437\u0430\u043D\u043E\u0432\u043E \u043D\u0430",
+    "tr.recountAsk": { one: "\u0420\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u0430 \u043D\u0430 {n} \u0433\u043E\u0432\u043E\u0440\u044F\u0449\u0435\u0433\u043E? \u0422\u0435\u043A\u0441\u0442 \u043E\u0441\u0442\u0430\u043D\u0435\u0442\u0441\u044F; \u0438\u043C\u0435\u043D\u0430, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0432\u044B \u0434\u0430\u043B\u0438, \u0432\u0435\u0440\u043D\u0443\u0442\u0441\u044F \u043A \xABSpeaker 1, 2\u2026\xBB.", few: "\u0420\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u0430 \u043D\u0430 {n} \u0433\u043E\u0432\u043E\u0440\u044F\u0449\u0438\u0445? \u0422\u0435\u043A\u0441\u0442 \u043E\u0441\u0442\u0430\u043D\u0435\u0442\u0441\u044F; \u0438\u043C\u0435\u043D\u0430, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0432\u044B \u0434\u0430\u043B\u0438, \u0432\u0435\u0440\u043D\u0443\u0442\u0441\u044F \u043A \xABSpeaker 1, 2\u2026\xBB.", many: "\u0420\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u0430 \u043D\u0430 {n} \u0433\u043E\u0432\u043E\u0440\u044F\u0449\u0438\u0445? \u0422\u0435\u043A\u0441\u0442 \u043E\u0441\u0442\u0430\u043D\u0435\u0442\u0441\u044F; \u0438\u043C\u0435\u043D\u0430, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0432\u044B \u0434\u0430\u043B\u0438, \u0432\u0435\u0440\u043D\u0443\u0442\u0441\u044F \u043A \xABSpeaker 1, 2\u2026\xBB.", other: "\u0420\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C \u0433\u043E\u043B\u043E\u0441\u0430 \u043D\u0430 {n} \u0433\u043E\u0432\u043E\u0440\u044F\u0449\u0435\u0433\u043E? \u0422\u0435\u043A\u0441\u0442 \u043E\u0441\u0442\u0430\u043D\u0435\u0442\u0441\u044F; \u0438\u043C\u0435\u043D\u0430, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0432\u044B \u0434\u0430\u043B\u0438, \u0432\u0435\u0440\u043D\u0443\u0442\u0441\u044F \u043A \xABSpeaker 1, 2\u2026\xBB." },
+    "tr.recountGo": "\u0420\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C",
+    "tr.fixLine": "\u0418\u0441\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u044D\u0442\u0443 \u0441\u0442\u0440\u043E\u043A\u0443",
+    "tr.copiedPart": "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u0430\u044F \u0447\u0430\u0441\u0442\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u0430",
+    "tr.copyTitle": "\u041A\u043E\u043F\u0438\u0440\u0443\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u0443\u044E \u0447\u0430\u0441\u0442\u044C \u0438\u043B\u0438 \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442",
     "nav.home": "\u0413\u043B\u0430\u0432\u043D\u0430\u044F",
     "nav.english": "\u0410\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0439",
     "nav.voice": "\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0439 \u0432\u0432\u043E\u0434",
@@ -3182,6 +3233,13 @@
     "transcribe.new": "\u041D\u043E\u0432\u0430\u044F \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0430",
     "transcribe.setup": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430",
     "transcribe.keptIn": "\u0420\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u0445\u0440\u0430\u043D\u044F\u0442\u0441\u044F \u0432",
+    "transcribe.keepFor": "\u0425\u0440\u0430\u043D\u0438\u0442\u044C \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438",
+    "transcribe.keepForNote": "\u0431\u043E\u043B\u0435\u0435 \u0441\u0442\u0430\u0440\u044B\u0435 \u0443\u0434\u0430\u043B\u044F\u044E\u0442\u0441\u044F \u0432\u043C\u0435\u0441\u0442\u0435 \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C \xB7 \u0442\u0443, \u0447\u0442\u043E \u0441\u0435\u0439\u0447\u0430\u0441 \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0451\u0442\u0441\u044F, \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0435\u0442",
+    "transcribe.keepAlways": "\u0412\u0441\u0435\u0433\u0434\u0430",
+    "transcribe.keep3": "3 \u043C\u0435\u0441\u044F\u0446\u0430",
+    "transcribe.keep6": "6 \u043C\u0435\u0441\u044F\u0446\u0435\u0432",
+    "transcribe.keepYear": "\u0413\u043E\u0434",
+    "transcribe.keepAsk": { one: "{n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0430 \u0441\u0442\u0430\u0440\u0448\u0435 \u044D\u0442\u043E\u0433\u043E \u0441\u0440\u043E\u043A\u0430 \u0438 \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0430 \u0441\u0435\u0439\u0447\u0430\u0441.", few: "{n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u0441\u0442\u0430\u0440\u0448\u0435 \u044D\u0442\u043E\u0433\u043E \u0441\u0440\u043E\u043A\u0430 \u0438 \u0431\u0443\u0434\u0443\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u044B \u0441\u0435\u0439\u0447\u0430\u0441.", many: "{n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043E\u043A \u0441\u0442\u0430\u0440\u0448\u0435 \u044D\u0442\u043E\u0433\u043E \u0441\u0440\u043E\u043A\u0430 \u0438 \u0431\u0443\u0434\u0443\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u044B \u0441\u0435\u0439\u0447\u0430\u0441.", other: "{n} \u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u0441\u0442\u0430\u0440\u0448\u0435 \u044D\u0442\u043E\u0433\u043E \u0441\u0440\u043E\u043A\u0430 \u0438 \u0431\u0443\u0434\u0443\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u044B \u0441\u0435\u0439\u0447\u0430\u0441." },
     "kb.inOrder": "\u0412 \u0442\u0430\u043A\u043E\u043C \u043F\u043E\u0440\u044F\u0434\u043A\u0435",
     "kb.earlier": "\u0420\u0430\u043D\u044C\u0448\u0435",
     "kb.later": "\u041F\u043E\u0437\u0436\u0435",
@@ -4145,8 +4203,6 @@
     "tr.pick": "\u0412\u0438\u0431\u0440\u0430\u0442\u0438 \u0444\u0430\u0439\u043B\u2026",
     "tr.language": "\u041C\u043E\u0432\u0430",
     "tr.languageNote": "\u0410\u0432\u0442\u043E: \u0432\u0438\u0437\u043D\u0430\u0447\u0430\u0454\u0442\u044C\u0441\u044F \u0437\u0430 \u043F\u0435\u0440\u0448\u0438\u043C\u0438 \u0441\u0435\u043A\u0443\u043D\u0434\u0430\u043C\u0438",
-    "tr.speakers": "\u0421\u043F\u0456\u043A\u0435\u0440\u0438",
-    "tr.speakersNote": "\u0441\u043A\u0456\u043B\u044C\u043A\u0438 \u043B\u044E\u0434\u0435\u0439 \u0433\u043E\u0432\u043E\u0440\u0438\u0442\u044C \xB7 \xAB\u0410\u0432\u0442\u043E\xBB \u0432\u0438\u0437\u043D\u0430\u0447\u0438\u0442\u044C \u0441\u0430\u043C\u0435",
     "tr.micTitle": "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u0438 \u0437 \u043C\u0456\u043A\u0440\u043E\u0444\u043E\u043D\u0430",
     "tr.micNote": "\u0440\u043E\u0437\u043C\u043E\u0432\u0430, \u043B\u0435\u043A\u0446\u0456\u044F, \u043B\u044E\u0434\u0438 \u0432 \u043A\u0456\u043C\u043D\u0430\u0442\u0456 \xB7 \u0442\u0435\u043A\u0441\u0442 \u0437\u2019\u044F\u0432\u0438\u0442\u044C\u0441\u044F \u043F\u0456\u0441\u043B\u044F \u0437\u0443\u043F\u0438\u043D\u043A\u0438",
     "tr.record": "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u0438",
@@ -4229,6 +4285,30 @@
     "tr.position": "\u041F\u043E\u0437\u0438\u0446\u0456\u044F",
     "tr.playSpace": "\u0412\u0456\u0434\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u0430\u0431\u043E \u043F\u0430\u0443\u0437\u0430 \xB7 Space",
     "tr.play": "\u0412\u0456\u0434\u0442\u0432\u043E\u0440\u0438\u0442\u0438 \u0430\u0431\u043E \u043F\u0430\u0443\u0437\u0430",
+    "tr.kindAll": "\u0423\u0441\u0456",
+    "tr.kindMeet": "\u0417\u0443\u0441\u0442\u0440\u0456\u0447\u0456",
+    "tr.kindFile": "\u0424\u0430\u0439\u043B\u0438",
+    "tr.kindMic": "\u041C\u0456\u043A\u0440\u043E\u0444\u043E\u043D",
+    "tr.kindNote": "\u041D\u043E\u0442\u0430\u0442\u043A\u0438",
+    "tr.count": { one: "{n} \u0437\u0430\u043F\u0438\u0441", few: "{n} \u0437\u0430\u043F\u0438\u0441\u0438", many: "{n} \u0437\u0430\u043F\u0438\u0441\u0456\u0432", other: "{n} \u0437\u0430\u043F\u0438\u0441\u0443" },
+    "tr.pickOne": "\u0412\u0438\u0431\u0440\u0430\u0442\u0438 \xB7 Ctrl+\u043A\u043B\u0456\u043A \u0430\u0431\u043E Shift+\u043A\u043B\u0456\u043A \u0432\u0438\u0431\u0438\u0440\u0430\u0454 \u043A\u0456\u043B\u044C\u043A\u0430",
+    "tr.picked": { one: "\u0412\u0438\u0431\u0440\u0430\u043D\u043E {n}", few: "\u0412\u0438\u0431\u0440\u0430\u043D\u043E {n}", many: "\u0412\u0438\u0431\u0440\u0430\u043D\u043E {n}", other: "\u0412\u0438\u0431\u0440\u0430\u043D\u043E {n}" },
+    "tr.pickAll": "\u0412\u0438\u0431\u0440\u0430\u0442\u0438 \u0432\u0441\u0456 \u043F\u043E\u043A\u0430\u0437\u0430\u043D\u0456",
+    "tr.bulkAsk": { one: "\u0412\u0438\u0434\u0430\u043B\u0438\u0442\u0438 {n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0443 \u043D\u0430\u0437\u0430\u0432\u0436\u0434\u0438, \u0440\u0430\u0437\u043E\u043C \u0437\u0456 \u0437\u0432\u0443\u043A\u043E\u043C?", few: "\u0412\u0438\u0434\u0430\u043B\u0438\u0442\u0438 {n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u043D\u0430\u0437\u0430\u0432\u0436\u0434\u0438, \u0440\u0430\u0437\u043E\u043C \u0437\u0456 \u0437\u0432\u0443\u043A\u043E\u043C?", many: "\u0412\u0438\u0434\u0430\u043B\u0438\u0442\u0438 {n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043E\u043A \u043D\u0430\u0437\u0430\u0432\u0436\u0434\u0438, \u0440\u0430\u0437\u043E\u043C \u0437\u0456 \u0437\u0432\u0443\u043A\u043E\u043C?", other: "\u0412\u0438\u0434\u0430\u043B\u0438\u0442\u0438 {n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u043D\u0430\u0437\u0430\u0432\u0436\u0434\u0438, \u0440\u0430\u0437\u043E\u043C \u0437\u0456 \u0437\u0432\u0443\u043A\u043E\u043C?" },
+    "tr.failedCount": { one: "{n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0430 \u043D\u0435 \u0432\u0434\u0430\u043B\u0430\u0441\u044F", few: "{n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u043D\u0435 \u0432\u0434\u0430\u043B\u0438\u0441\u044F", many: "{n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043E\u043A \u043D\u0435 \u0432\u0434\u0430\u043B\u0438\u0441\u044F", other: "{n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u043D\u0435 \u0432\u0434\u0430\u043B\u0438\u0441\u044F" },
+    "tr.deleteFailed": "\u0412\u0438\u0434\u0430\u043B\u0438\u0442\u0438 \u043D\u0435\u0432\u0434\u0430\u043B\u0456",
+    "tr.deletedMany": { one: "\u0412\u0438\u0434\u0430\u043B\u0435\u043D\u043E {n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0443", few: "\u0412\u0438\u0434\u0430\u043B\u0435\u043D\u043E {n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438", many: "\u0412\u0438\u0434\u0430\u043B\u0435\u043D\u043E {n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043E\u043A", other: "\u0412\u0438\u0434\u0430\u043B\u0435\u043D\u043E {n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438" },
+    "tr.deletedSome": "\u0412\u0438\u0434\u0430\u043B\u0435\u043D\u043E: {n}. \u0417\u0430\u043B\u0438\u0448\u0435\u043D\u043E, \u0431\u043E \u0437\u0430\u0440\u0430\u0437 \u0440\u043E\u0437\u043F\u0456\u0437\u043D\u0430\u044E\u0442\u044C\u0441\u044F: {held}",
+    "tr.statMonth": { one: "\u0426\u044C\u043E\u0433\u043E \u043C\u0456\u0441\u044F\u0446\u044F: {n} \u0437\u0430\u043F\u0438\u0441, {time}", few: "\u0426\u044C\u043E\u0433\u043E \u043C\u0456\u0441\u044F\u0446\u044F: {n} \u0437\u0430\u043F\u0438\u0441\u0438, {time}", many: "\u0426\u044C\u043E\u0433\u043E \u043C\u0456\u0441\u044F\u0446\u044F: {n} \u0437\u0430\u043F\u0438\u0441\u0456\u0432, {time}", other: "\u0426\u044C\u043E\u0433\u043E \u043C\u0456\u0441\u044F\u0446\u044F: {n} \u0437\u0430\u043F\u0438\u0441\u0443, {time}" },
+    "tr.statNoMonth": "\u0426\u044C\u043E\u0433\u043E \u043C\u0456\u0441\u044F\u0446\u044F \u0437\u0430\u043F\u0438\u0441\u0456\u0432 \u043D\u0435\u043C\u0430\u0454",
+    "tr.statAll": { one: "\u0443\u0441\u044C\u043E\u0433\u043E {n}, {time}", few: "\u0443\u0441\u044C\u043E\u0433\u043E {n}, {time}", many: "\u0443\u0441\u044C\u043E\u0433\u043E {n}, {time}", other: "\u0443\u0441\u044C\u043E\u0433\u043E {n}, {time}" },
+    "tr.recountTitle": "\u041D\u0435 \u0441\u0442\u0456\u043B\u044C\u043A\u0438 \u043B\u044E\u0434\u0435\u0439? \u0420\u043E\u0437\u0434\u0456\u043B\u0438\u0442\u0438 \u0433\u043E\u043B\u043E\u0441\u0438 \u0437\u0430\u043D\u043E\u0432\u043E \u043D\u0430",
+    "tr.recountMeet": "\u041D\u0435 \u0441\u0442\u0456\u043B\u044C\u043A\u0438 \u043B\u044E\u0434\u0435\u0439 \u0443 \u0434\u0437\u0432\u0456\u043D\u043A\u0443, \u043A\u0440\u0456\u043C \u0432\u0430\u0441? \u0420\u043E\u0437\u0434\u0456\u043B\u0438\u0442\u0438 \u0437\u0430\u043D\u043E\u0432\u043E \u043D\u0430",
+    "tr.recountAsk": { one: "\u0420\u043E\u0437\u0434\u0456\u043B\u0438\u0442\u0438 \u0433\u043E\u043B\u043E\u0441\u0438 \u043D\u0430 {n} \u043C\u043E\u0432\u0446\u044F? \u0422\u0435\u043A\u0441\u0442 \u043B\u0438\u0448\u0438\u0442\u044C\u0441\u044F; \u0456\u043C\u0435\u043D\u0430, \u044F\u043A\u0456 \u0432\u0438 \u0434\u0430\u043B\u0438, \u043F\u043E\u0432\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0434\u043E \xABSpeaker 1, 2\u2026\xBB.", few: "\u0420\u043E\u0437\u0434\u0456\u043B\u0438\u0442\u0438 \u0433\u043E\u043B\u043E\u0441\u0438 \u043D\u0430 {n} \u043C\u043E\u0432\u0446\u0456\u0432? \u0422\u0435\u043A\u0441\u0442 \u043B\u0438\u0448\u0438\u0442\u044C\u0441\u044F; \u0456\u043C\u0435\u043D\u0430, \u044F\u043A\u0456 \u0432\u0438 \u0434\u0430\u043B\u0438, \u043F\u043E\u0432\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0434\u043E \xABSpeaker 1, 2\u2026\xBB.", many: "\u0420\u043E\u0437\u0434\u0456\u043B\u0438\u0442\u0438 \u0433\u043E\u043B\u043E\u0441\u0438 \u043D\u0430 {n} \u043C\u043E\u0432\u0446\u0456\u0432? \u0422\u0435\u043A\u0441\u0442 \u043B\u0438\u0448\u0438\u0442\u044C\u0441\u044F; \u0456\u043C\u0435\u043D\u0430, \u044F\u043A\u0456 \u0432\u0438 \u0434\u0430\u043B\u0438, \u043F\u043E\u0432\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0434\u043E \xABSpeaker 1, 2\u2026\xBB.", other: "\u0420\u043E\u0437\u0434\u0456\u043B\u0438\u0442\u0438 \u0433\u043E\u043B\u043E\u0441\u0438 \u043D\u0430 {n} \u043C\u043E\u0432\u0446\u044F? \u0422\u0435\u043A\u0441\u0442 \u043B\u0438\u0448\u0438\u0442\u044C\u0441\u044F; \u0456\u043C\u0435\u043D\u0430, \u044F\u043A\u0456 \u0432\u0438 \u0434\u0430\u043B\u0438, \u043F\u043E\u0432\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0434\u043E \xABSpeaker 1, 2\u2026\xBB." },
+    "tr.recountGo": "\u0420\u043E\u0437\u0434\u0456\u043B\u0438\u0442\u0438",
+    "tr.fixLine": "\u0412\u0438\u043F\u0440\u0430\u0432\u0438\u0442\u0438 \u0446\u0435\u0439 \u0440\u044F\u0434\u043E\u043A",
+    "tr.copiedPart": "\u0412\u0438\u0434\u0456\u043B\u0435\u043D\u0443 \u0447\u0430\u0441\u0442\u0438\u043D\u0443 \u0441\u043A\u043E\u043F\u0456\u0439\u043E\u0432\u0430\u043D\u043E",
+    "tr.copyTitle": "\u041A\u043E\u043F\u0456\u044E\u0454 \u0432\u0438\u0434\u0456\u043B\u0435\u043D\u0443 \u0447\u0430\u0441\u0442\u0438\u043D\u0443 \u0430\u0431\u043E \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442",
     "nav.home": "\u0413\u043E\u043B\u043E\u0432\u043D\u0430",
     "nav.english": "\u0410\u043D\u0433\u043B\u0456\u0439\u0441\u044C\u043A\u0430",
     "nav.voice": "\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u0435 \u0432\u0432\u0435\u0434\u0435\u043D\u043D\u044F",
@@ -4890,6 +4970,13 @@
     "transcribe.new": "\u041D\u043E\u0432\u0430 \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0430",
     "transcribe.setup": "\u041D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u043D\u044F",
     "transcribe.keptIn": "\u0420\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u044E\u0442\u044C\u0441\u044F \u0432",
+    "transcribe.keepFor": "\u0417\u0431\u0435\u0440\u0456\u0433\u0430\u0442\u0438 \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438",
+    "transcribe.keepForNote": "\u0441\u0442\u0430\u0440\u0456\u0448\u0456 \u0432\u0438\u0434\u0430\u043B\u044F\u044E\u0442\u044C\u0441\u044F \u0440\u0430\u0437\u043E\u043C \u0437\u0456 \u0437\u0432\u0443\u043A\u043E\u043C \xB7 \u0442\u0443, \u0449\u043E \u0437\u0430\u0440\u0430\u0437 \u0440\u043E\u0437\u043F\u0456\u0437\u043D\u0430\u0454\u0442\u044C\u0441\u044F, \u043D\u0435 \u0447\u0456\u043F\u0430\u0454",
+    "transcribe.keepAlways": "\u0417\u0430\u0432\u0436\u0434\u0438",
+    "transcribe.keep3": "3 \u043C\u0456\u0441\u044F\u0446\u0456",
+    "transcribe.keep6": "6 \u043C\u0456\u0441\u044F\u0446\u0456\u0432",
+    "transcribe.keepYear": "\u0420\u0456\u043A",
+    "transcribe.keepAsk": { one: "{n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0430 \u0441\u0442\u0430\u0440\u0448\u0430 \u0437\u0430 \u0446\u0435\u0439 \u0441\u0442\u0440\u043E\u043A \u0456 \u0431\u0443\u0434\u0435 \u0432\u0438\u0434\u0430\u043B\u0435\u043D\u0430 \u0437\u0430\u0440\u0430\u0437.", few: "{n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u0441\u0442\u0430\u0440\u0448\u0456 \u0437\u0430 \u0446\u0435\u0439 \u0441\u0442\u0440\u043E\u043A \u0456 \u0431\u0443\u0434\u0443\u0442\u044C \u0432\u0438\u0434\u0430\u043B\u0435\u043D\u0456 \u0437\u0430\u0440\u0430\u0437.", many: "{n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043E\u043A \u0441\u0442\u0430\u0440\u0448\u0456 \u0437\u0430 \u0446\u0435\u0439 \u0441\u0442\u0440\u043E\u043A \u0456 \u0431\u0443\u0434\u0443\u0442\u044C \u0432\u0438\u0434\u0430\u043B\u0435\u043D\u0456 \u0437\u0430\u0440\u0430\u0437.", other: "{n} \u0440\u043E\u0437\u0448\u0438\u0444\u0440\u043E\u0432\u043A\u0438 \u0441\u0442\u0430\u0440\u0448\u0456 \u0437\u0430 \u0446\u0435\u0439 \u0441\u0442\u0440\u043E\u043A \u0456 \u0431\u0443\u0434\u0443\u0442\u044C \u0432\u0438\u0434\u0430\u043B\u0435\u043D\u0456 \u0437\u0430\u0440\u0430\u0437." },
     "kb.inOrder": "\u0423 \u0442\u0430\u043A\u043E\u043C\u0443 \u043F\u043E\u0440\u044F\u0434\u043A\u0443",
     "kb.earlier": "\u0420\u0430\u043D\u0456\u0448\u0435",
     "kb.later": "\u041F\u0456\u0437\u043D\u0456\u0448\u0435",
@@ -5518,6 +5605,57 @@
   var SHOT_COLORS = ["#e5383b", "#ffd60a", "#2fb344", "#2f6fed", "#111111", "#ffffff"];
   var SHOT_STYLE = { color: SHOT_COLORS[0], size: 1, dashed: false };
 
+  // src/transcriptlib.ts
+  var DAY_MS = 864e5;
+  var settled = (r) => r.status === "done" || r.status === "failed";
+  function expired(rows, days, now = Date.now()) {
+    if (!days || days <= 0) return [];
+    const before = now - days * DAY_MS;
+    return rows.filter((r) => settled(r) && Date.parse(r.created) < before);
+  }
+  function monthOf(created) {
+    const d = new Date(created);
+    return Number.isNaN(d.getTime()) ? "" : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+  function byMonth(rows) {
+    const out = [];
+    for (const r of rows) {
+      const month = monthOf(r.created);
+      let m = out[out.length - 1];
+      if (!m || m.month !== month) out.push(m = { month, rows: [], count: 0, seconds: 0 });
+      m.rows.push(r);
+      m.count++;
+      m.seconds += r.duration || 0;
+    }
+    return out;
+  }
+  function stats(rows, now = Date.now()) {
+    const month = monthOf(now);
+    const s = { count: 0, seconds: 0, monthCount: 0, monthSeconds: 0, monthMeetings: 0, failed: 0 };
+    for (const r of rows) {
+      s.count++;
+      s.seconds += r.duration || 0;
+      if (r.status === "failed") s.failed++;
+      if (monthOf(r.created) !== month) continue;
+      s.monthCount++;
+      s.monthSeconds += r.duration || 0;
+      if (r.source === "meet") s.monthMeetings++;
+    }
+    return s;
+  }
+  function copiedText(pieces) {
+    const said2 = pieces.map((p) => ({ ...p, text: p.text.replace(/\s+/g, " ").trim() })).filter((p) => p.text);
+    if (!said2.length) return "";
+    if (said2.length === 1) return said2[0].text;
+    const out = [];
+    for (const p of said2) {
+      const last = out[out.length - 1];
+      if (last && p.who && last.who === p.who) last.text += ` ${p.text}`;
+      else out.push({ ...p });
+    }
+    return out.map((p) => p.who ? `${p.who} (${p.at}): ${p.text}` : `${p.at} ${p.text}`).join("\n\n");
+  }
+
   // src/settings.ts
   var RATES = [0.75, 0.9, 1, 1.15, 1.3, 1.5];
   var SWITCH_SOUNDS = ["glass", "pluck", "string", "duck"];
@@ -5598,6 +5736,7 @@
     dictateEndStop: true,
     dictateYo: "heard",
     dictateSound: false,
+    transcriptsKeepDays: 0,
     talkBounds: null,
     dictationBadge: { dx: 0, dy: 0 },
     dictationPanel: true,
@@ -6023,24 +6162,24 @@
       lucide("chevron-right", "chev")
     );
   }
-  function radioRow(label, notes, on, pick, ...controls) {
+  function radioRow(label, notes, on, pick2, ...controls) {
     const node = el(
       "div",
       {
-        class: `row radio${on ? " on" : ""}${pick ? "" : " off"}`,
+        class: `row radio${on ? " on" : ""}${pick2 ? "" : " off"}`,
         role: "radio",
         "aria-checked": String(on),
-        "aria-disabled": pick ? void 0 : "true",
-        tabindex: pick && !on ? "0" : void 0
+        "aria-disabled": pick2 ? void 0 : "true",
+        tabindex: pick2 && !on ? "0" : void 0
       },
       el("span", { class: "ring", "aria-hidden": "true" }),
       el("div", { class: "l" }, label, ...notesOf(notes)),
       ...controls
     );
     const choose = (event) => {
-      if (on || !pick || event.target.closest("button, a, input, select")) return;
+      if (on || !pick2 || event.target.closest("button, a, input, select")) return;
       node.classList.add("on");
-      pick();
+      pick2();
     };
     node.addEventListener("click", choose);
     node.addEventListener("keydown", (event) => {
@@ -6180,18 +6319,18 @@
     } };
     dropdown = d;
     anchor.setAttribute("aria-expanded", "true");
-    const visible = () => items.filter((item) => !item.hidden);
+    const visible = () => items.filter((item2) => !item2.hidden);
     const setActive = (index, scroll = true) => {
       items[d.active]?.classList.remove("active");
       d.active = index;
-      const item = items[index];
+      const item2 = items[index];
       const owner = filter ?? list2;
-      if (!item) return owner.removeAttribute("aria-activedescendant");
-      item.classList.add("active");
-      owner.setAttribute("aria-activedescendant", item.id);
+      if (!item2) return owner.removeAttribute("aria-activedescendant");
+      item2.classList.add("active");
+      owner.setAttribute("aria-activedescendant", item2.id);
       if (!scroll) return;
-      if (item.offsetTop < list2.scrollTop) list2.scrollTop = item.offsetTop;
-      else if (item.offsetTop + item.offsetHeight > list2.scrollTop + list2.clientHeight) list2.scrollTop = item.offsetTop + item.offsetHeight - list2.clientHeight;
+      if (item2.offsetTop < list2.scrollTop) list2.scrollTop = item2.offsetTop;
+      else if (item2.offsetTop + item2.offsetHeight > list2.scrollTop + list2.clientHeight) list2.scrollTop = item2.offsetTop + item2.offsetHeight - list2.clientHeight;
     };
     const move2 = (step2, to) => {
       const shown2 = visible();
@@ -6200,7 +6339,7 @@
       const next = to === "first" ? 0 : to === "last" ? shown2.length - 1 : at < 0 ? 0 : Math.max(0, Math.min(shown2.length - 1, at + step2));
       setActive(items.indexOf(shown2[next]));
     };
-    const pick = (index) => {
+    const pick2 = (index) => {
       const s = sels.get(d.anchor);
       const choice2 = s?.options[index];
       closeSel(true);
@@ -6230,7 +6369,7 @@
     pop2.style.left = "0px";
     place();
     pop2.style.visibility = "";
-    const current2 = items.findIndex((item) => item.classList.contains("on"));
+    const current2 = items.findIndex((item2) => item2.classList.contains("on"));
     if (current2 >= 0) {
       setActive(current2, false);
       list2.scrollTop = Math.max(0, items[current2].offsetTop - (list2.clientHeight - SEL_ROW) / 2);
@@ -6238,7 +6377,7 @@
     (filter ?? list2).focus({ preventScroll: true });
     filter?.addEventListener("input", () => {
       const q = filter.value.trim().toLowerCase();
-      for (const item of items) item.hidden = !!q && !(item.textContent ?? "").toLowerCase().includes(q);
+      for (const item2 of items) item2.hidden = !!q && !(item2.textContent ?? "").toLowerCase().includes(q);
       empty.hidden = visible().length > 0;
       const keep = items[d.active];
       if (keep && !keep.hidden) setActive(d.active);
@@ -6246,12 +6385,12 @@
     });
     pop2.addEventListener("mousedown", (event) => event.target !== filter && event.preventDefault());
     list2.addEventListener("pointermove", (event) => {
-      const item = event.target.closest(".sel-opt");
-      if (item && items.indexOf(item) !== d.active) setActive(items.indexOf(item), false);
+      const item2 = event.target.closest(".sel-opt");
+      if (item2 && items.indexOf(item2) !== d.active) setActive(items.indexOf(item2), false);
     });
     list2.addEventListener("click", (event) => {
-      const item = event.target.closest(".sel-opt");
-      if (item) pick(items.indexOf(item));
+      const item2 = event.target.closest(".sel-opt");
+      if (item2) pick2(items.indexOf(item2));
     });
     const onKey = (event) => {
       if (event.isComposing) return;
@@ -6276,10 +6415,10 @@
           return handled(), move2(0, event.key === "Home" ? "first" : "last");
         case "Enter":
           handled();
-          return items[d.active] && !items[d.active].hidden ? pick(d.active) : void 0;
+          return items[d.active] && !items[d.active].hidden ? pick2(d.active) : void 0;
       }
       if (filter || event.key.length !== 1 || event.ctrlKey || event.altKey || event.metaKey) return;
-      if (event.key === " " && !d.typed) return handled(), d.active >= 0 ? pick(d.active) : void 0;
+      if (event.key === " " && !d.typed) return handled(), d.active >= 0 ? pick2(d.active) : void 0;
       handled();
       const now = event.timeStamp;
       d.typed = now - d.typedAt < 700 ? d.typed + event.key.toLowerCase() : event.key.toLowerCase();
@@ -6440,12 +6579,12 @@
     const norm = o.normalize ?? ((text) => text.trim());
     const add = (typed) => {
       const field2 = liveOf(typed);
-      const item = norm(field2.value);
-      if (!item) return field2.focus();
+      const item2 = norm(field2.value);
+      if (!item2) return field2.focus();
       field2.value = "";
       field2.focus();
-      if (o.items.some((x) => x.toLowerCase() === item.toLowerCase())) return;
-      o.add(item);
+      if (o.items.some((x) => x.toLowerCase() === item2.toLowerCase())) return;
+      o.add(item2);
     };
     const field = liveField("add", o.placeholder, o.label, (key, f) => key === "Enter" ? add(f) : (f.value = "", f.blur()));
     const addCard = el(
@@ -6454,7 +6593,7 @@
       el("div", { class: "fields" }, field, btn([lucide("plus", "s"), t("ui.add")], () => add(field), "primary")),
       o.note ? el("small", {}, o.note) : null
     );
-    const items = o.items.map((item) => ({ text: item, title: o.itemNote?.(item) ?? void 0, remove: () => o.remove(item) }));
+    const items = o.items.map((item2) => ({ text: item2, title: o.itemNote?.(item2) ?? void 0, remove: () => o.remove(item2) }));
     return [
       grp(o.label),
       addCard,
@@ -7111,12 +7250,12 @@
         notes.push(
           backup.length ? t(backup.length > 1 ? "speech.keptBoth" : backup[0] === "dictation" ? "speech.keptDictate" : "speech.keptTranscribe") : t("speech.notUsedNow")
         );
-      const pick = c.why ? void 0 : () => {
+      const pick2 = c.why ? void 0 : () => {
         if (!c.downloaded) post({ type: "downloadSpeechModel", model: c.model });
         pin(feature, c.model);
       };
       const remove2 = c.downloaded && !here && !shared && !backup.length && !loading ? ib("x", t("speech.removeModel", { model: c.label, size: size(c.mb) }), () => post({ type: "removeStored", id: "speechModel", item: c.model })) : null;
-      const node = radioRow(c.label, notes, on, pick, loading ? el("span", { class: "pct" }, `${Math.round((loading.progress ?? 0) * 100)}%`) : null, remove2);
+      const node = radioRow(c.label, notes, on, pick2, loading ? el("span", { class: "pct" }, `${Math.round((loading.progress ?? 0) * 100)}%`) : null, remove2);
       if (c.why) node.classList.add("dim");
       out.push(node);
     }
@@ -7263,7 +7402,7 @@
   function speakersDeviceRows(v) {
     const s = v.speech;
     const plan = s.plan.speakers;
-    const pick = (on) => post({ type: "saveSettings", patch: { speakersDevice: on === plan.advised ? "auto" : on } });
+    const pick2 = (on) => post({ type: "saveSettings", patch: { speakersDevice: on === plan.advised ? "auto" : on } });
     const option = (on) => {
       const sz = s.speakers.sizes[on];
       const time = plan[on];
@@ -7275,7 +7414,7 @@
           time === void 0 ? null : [t("speech.voicesHour", { time: minutes(time) }), plan.advised === on ? t("speech.advised") : null].filter(Boolean).join(" \xB7 "),
           t(on === "cuda" ? "speech.torchCard" : "speech.torchCpu", { download: size(sz.download), disk: size(sz.installed) })
         ],
-        chosen ? chip(t("speech.chosen"), "lit") : linkBtn(t("speech.use"), () => pick(on))
+        chosen ? chip(t("speech.chosen"), "lit") : linkBtn(t("speech.use"), () => pick2(on))
       );
       if (chosen) node.classList.add("picked");
       return node;
@@ -7356,14 +7495,14 @@
       if (event.key === "Escape" && replacing) event.preventDefault(), replacing = false, field.blur(), redraw();
     });
     const entry = el("span", { class: "kchg" }, field, btn(t("speech.save"), () => void saveKey2(), "primary"));
-    const settled = state === "ready" || state === "missing";
-    const control = settled && !replacing ? linkBtn(t("speech.replaceKey"), () => {
+    const settled2 = state === "ready" || state === "missing";
+    const control = settled2 && !replacing ? linkBtn(t("speech.replaceKey"), () => {
       replacing = true;
       redraw();
     }) : state === "no-access" ? again(t("speech.checkAgain")) : state === "failed" ? again(t("common.tryAgain")) : null;
     if (state === "ready" && !replacing) return [row(t("speech.voicesModel"), [note], null)];
     const out = [row(t("speech.hfKey"), [note], control)];
-    const typing = !settled && state !== "checking" && state !== "downloading" || replacing;
+    const typing = !settled2 && state !== "checking" && state !== "downloading" || replacing;
     if (typing) {
       out.push(
         el(
@@ -7642,7 +7781,7 @@
     ].filter((n) => n !== null);
   }
   function whereStep(v, h, c, r) {
-    const pick = (groq) => () => {
+    const pick2 = (groq) => () => {
       c.groq = groq;
       h.redraw();
     };
@@ -7650,8 +7789,8 @@
     const known = v.speech.device.at !== 0;
     return [
       grp(t("setup.runWhere")),
-      radioRow(label(t("setup.runHere"), known && !r.groq.on), [t("setup.runHereNote"), known && !r.groq.on ? r.groq.why : null], !c.groq, pick(false)),
-      radioRow(label(t("setup.runGroq"), r.groq.on), [t("setup.runGroqNote"), r.groq.on ? r.groq.why : null], c.groq, pick(true)),
+      radioRow(label(t("setup.runHere"), known && !r.groq.on), [t("setup.runHereNote"), known && !r.groq.on ? r.groq.why : null], !c.groq, pick2(false)),
+      radioRow(label(t("setup.runGroq"), r.groq.on), [t("setup.runGroqNote"), r.groq.on ? r.groq.why : null], c.groq, pick2(true)),
       ...c.groq ? groqKeyRows(v, h.redraw) : [],
       c.groq && !v.keys.groq.set ? aside("info", t("setup.groqNeedsKey")) : null
     ].filter((n) => n !== null);
@@ -7796,7 +7935,7 @@
   }
   function downloadStep(v, h, c) {
     const all = cost(c, v);
-    const rows = all.items.map((item) => itemRow(item, v, h));
+    const rows = all.items.map((item2) => itemRow(item2, v, h));
     return [
       grp(started ? t("setup.downloading") : t("setup.toDownloadGroup"), all.items.length),
       ...rows,
@@ -7819,45 +7958,45 @@
   }
   var done = (what) => el("small", { class: "kstate ok" }, lucide("check", "s"), what);
   var waiting = (what) => el("small", {}, what);
-  function itemRow(item, v, h) {
+  function itemRow(item2, v, h) {
     const s = v.speech;
     const icons = { translator: "languages", dictionary: "book-open", voice: "volume-2", engine: "cpu" };
-    const icon2 = icons[item.key] ?? "audio-lines";
+    const icon2 = icons[item2.key] ?? "audio-lines";
     const pct2 = (p) => el("span", { class: "pct" }, `${Math.round(p * 100)}%`);
-    let note = item.note;
+    let note = item2.note;
     let control = null;
-    if (item.key === "translator") {
+    if (item2.key === "translator") {
       const tr = v.translatorState;
       if (tr.status === "ready") note = done(t("setup.here"));
       else if (tr.status === "downloading") note = bar(tr.progress), control = pct2(tr.progress);
       else if (tr.status === "failed") note = bad(t("talk.downloadFailed")), control = linkBtn(t("common.tryAgain"), () => h.post({ type: "prepareTranslator" }));
-      else note = started ? waiting(t("setup.starting")) : item.note;
-    } else if (item.key === "dictionary") {
+      else note = started ? waiting(t("setup.starting")) : item2.note;
+    } else if (item2.key === "dictionary") {
       const d = v.dictionary.status;
       if (d === "ready") note = done(t("setup.here"));
       else if (d === "downloading") note = waiting(t("setup.coming"));
       else if (d === "failed") note = bad(t("talk.downloadFailed")), control = linkBtn(t("common.tryAgain"), () => h.post({ type: "prepareDictionary" }));
-      else note = started ? waiting(t("setup.starting")) : item.note;
-    } else if (item.key === "voice") {
+      else note = started ? waiting(t("setup.starting")) : item2.note;
+    } else if (item2.key === "voice") {
       const n = v.natural;
       if (n.status === "ready") note = done(t("setup.here"));
       else if (n.status === "downloading") note = bar(n.progress), control = pct2(n.progress);
       else if (n.status === "failed") note = bad(t("talk.downloadFailed")), control = linkBtn(t("common.tryAgain"), () => h.post({ type: "downloadNatural" }));
-      else note = started ? waiting(t("setup.starting")) : item.note;
-    } else if (item.key === "engine") {
+      else note = started ? waiting(t("setup.starting")) : item2.note;
+    } else if (item2.key === "engine") {
       const p = s.pack;
       if (p.status === "installing") note = el("span", {}, bar(p.progress ?? 0), el("small", {}, p.step === "tool" ? t("setup.pythonManager") : t("setup.packages"))), control = pct2(p.progress ?? 0);
-      else if (installed(v) && !item.mb) note = done(t("setup.here"));
+      else if (installed(v) && !item2.mb) note = done(t("setup.here"));
       else if (p.status === "failed") note = bad(p.message ?? t("setup.installFailed")), control = linkBtn(t("common.tryAgain"), () => h.post({ type: "installSpeech", parts: cost(choice ?? recommendedChoice(v), v).parts }));
-      else note = started ? waiting(t("setup.starting")) : item.note;
+      else note = started ? waiting(t("setup.starting")) : item2.note;
     } else {
-      const model = item.key.slice("model:".length);
+      const model = item2.key.slice("model:".length);
       const live = Object.values(s.health?.models ?? {}).find((m) => m.name === model);
-      if (item.mb === 0 || s.health?.downloaded?.includes(model)) note = done(t("setup.here"));
+      if (item2.mb === 0 || s.health?.downloaded?.includes(model)) note = done(t("setup.here"));
       else if (live?.state === "downloading") note = bar(live.progress ?? 0), control = pct2(live.progress ?? 0);
-      else note = started ? waiting(running(v) ? t("setup.next2") : t("setup.afterEngine")) : item.note;
+      else note = started ? waiting(running(v) ? t("setup.next2") : t("setup.afterEngine")) : item2.note;
     }
-    const row2 = card(icon2, item.label, [note, item.mb ? `${sizeText(item.mb)}` : null], control);
+    const row2 = card(icon2, item2.label, [note, item2.mb ? `${sizeText(item2.mb)}` : null], control);
     return row2;
   }
 
@@ -8069,6 +8208,7 @@
     meet: { label: t("tr.srcMeet"), icon: "organization" },
     note: { label: t("tr.srcNote"), icon: "note" }
   };
+  var KINDS = { meet: t("tr.kindMeet"), file: t("tr.kindFile"), mic: t("tr.kindMic"), note: t("tr.kindNote") };
   var STAGES = [
     ["decode", t("tr.stageDecode")],
     ["words", t("tr.stageWords")],
@@ -8127,7 +8267,6 @@
     transcript: void 0,
     recorder: void 0,
     language: "auto",
-    speakers: 0,
     /** The delete button was tapped once: it asks. */
     deleting: false,
     /** The export menu is open. */
@@ -8135,7 +8274,19 @@
     /** "Transcribe again" was tapped once: it asks. */
     redoing: false,
     /** The same, for a transcript a lighter model wrote. */
-    againing: false
+    againing: false,
+    /** The library shows one kind of transcript only; empty: every kind. */
+    filter: "",
+    /** Transcripts picked in the library, to delete together. */
+    picked: /* @__PURE__ */ new Set(),
+    /** The last one picked or let go, for Shift+click. */
+    pickedLast: "",
+    /** Deleting the picked (or the failed) was tapped once: it asks. */
+    bulk: "",
+    /** A number of speakers tapped in a transcript: it asks before splitting again. */
+    recount: 0,
+    /** The line being fixed by hand: its index; -1, none (the text is plain to select and copy). */
+    editing: -1
   };
   var DATE = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" };
   var DAY = { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" };
@@ -8155,7 +8306,7 @@
       const path = window.tutorHost.pathOf(file);
       if (!path) continue;
       try {
-        ids.push((await api("POST", "/transcripts", { path, language: tx.language === "auto" ? null : tx.language, speakers: tx.speakers || null })).id);
+        ids.push((await api("POST", "/transcripts", { path, language: tx.language === "auto" ? null : tx.language, speakers: null })).id);
       } catch (error) {
         toast(`${file.name}: ${problem(error)}`, void 0, true);
       }
@@ -8188,12 +8339,6 @@
     return [
       zone,
       card("languages", t("tr.language"), [t("tr.languageNote")], seg(tx.language, languages(v), (language) => tx.language = language)),
-      card(
-        "users",
-        t("tr.speakers"),
-        [t("tr.speakersNote")],
-        seg(tx.speakers, [[0, t("tr.auto")], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]], (speakers) => tx.speakers = speakers, true)
-      ),
       micRow()
     ];
   }
@@ -8214,7 +8359,7 @@
     for (const l of document.querySelectorAll(".level i")) l.style.width = `${Math.round(r.level() * 100)}%`;
   }, 100);
   async function startMic() {
-    const r = new ChunkRecorder(window.tutorHost.call, { source: "mic", slice: 1e4, language: tx.language === "auto" ? void 0 : tx.language, speakers: tx.speakers || void 0 });
+    const r = new ChunkRecorder(window.tutorHost.call, { source: "mic", slice: 1e4, language: tx.language === "auto" ? void 0 : tx.language });
     try {
       await r.start();
       tx.recorder = r;
@@ -8270,15 +8415,20 @@
     void transcribeFiles(files);
   });
   var searchTimer;
+  var rowsAt = 0;
   async function loadRows() {
     try {
       const rows = await api("GET", `/transcripts?q=${encodeURIComponent(tx.query)}`);
       const changed = JSON.stringify(rows) !== JSON.stringify(tx.rows);
+      const first = !tx.rows;
       tx.rows = rows;
-      if (changed && hooks.shown() && !tx.openId) redrawPage();
+      rowsAt = Date.now();
+      for (const id of tx.picked) if (!rows.some((r) => r.id === id)) tx.picked.delete(id);
+      if (changed && (hooks.shown() && !tx.openId || first)) redrawPage();
     } catch {
     }
   }
+  var openTitle = () => tx.openId ? tx.transcript?.title ?? (tx.row?.id === tx.openId ? tx.row.title : "") : "";
   var transcriptOpen = () => !!tx.openId;
   function transcriptsBody(v) {
     if (!installed(v)) return [row(t("tr.needEngine"), [t("tr.needEngineNote")], linkBtn(t("tr.transcribeLink"), () => hooks.setup()))];
@@ -8310,14 +8460,15 @@
       ),
       kb === "" ? aside("book-open", t("tr.needKb"), " ", linkBtn(t("tr.choose"), () => void pickKb())) : null,
       speakersMissing(v, () => hooks.setup()),
+      filters(),
+      bulkBar(),
       list(v)
     ].filter((n) => n !== null);
   }
   function list(v) {
-    const rows = tx.rows;
-    if (!rows) return el("ul", { class: "tl" }, el("li", { class: "empty" }, t("tr.openingLib")));
-    if (!rows.length) {
-      if (tx.query) return el("ul", { class: "tl" }, el("li", { class: "empty" }, t("tr.nothing")));
+    const all = tx.rows;
+    if (!all) return el("ul", { class: "tl" }, el("li", { class: "empty" }, t("tr.openingLib")));
+    if (!all.length && !tx.query) {
       const tip = (glyph2, ...text) => el("li", {}, icon(glyph2), el("span", {}, ...text));
       return el(
         "div",
@@ -8333,23 +8484,121 @@
         )
       );
     }
-    return el(
-      "ul",
-      { class: "tl" },
-      ...rows.map(
-        (r) => el(
-          "li",
-          {},
-          el(
-            "button",
-            { class: "ti", onclick: () => openTranscript(r.id) },
-            el("span", { class: "src" }, icon(SOURCES[r.source]?.icon ?? "file")),
-            el("span", { class: "tm" }, el("b", {}, r.title), el("small", {}, meta(r)), r.snippet ? snippet(r.snippet) : null),
-            statusChip(r)
-          )
-        )
-      )
+    const rows = shownRows();
+    if (!rows.length) return el("ul", { class: "tl" }, el("li", { class: "empty" }, t("tr.nothing")));
+    const out = el("ul", { class: tx.picked.size ? "tl picking" : "tl" });
+    for (const m of byMonth(rows)) {
+      out.append(el("li", { class: "month" }, el("b", {}, monthName(m.month)), el("small", {}, [t("tr.count", { n: m.count }), m.seconds ? length(m.seconds) : ""].filter(Boolean).join(" \xB7 "))));
+      for (const r of m.rows) out.append(item(r));
+    }
+    return out;
+  }
+  var shownRows = () => (tx.rows ?? []).filter((r) => !tx.filter || r.source === tx.filter);
+  function monthName(month) {
+    const [y, m] = month.split("-").map(Number);
+    if (!y || !m) return "";
+    const name = new Date(y, m - 1, 1).toLocaleDateString(uiLanguage(), { month: "long", year: "numeric" });
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+  function item(r) {
+    const picked = tx.picked.has(r.id);
+    const tick = el(
+      "button",
+      { class: `tick${picked ? " on" : ""}`, role: "checkbox", "aria-checked": String(picked), title: t("tr.pickOne"), "aria-label": t("tr.pickOne"), onclick: (e) => pick(r.id, e) },
+      picked ? icon("check") : null
     );
+    return el(
+      "li",
+      { class: picked ? "picked" : "" },
+      el(
+        "button",
+        {
+          class: "ti",
+          onclick: (e) => {
+            const m = e;
+            if (m.ctrlKey || m.metaKey || m.shiftKey || tx.picked.size) return pick(r.id, m);
+            openTranscript(r.id);
+          }
+        },
+        el("span", { class: "src" }, icon(SOURCES[r.source]?.icon ?? "file")),
+        el("span", { class: "tm" }, el("b", {}, r.title), el("small", {}, meta(r)), r.snippet ? snippet(r.snippet) : null),
+        statusChip(r)
+      ),
+      tick
+    );
+  }
+  function pick(id, e) {
+    const rows = shownRows();
+    const from = rows.findIndex((r) => r.id === tx.pickedLast);
+    const to = rows.findIndex((r) => r.id === id);
+    const on = !tx.picked.has(id);
+    if (e?.shiftKey && from >= 0 && to >= 0) {
+      for (const r of rows.slice(Math.min(from, to), Math.max(from, to) + 1)) tx.picked.add(r.id);
+    } else if (on) tx.picked.add(id);
+    else tx.picked.delete(id);
+    tx.pickedLast = id;
+    tx.bulk = "";
+    redrawPage();
+  }
+  function filters() {
+    const kinds = [...new Set((tx.rows ?? []).map((r) => r.source))];
+    if (kinds.length < 2) return null;
+    const chipOf = (kind, label) => el("button", { class: `chip fchip${tx.filter === kind ? " on" : ""}`, onclick: () => (tx.filter = kind, tx.picked.clear(), tx.bulk = "", redrawPage()) }, label);
+    const order = ["meet", "file", "mic", "note"];
+    return el("div", { class: "filters" }, chipOf("", t("tr.kindAll")), ...order.filter((k) => kinds.includes(k)).map((k) => chipOf(k, KINDS[k])));
+  }
+  function bulkBar() {
+    const failed = (tx.rows ?? []).filter((r) => r.status === "failed");
+    if (!tx.picked.size && !failed.length) return null;
+    if (tx.bulk) {
+      const ids = tx.bulk === "picked" ? [...tx.picked] : failed.map((r) => r.id);
+      return el(
+        "div",
+        { class: "bulk" },
+        el("small", {}, t("tr.bulkAsk", { n: ids.length })),
+        btn(t("tr.delete"), () => void removeMany(ids), "danger"),
+        linkBtn(t("tr.keep"), () => (tx.bulk = "", redrawPage()))
+      );
+    }
+    if (tx.picked.size) {
+      return el(
+        "div",
+        { class: "bulk" },
+        el("b", {}, t("tr.picked", { n: tx.picked.size })),
+        btn([icon("trash"), t("tr.delete")], () => (tx.bulk = "picked", redrawPage())),
+        linkBtn(t("tr.pickAll"), () => (shownRows().forEach((r) => tx.picked.add(r.id)), redrawPage())),
+        linkBtn(t("common.cancel"), () => (tx.picked.clear(), redrawPage()))
+      );
+    }
+    return el("div", { class: "bulk quiet" }, el("small", {}, t("tr.failedCount", { n: failed.length })), linkBtn(t("tr.deleteFailed"), () => (tx.bulk = "failed", redrawPage())));
+  }
+  async function removeMany(ids) {
+    tx.bulk = "";
+    let gone = 0;
+    let held = 0;
+    for (const id of ids) {
+      try {
+        await api("DELETE", `/transcripts/${id}`);
+        gone++;
+      } catch {
+        held++;
+      }
+      tx.picked.delete(id);
+    }
+    toast(held ? t("tr.deletedSome", { n: gone, held }) : t("tr.deletedMany", { n: gone }));
+    await loadRows();
+    redrawPage();
+  }
+  function libraryRows(v) {
+    if ((!tx.rows || Date.now() - rowsAt > 3e4) && running(v) && !tx.query) void loadRows();
+    return tx.query ? void 0 : tx.rows;
+  }
+  function libraryStats(v) {
+    const rows = libraryRows(v);
+    if (!rows?.length) return null;
+    const s = stats(rows);
+    const month = s.monthCount ? t("tr.statMonth", { n: s.monthCount, time: length(s.monthSeconds) }) : t("tr.statNoMonth");
+    return { count: s.count, line: `${month} \xB7 ${t("tr.statAll", { n: s.count, time: length(s.seconds) })}` };
   }
   function snippet(text) {
     const out = el("span", { class: "snip" });
@@ -8371,6 +8620,8 @@
     tx.openId = id;
     post({ type: "transcriptShown", id });
     tx.deleting = tx.exporting = tx.redoing = tx.againing = false;
+    tx.recount = 0;
+    tx.editing = -1;
     if (id && tx.row?.id !== id) {
       tx.row = void 0;
       tx.transcript = void 0;
@@ -8435,7 +8686,7 @@
       stopPlayer();
       return [head, progressCard(r)];
     }
-    return [head, actions(tr), ...notices(v, r, tr), speakersStrip(tr), utterances(tr), player(v, tr)].filter((n) => n !== null);
+    return [head, actions(tr), ...notices(v, r, tr), speakersStrip(v, tr), recountRow(v, tr), utterances(tr), player(v, tr)].filter((n) => n !== null);
   }
   function progressCard(r) {
     if (r.status === "failed") {
@@ -8540,14 +8791,19 @@
     }
   }
   function actions(tr) {
+    let chosen = "";
     const copy = btn([icon("copy"), t("common.copy")], async () => {
       try {
-        await window.tutorHost.call({ call: "copy", text: await api("GET", `/transcripts/${tr.id}/text?format=txt`) });
-        toast(t("tr.copied"));
+        const part = chosen;
+        chosen = "";
+        await window.tutorHost.call({ call: "copy", text: part || await api("GET", `/transcripts/${tr.id}/text?format=txt`) });
+        toast(t(part ? "tr.copiedPart" : "tr.copied"));
       } catch (error) {
         fault(error);
       }
     });
+    copy.addEventListener("mousedown", () => chosen = selectedText());
+    copy.title = t("tr.copyTitle");
     const menu = tx.exporting ? el(
       "div",
       { class: "menu", role: "menu" },
@@ -8686,10 +8942,11 @@
     }
     return aside("users", `${why} ${t("tr.redoTime", { n: minutes2 })}`, " ", linkBtn(t("tr.again"), () => (tx.redoing = true, redrawPage())));
   }
-  async function splitSpeakers(id) {
+  async function splitSpeakers(id, speakers) {
     tx.redoing = false;
+    tx.recount = 0;
     try {
-      await api("POST", `/transcripts/${id}/speakers`, {});
+      await api("POST", `/transcripts/${id}/speakers`, speakers ? { speakers } : {});
       if (tx.openId === id && tx.row) {
         tx.row = { ...tx.row, status: "queued", progress: 0, stage: "" };
         redrawPage();
@@ -8702,7 +8959,7 @@
     if (key === "me") return "sp-me";
     return `sp-${Object.keys(tr.speakers).filter((k) => k !== "me").indexOf(key) % 6 + 1}`;
   }
-  function speakersStrip(tr) {
+  function speakersStrip(_v, tr) {
     const keys = Object.keys(tr.speakers);
     if (keys.length < 2) return null;
     const strip = el("div", { class: "spk" });
@@ -8738,6 +8995,30 @@
     strip.append(el("small", {}, t("tr.tapRename")));
     return strip;
   }
+  var voices = (tr) => Object.keys(tr.speakers).filter((k) => k !== "me").length;
+  function recountRow(v, tr) {
+    if (tr.source === "note" || !tr.hasWords || tr.speakersBy === "meet") return null;
+    if (tr.speakersStatus !== "ok" && tr.speakersStatus !== "single") return null;
+    if (speakersMissing(v, () => hooks.setup())) return null;
+    const now = voices(tr);
+    if (tx.recount) {
+      const n = tx.recount;
+      return el(
+        "div",
+        { class: "recount" },
+        el("small", {}, t("tr.recountAsk", { n })),
+        btn(t("tr.recountGo"), () => void splitSpeakers(tr.id, n), "primary"),
+        linkBtn(t("common.notNow"), () => (tx.recount = 0, redrawPage()))
+      );
+    }
+    const counts = [1, 2, 3, 4, 5, 6].filter((n) => n !== now);
+    return el(
+      "div",
+      { class: "recount" },
+      el("small", {}, t(tr.source === "meet" ? "tr.recountMeet" : "tr.recountTitle")),
+      ...counts.map((n) => el("button", { class: "chip fchip", onclick: () => (tx.recount = n, redrawPage()) }, String(n)))
+    );
+  }
   function speakerMenu(tr, i, label) {
     document.querySelector(".whomenu")?.remove();
     const menu = el(
@@ -8770,26 +9051,37 @@
     const list2 = el("div", { class: "utts" });
     tr.utterances.forEach((u, i) => {
       const first = i === 0 || tr.utterances[i - 1]?.speaker !== u.speaker;
-      const text = el("div", {
-        class: "ut",
-        contenteditable: "plaintext-only",
-        spellcheck: "false",
-        onkeydown: (event) => {
-          const e = event;
-          const node = e.target;
-          if (e.key === "Enter" && !e.shiftKey) e.preventDefault(), node.blur();
-          if (e.key === "Escape") e.preventDefault(), node.textContent = tr.utterances[i]?.text ?? "", node.blur();
-        },
-        onblur: (event) => {
-          const value = event.target.textContent?.trim() ?? "";
+      const editing = tx.editing === i;
+      const text = el("div", { class: `ut${editing ? " editing" : ""}`, contenteditable: editing ? "plaintext-only" : false, spellcheck: "false" });
+      text.textContent = u.text;
+      if (editing) {
+        text.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && !event.shiftKey) event.preventDefault(), text.blur();
+          if (event.key === "Escape") event.preventDefault(), text.textContent = tr.utterances[i]?.text ?? "", text.blur();
+        });
+        text.addEventListener("blur", () => {
+          const value = text.textContent?.trim() ?? "";
           const now = tr.utterances[i];
+          tx.editing = -1;
+          text.contentEditable = "false";
+          text.classList.remove("editing");
           if (now && value !== now.text) {
             now.text = value;
             void patch({ utterances: { [i]: { text: value } } });
           }
-        }
-      });
-      text.textContent = u.text;
+        });
+        window.setTimeout(() => {
+          if (tx.editing !== i) return;
+          text.focus();
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          range.collapse(false);
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+        });
+      }
+      const fix = el("button", { class: "ib ued", title: t("tr.fixLine"), "aria-label": t("tr.fixLine"), onclick: () => (tx.editing = i, redrawPage()) }, icon("edit"));
       const who = many && first ? el("button", { class: "who", "data-speaker": u.speaker, title: t("tr.anotherSpeaker") }, tr.speakers[u.speaker]?.name ?? u.speaker) : null;
       who?.addEventListener("click", (event) => (event.stopPropagation(), speakerMenu(tr, i, who)));
       list2.append(
@@ -8797,12 +9089,42 @@
           "div",
           { class: `utt${first ? " first" : ""}${who ? " has-who" : ""}${i === heard ? " now" : ""} ${speakerClass(tr, u.speaker)}`, "data-i": String(i) },
           el("button", { class: "at", title: t("tr.listenFrom"), onclick: () => seek(u.start) }, clock(u.start)),
-          el("div", { class: "ub" }, who, text)
+          el("div", { class: "ub" }, who, text),
+          editing ? null : fix
         )
       );
     });
     return list2;
   }
+  function selectedText() {
+    const tr = tx.transcript;
+    const sel = window.getSelection();
+    if (!tr || !tx.openId || !sel || sel.isCollapsed || !sel.rangeCount) return "";
+    const range = sel.getRangeAt(0);
+    const box = document.querySelector(".utts");
+    if (!box || !range.intersectsNode(box)) return "";
+    const at = range.commonAncestorContainer;
+    if ((at instanceof Element ? at : at.parentElement)?.closest(".ut.editing")) return "";
+    const many = Object.keys(tr.speakers).length > 1;
+    const pieces = [];
+    for (const line of box.querySelectorAll(".utt")) {
+      const ut = line.querySelector(".ut");
+      if (!ut || !range.intersectsNode(ut)) continue;
+      const part = document.createRange();
+      part.selectNodeContents(ut);
+      if (ut.contains(range.startContainer)) part.setStart(range.startContainer, range.startOffset);
+      if (ut.contains(range.endContainer)) part.setEnd(range.endContainer, range.endOffset);
+      const u = tr.utterances[Number(line.dataset.i)];
+      if (u) pieces.push({ who: many ? tr.speakers[u.speaker]?.name ?? u.speaker : "", at: clock(u.start), text: part.toString() });
+    }
+    return copiedText(pieces);
+  }
+  document.addEventListener("copy", (event) => {
+    const text = selectedText();
+    if (!text) return;
+    event.preventDefault();
+    event.clipboardData?.setData("text/plain", text);
+  });
   var audio;
   var audioId = "";
   var heard = -1;
@@ -9593,8 +9915,8 @@
     pTitle.replaceChildren(
       ...parent ? [way(TITLES[parent], () => go(parent)), sep()] : [],
       ...sub ? [way(TITLES[name], () => go(name)), sep(), subTitle(sub)] : (
-        // A transcript open: its page's name is the way back to the library.
-        [name === "transcripts" && transcriptOpen() ? way(TITLES[name], () => backToList()) : TITLES[name]]
+        // A transcript open: its page's name is the way back to the library, and its own title says which one is open.
+        name === "transcripts" && transcriptOpen() ? [way(TITLES[name], () => backToList()), ...openTitle() ? [sep(), el("span", { class: "pnow", title: openTitle() }, openTitle())] : []] : [TITLES[name]]
       )
     );
   }
@@ -10135,7 +10457,7 @@
     if (m.status === "downloading") return t("models.downloadingSize", { size: size2 });
     return `${t(inUse ? "models.toDownloadFirst" : "models.toDownloadPicked", { size: size2 })}${translationAdvice(v.speech.device)[model].cuda ? ` (${cudaSize()})` : ""}`;
   }
-  function llmChoice(v, model, on, pick, share) {
+  function llmChoice(v, model, on, pick2, share) {
     const s = v.settings;
     const m = v.models[model];
     const advice = translationAdvice(v.speech.device);
@@ -10153,7 +10475,7 @@
     const label = el("span", {}, levelName(model), advice.advised === model ? recommended() : null);
     const control = fetching ? pct(m.progress) : on && m.status !== "ready" ? linkBtn(t(m.status === "failed" ? "common.tryAgain" : "models.download"), () => post({ type: "useModel", model })) : null;
     const remove2 = m.status === "ready" && !used ? ib("x", t("models.remove", { level: levelName(model), size: size(m.size) }), () => post({ type: "removeStored", id: model })) : null;
-    return radioRow(label, notes, on, pick, control, remove2);
+    return radioRow(label, notes, on, pick2, control, remove2);
   }
   function shareOffer(v) {
     const s = v.settings;
@@ -10215,13 +10537,13 @@
       groq ? aside("info", t("models.groqFallback", { fast: levelName("fast") })) : null
     ].filter((n) => n !== null);
   }
-  function groqChoice(v, on, pick, notes) {
+  function groqChoice(v, on, pick2, notes) {
     const key = v.keys.groq.set;
     return radioRow(
       el("span", { class: "groq" }, t("models.groq"), lucide("cloud")),
       [...notes, key ? null : t("models.groqNoKey")],
       on,
-      key ? pick : void 0,
+      key ? pick2 : void 0,
       key ? null : linkBtn(t("models.addKey"), () => go("models", "groq"))
     );
   }
@@ -10982,14 +11304,17 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
     if (quiet) return navCard("users", title, note, ok ? onDevice : value, open2, "speakers");
     return navCard("users", title, note, ok ? `${value} \xB7 ${t(onCard ? "busy.card" : "busy.processor")}` : value, open2, "speakers", ok);
   }
+  var keepAsk;
   function recordingsPage(v) {
     const offer = engineRows(v, "Transcribe");
     const dataDir = v.speech.health?.dataDir;
+    const lib = running(v) ? libraryStats(v) : null;
     return [
       tiles([
-        { icon: "file-audio", title: TITLES.transcripts, open: () => go("transcripts"), id: "transcripts" },
+        { icon: "file-audio", title: TITLES.transcripts, count: lib?.count || "", open: () => go("transcripts"), id: "transcripts" },
         { icon: "whole-word", title: TITLES.vocabulary, count: v.settings.vocabulary.length || "", open: () => go("vocabulary"), id: "vocabulary" }
       ]),
+      lib ? el("p", { class: "libstats" }, lib.line) : null,
       ...offer.length ? [grp(t("dictate.engine")), ...offer] : [],
       testOffer(v),
       ...running(v) ? [grp(t("transcribe.new")), ...newRows(v)] : [],
@@ -10997,6 +11322,31 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
       meetCard(v),
       speakersCard(v),
       dataDir ? card("folder", t("transcribe.keptIn"), [pathNote(dataDir)], linkBtn(t("tray.open"), () => post({ type: "openPath", path: dataDir }))) : null,
+      running(v) ? card(
+        "clock",
+        t("transcribe.keepFor"),
+        [t("transcribe.keepForNote")],
+        seg(
+          v.settings.transcriptsKeepDays,
+          [[0, t("transcribe.keepAlways")], [90, t("transcribe.keep3")], [180, t("transcribe.keep6")], [365, t("transcribe.keepYear")]],
+          (days) => {
+            const n = expired(libraryRows(v) ?? [], days).length;
+            if (n) keepAsk = { days, n }, renderBody();
+            else save({ transcriptsKeepDays: days });
+          }
+        )
+      ) : null,
+      keepAsk ? aside(
+        "trash-2",
+        t("transcribe.keepAsk", { n: keepAsk.n }),
+        " ",
+        linkBtn(t("tr.delete"), () => {
+          const days = keepAsk?.days ?? 0;
+          keepAsk = void 0;
+          save({ transcriptsKeepDays: days });
+        }),
+        linkBtn(t("tr.keep"), () => (keepAsk = void 0, renderBody()))
+      ) : null,
       enginePlate([{ title: t("dictate.speechModel"), value: speechValue(v, "transcripts"), open: () => go("models", "forTranscribe") }])
     ].filter((n) => n !== null);
   }
@@ -11178,7 +11528,7 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
   }
   function shotsPage(v) {
     const s = v.settings;
-    const pick = async () => {
+    const pick2 = async () => {
       const folder = await window.tutorHost.call({ call: "pickFolder", title: t("shot.pickFolder"), current: v.shotDir });
       if (folder) save({ shotFolder: folder });
     };
@@ -11197,7 +11547,7 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
       toggleCard("camera", t("shot.shutter"), s.shotShutter, (shotShutter) => save({ shotShutter }), t("shot.shutterNote")),
       toggleCard("mouse-pointer-2", t("shot.cursor"), s.shotCursor, (shotCursor) => save({ shotCursor }), t("shot.cursorNote")),
       // Where Save As opens; the person may save anywhere from there.
-      card("folder", t("shot.folder"), [pathNote(v.shotDir)], linkBtn(t("dictate.change"), () => void pick())),
+      card("folder", t("shot.folder"), [pathNote(v.shotDir)], linkBtn(t("dictate.change"), () => void pick2())),
       el("p", { class: "privacy" }, lucide("lock", "s"), t("shot.privacy")),
       grp(t("video.group")),
       keyRow("videoKey", t("video.keyTitle"), t("video.keyNote")),

@@ -10,6 +10,7 @@ import type { WordHintMode } from './protocol'
 import { VIDEO_EFFECTS, VIDEO_SOUND, videoEffectsOf, videoSoundOf, type VideoEffects, type VideoSound } from './recordmodel'
 import { SHOT_STYLE, shotStyleOf, shotToolOf, type ShotStyle, type Tool } from './shotmodel'
 import type { Prefer } from './speechplan'
+import { KEEP_DAYS, type KeepDays } from './transcriptlib'
 import type { AppPart } from './typist'
 
 /** A program by its .exe name (lower case): the parts of the keyboard helper left out there, and the layout it starts in ('' for none). */
@@ -194,6 +195,8 @@ export type Settings = {
   dictateYo: YoMode
   /** A sound as a dictation starts recording and another once its text is typed (media/dictation-*.wav); off until turned on. */
   dictateSound: boolean
+  /** How many days transcripts are kept (transcriptlib.ts KEEP_DAYS); 0, the default, keeps them for good. */
+  transcriptsKeepDays: KeepDays
   /** Where the talk window was last left, in screen pixels; none until it is moved or sized (it opens by the bottom right of the screen). */
   talkBounds: { x: number; y: number; width: number; height: number } | null
   /**
@@ -335,6 +338,7 @@ export const DEFAULTS: Settings = {
   dictateEndStop: true,
   dictateYo: 'heard',
   dictateSound: false,
+  transcriptsKeepDays: 0,
   talkBounds: null,
   dictationBadge: { dx: 0, dy: 0 },
   dictationPanel: true,
@@ -567,6 +571,7 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     dictateEndStop: flag(r.dictateEndStop, DEFAULTS.dictateEndStop),
     dictateYo: YO_MODES.find(m => m === r.dictateYo) ?? DEFAULTS.dictateYo,
     dictateSound: flag(r.dictateSound, DEFAULTS.dictateSound),
+    transcriptsKeepDays: KEEP_DAYS.find(d => d === r.transcriptsKeepDays) ?? DEFAULTS.transcriptsKeepDays,
     talkBounds: windowBounds(r.talkBounds),
     dictationBadge: badgeOffset(r.dictationBadge),
     dictationPanel: flag(r.dictationPanel, DEFAULTS.dictationPanel),

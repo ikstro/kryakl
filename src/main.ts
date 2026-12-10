@@ -129,6 +129,7 @@ import {
   type TextLine,
   type Translate,
 } from './translate'
+import { expired, type LibRow } from './transcriptlib'
 import { TranslationLog } from './translationlog'
 import { trayMenuTemplate } from './traymenu'
 import type { Translator } from './translator'
@@ -576,6 +577,8 @@ function saveSettings(patch: Partial<Settings>): void {
   if ('talkOnTop' in patch) talkWin?.setAlwaysOnTop(settings.talkOnTop)
   // Turned on: GitHub is asked now, if a day has passed since the last answer.
   if (patch.versionNotice) void lookForVersion()
+  // A shorter keeping time: the older transcripts go now, not at the next look.
+  if (patch.transcriptsKeepDays) void keepTranscripts(true)
   refreshTray()
   if (shown) postCard()
   postApp()
@@ -1526,6 +1529,27 @@ function transcriptEnded(row: LibraryRow): void {
   notice.on('close', forget)
   notice.on('failed', forget)
   notice.show()
+}
+
+/** How often the library is looked at for transcripts past their keeping time, and the least time between two clean-ups. */
+const KEEP_LOOK_MS = 15 * 60_000
+const KEEP_AGAIN_MS = 6 * 3600_000
+let keptAt = 0
+
+/**
+ * Transcripts kept for `transcriptsKeepDays` only (2026-12-09, the owner: "нет очистки"): once the engine
+ * runs, those made earlier go, done or failed, never one being recorded or made (transcriptlib.ts expired).
+ * Off (0) by default. kryakl.log says how many, never their titles.
+ */
+async function keepTranscripts(now = false): Promise<void> {
+  const days = settings.transcriptsKeepDays
+  if (!days || !speech?.ready || (!now && Date.now() - keptAt < KEEP_AGAIN_MS)) return
+  keptAt = Date.now()
+  const r = await speech.call<LibRow[]>('GET', '/transcripts')
+  if (!r.ok || !Array.isArray(r.data)) return
+  let gone = 0
+  for (const row of expired(r.data, days)) if ((await speech.call('DELETE', `/transcripts/${encodeURIComponent(row.id)}`)).ok) gone++
+  if (gone) log(`transcripts: ${gone} older than ${days} days deleted`)
 }
 
 /** The app window on one transcript. */
@@ -4447,6 +4471,7 @@ function start(): void {
   setInterval(watchRest, REST_LOOK_MS)
   setTimeout(() => void lookForVersion(), VERSION_FIRST_MS)
   setInterval(() => void lookForVersion(), VERSION_TICK_MS)
+  setInterval(() => void keepTranscripts(), KEEP_LOOK_MS)
   checker = createChecker({ files: llmFiles, model: () => settings.model, onTimed: modelTimed, remote: byGroq })
   editor = createEditor({ files: llmFiles, model: () => settings.model, remote: byGroq })
   mistakes = new MistakeStore(path.join(userDir(), 'mistakes.json'))

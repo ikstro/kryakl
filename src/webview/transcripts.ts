@@ -9,6 +9,7 @@
 import { formatDate, languageName, t, uiLanguage } from '../i18n'
 import type { AppView } from '../protocol'
 import { MODELS } from '../speechplan'
+import { byMonth, copiedText, stats, type Piece } from '../transcriptlib'
 import { el, icon } from './dom'
 import { caps } from './keycaps'
 import { ChunkRecorder, micTrouble } from './recorder'
@@ -56,6 +57,8 @@ const SOURCES: Record<Source, { label: string; icon: string }> = {
   meet: { label: t('tr.srcMeet'), icon: 'organization' },
   note: { label: t('tr.srcNote'), icon: 'note' },
 }
+/** The kinds of transcript as the library's filter names them. */
+const KINDS: Record<Source, string> = { meet: t('tr.kindMeet'), file: t('tr.kindFile'), mic: t('tr.kindMic'), note: t('tr.kindNote') }
 const STAGES: [string, string][] = [
   ['decode', t('tr.stageDecode')],
   ['words', t('tr.stageWords')],
@@ -89,7 +92,6 @@ const tx = {
   transcript: undefined as Transcript | undefined,
   recorder: undefined as ChunkRecorder | undefined,
   language: 'auto',
-  speakers: 0,
   /** The delete button was tapped once: it asks. */
   deleting: false,
   /** The export menu is open. */
@@ -98,6 +100,18 @@ const tx = {
   redoing: false,
   /** The same, for a transcript a lighter model wrote. */
   againing: false,
+  /** The library shows one kind of transcript only; empty: every kind. */
+  filter: '' as Source | '',
+  /** Transcripts picked in the library, to delete together. */
+  picked: new Set<string>(),
+  /** The last one picked or let go, for Shift+click. */
+  pickedLast: '',
+  /** Deleting the picked (or the failed) was tapped once: it asks. */
+  bulk: '' as '' | 'picked' | 'failed',
+  /** A number of speakers tapped in a transcript: it asks before splitting again. */
+  recount: 0,
+  /** The line being fixed by hand: its index; -1, none (the text is plain to select and copy). */
+  editing: -1,
 }
 
 const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
@@ -124,7 +138,8 @@ export async function transcribeFiles(files: File[]): Promise<void> {
     const path = window.tutorHost.pathOf(file)
     if (!path) continue
     try {
-      ids.push((await api<{ id: string }>('POST', '/transcripts', { path, language: tx.language === 'auto' ? null : tx.language, speakers: tx.speakers || null })).id)
+      // The speakers are found by the model; a wrong count is set right on the transcript itself (speakersStrip).
+      ids.push((await api<{ id: string }>('POST', '/transcripts', { path, language: tx.language === 'auto' ? null : tx.language, speakers: null })).id)
     } catch (error) {
       toast(`${file.name}: ${problem(error)}`, undefined, true)
     }
@@ -160,12 +175,6 @@ export function newRows(v: AppView): HTMLElement[] {
   return [
     zone,
     card('languages', t('tr.language'), [t('tr.languageNote')], seg(tx.language, languages(v), language => (tx.language = language))),
-    card(
-      'users',
-      t('tr.speakers'),
-      [t('tr.speakersNote')],
-      seg(tx.speakers, [[0, t('tr.auto')], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], speakers => (tx.speakers = speakers), true),
-    ),
     micRow(),
   ]
 }
@@ -190,7 +199,7 @@ window.setInterval(() => {
 }, 100)
 
 async function startMic(): Promise<void> {
-  const r = new ChunkRecorder(window.tutorHost.call, { source: 'mic', slice: 10_000, language: tx.language === 'auto' ? undefined : tx.language, speakers: tx.speakers || undefined })
+  const r = new ChunkRecorder(window.tutorHost.call, { source: 'mic', slice: 10_000, language: tx.language === 'auto' ? undefined : tx.language })
   try {
     await r.start()
     tx.recorder = r
@@ -255,17 +264,27 @@ window.addEventListener('drop', event => {
 // ---------------------------------------------------------------- the library
 
 let searchTimer: number | undefined
+/** When the library was last read. */
+let rowsAt = 0
 
 async function loadRows(): Promise<void> {
   try {
     const rows = await api<Row[]>('GET', `/transcripts?q=${encodeURIComponent(tx.query)}`)
     const changed = JSON.stringify(rows) !== JSON.stringify(tx.rows)
+    const first = !tx.rows
     tx.rows = rows
-    if (changed && hooks.shown() && !tx.openId) redrawPage()
+    rowsAt = Date.now()
+    // Picked ones gone meanwhile (deleted, kept no longer) are let go.
+    for (const id of tx.picked) if (!rows.some(r => r.id === id)) tx.picked.delete(id)
+    // The first reading also draws the Recordings page's numbers.
+    if (changed && ((hooks.shown() && !tx.openId) || first)) redrawPage()
   } catch {
     // the engine is away; the page says so from the view
   }
 }
+
+/** The open transcript's title, for the bar's crumb (2026-12-09, the owner: "не видно, где ты находишься"); empty: the library. */
+export const openTitle = (): string => (tx.openId ? (tx.transcript?.title ?? (tx.row?.id === tx.openId ? tx.row.title : '')) : '')
 
 /** A transcript is open, not the library: the bar's crumb then leads back to it. */
 export const transcriptOpen = () => !!tx.openId
@@ -301,15 +320,16 @@ function libraryPage(v: AppView): HTMLElement[] {
     ),
     kb === '' ? aside('book-open', t('tr.needKb'), ' ', linkBtn(t('tr.choose'), () => void pickKb())) : null,
     speakersMissing(v, () => hooks.setup()),
+    filters(),
+    bulkBar(),
     list(v),
   ].filter((n): n is HTMLElement => n !== null)
 }
 
 function list(v: AppView): HTMLElement {
-  const rows = tx.rows
-  if (!rows) return el('ul', { class: 'tl' }, el('li', { class: 'empty' }, t('tr.openingLib')))
-  if (!rows.length) {
-    if (tx.query) return el('ul', { class: 'tl' }, el('li', { class: 'empty' }, t('tr.nothing')))
+  const all = tx.rows
+  if (!all) return el('ul', { class: 'tl' }, el('li', { class: 'empty' }, t('tr.openingLib')))
+  if (!all.length && !tx.query) {
     const tip = (glyph: string, ...text: (Node | string)[]) => el('li', {}, icon(glyph), el('span', {}, ...text))
     return el(
       'div',
@@ -325,23 +345,139 @@ function list(v: AppView): HTMLElement {
       ),
     )
   }
-  return el(
-    'ul',
-    { class: 'tl' },
-    ...rows.map(r =>
-      el(
-        'li',
-        {},
-        el(
-          'button',
-          { class: 'ti', onclick: () => openTranscript(r.id) },
-          el('span', { class: 'src' }, icon(SOURCES[r.source]?.icon ?? 'file')),
-          el('span', { class: 'tm' }, el('b', {}, r.title), el('small', {}, meta(r)), r.snippet ? snippet(r.snippet) : null),
-          statusChip(r),
-        ),
-      ),
-    ),
+  const rows = shownRows()
+  if (!rows.length) return el('ul', { class: 'tl' }, el('li', { class: 'empty' }, t('tr.nothing')))
+  const out = el('ul', { class: tx.picked.size ? 'tl picking' : 'tl' })
+  for (const m of byMonth(rows)) {
+    out.append(el('li', { class: 'month' }, el('b', {}, monthName(m.month)), el('small', {}, [t('tr.count', { n: m.count }), m.seconds ? length(m.seconds) : ''].filter(Boolean).join(' · '))))
+    for (const r of m.rows) out.append(item(r))
+  }
+  return out
+}
+
+/** The library's rows the filter lets through. */
+const shownRows = (): Row[] => (tx.rows ?? []).filter(r => !tx.filter || r.source === tx.filter)
+
+/** "December 2026", in the interface's language. */
+function monthName(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  if (!y || !m) return ''
+  const name = new Date(y, m - 1, 1).toLocaleDateString(uiLanguage(), { month: 'long', year: 'numeric' })
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+/** One transcript of the library: a tick to pick it (Ctrl+click and Shift+click too), the rest opens it. */
+function item(r: Row): HTMLElement {
+  const picked = tx.picked.has(r.id)
+  const tick = el(
+    'button',
+    { class: `tick${picked ? ' on' : ''}`, role: 'checkbox', 'aria-checked': String(picked), title: t('tr.pickOne'), 'aria-label': t('tr.pickOne'), onclick: (e: Event) => pick(r.id, e as MouseEvent) },
+    picked ? icon('check') : null,
   )
+  return el(
+    'li',
+    { class: picked ? 'picked' : '' },
+    el(
+      'button',
+      {
+        class: 'ti',
+        onclick: (e: Event) => {
+          const m = e as MouseEvent
+          if (m.ctrlKey || m.metaKey || m.shiftKey || tx.picked.size) return pick(r.id, m)
+          openTranscript(r.id)
+        },
+      },
+      el('span', { class: 'src' }, icon(SOURCES[r.source]?.icon ?? 'file')),
+      el('span', { class: 'tm' }, el('b', {}, r.title), el('small', {}, meta(r)), r.snippet ? snippet(r.snippet) : null),
+      statusChip(r),
+    ),
+    tick,
+  )
+}
+
+function pick(id: string, e?: MouseEvent): void {
+  const rows = shownRows()
+  const from = rows.findIndex(r => r.id === tx.pickedLast)
+  const to = rows.findIndex(r => r.id === id)
+  const on = !tx.picked.has(id)
+  if (e?.shiftKey && from >= 0 && to >= 0) {
+    for (const r of rows.slice(Math.min(from, to), Math.max(from, to) + 1)) tx.picked.add(r.id)
+  } else if (on) tx.picked.add(id)
+  else tx.picked.delete(id)
+  tx.pickedLast = id
+  tx.bulk = ''
+  redrawPage()
+}
+
+/** The kinds of transcript there are, as chips over the list; shown once the library holds two kinds. */
+function filters(): HTMLElement | null {
+  const kinds = [...new Set((tx.rows ?? []).map(r => r.source))]
+  if (kinds.length < 2) return null
+  const chipOf = (kind: Source | '', label: string) =>
+    el('button', { class: `chip fchip${tx.filter === kind ? ' on' : ''}`, onclick: () => ((tx.filter = kind), tx.picked.clear(), (tx.bulk = ''), redrawPage()) }, label)
+  const order: Source[] = ['meet', 'file', 'mic', 'note']
+  return el('div', { class: 'filters' }, chipOf('', t('tr.kindAll')), ...order.filter(k => kinds.includes(k)).map(k => chipOf(k, KINDS[k])))
+}
+
+/** What is picked, or the failed ones, deleted together after one question. */
+function bulkBar(): HTMLElement | null {
+  const failed = (tx.rows ?? []).filter(r => r.status === 'failed')
+  if (!tx.picked.size && !failed.length) return null
+  if (tx.bulk) {
+    const ids = tx.bulk === 'picked' ? [...tx.picked] : failed.map(r => r.id)
+    return el(
+      'div',
+      { class: 'bulk' },
+      el('small', {}, t('tr.bulkAsk', { n: ids.length })),
+      btn(t('tr.delete'), () => void removeMany(ids), 'danger'),
+      linkBtn(t('tr.keep'), () => ((tx.bulk = ''), redrawPage())),
+    )
+  }
+  if (tx.picked.size) {
+    return el(
+      'div',
+      { class: 'bulk' },
+      el('b', {}, t('tr.picked', { n: tx.picked.size })),
+      btn([icon('trash'), t('tr.delete')], () => ((tx.bulk = 'picked'), redrawPage())),
+      linkBtn(t('tr.pickAll'), () => (shownRows().forEach(r => tx.picked.add(r.id)), redrawPage())),
+      linkBtn(t('common.cancel'), () => (tx.picked.clear(), redrawPage())),
+    )
+  }
+  return el('div', { class: 'bulk quiet' }, el('small', {}, t('tr.failedCount', { n: failed.length })), linkBtn(t('tr.deleteFailed'), () => ((tx.bulk = 'failed'), redrawPage())))
+}
+
+async function removeMany(ids: string[]): Promise<void> {
+  tx.bulk = ''
+  let gone = 0
+  let held = 0
+  for (const id of ids) {
+    try {
+      await api('DELETE', `/transcripts/${id}`)
+      gone++
+    } catch {
+      // one being made right now stays (the engine says 409)
+      held++
+    }
+    tx.picked.delete(id)
+  }
+  toast(held ? t('tr.deletedSome', { n: gone, held }) : t('tr.deletedMany', { n: gone }))
+  await loadRows()
+  redrawPage()
+}
+
+/** For the Recordings page: the library read once, so its numbers show there too. */
+export function libraryRows(v: AppView): Row[] | undefined {
+  if ((!tx.rows || Date.now() - rowsAt > 30_000) && running(v) && !tx.query) void loadRows()
+  return tx.query ? undefined : tx.rows
+}
+
+/** The library's numbers on the Recordings page: this month and in all. */
+export function libraryStats(v: AppView): { count: number; line: string } | null {
+  const rows = libraryRows(v)
+  if (!rows?.length) return null
+  const s = stats(rows)
+  const month = s.monthCount ? t('tr.statMonth', { n: s.monthCount, time: length(s.monthSeconds) }) : t('tr.statNoMonth')
+  return { count: s.count, line: `${month} · ${t('tr.statAll', { n: s.count, time: length(s.seconds) })}` }
 }
 
 /** The search marks the found words with [ ]; they become marks. */
@@ -370,6 +506,8 @@ export function openTranscript(id: string): void {
   tx.openId = id
   post({ type: 'transcriptShown', id })
   tx.deleting = tx.exporting = tx.redoing = tx.againing = false
+  tx.recount = 0
+  tx.editing = -1
   if (id && tx.row?.id !== id) {
     tx.row = undefined
     tx.transcript = undefined
@@ -442,7 +580,7 @@ function transcriptPage(v: AppView): HTMLElement[] {
     stopPlayer()
     return [head, progressCard(r)]
   }
-  return [head, actions(tr), ...notices(v, r, tr), speakersStrip(tr), utterances(tr), player(v, tr)].filter((n): n is HTMLElement => n !== null)
+  return [head, actions(tr), ...notices(v, r, tr), speakersStrip(v, tr), recountRow(v, tr), utterances(tr), player(v, tr)].filter((n): n is HTMLElement => n !== null)
 }
 
 function progressCard(r: Row): HTMLElement {
@@ -562,14 +700,20 @@ async function patch(changes: unknown): Promise<void> {
 }
 
 function actions(tr: Transcript): HTMLElement {
+  // The part selected when there is one (it is read as the button is pressed down, before the click can let it go), else the whole text.
+  let chosen = ''
   const copy = btn([icon('copy'), t('common.copy')], async () => {
     try {
-      await window.tutorHost.call({ call: 'copy', text: await api<string>('GET', `/transcripts/${tr.id}/text?format=txt`) })
-      toast(t('tr.copied'))
+      const part = chosen
+      chosen = ''
+      await window.tutorHost.call({ call: 'copy', text: part || (await api<string>('GET', `/transcripts/${tr.id}/text?format=txt`)) })
+      toast(t(part ? 'tr.copiedPart' : 'tr.copied'))
     } catch (error) {
       fault(error)
     }
   })
+  copy.addEventListener('mousedown', () => (chosen = selectedText()))
+  copy.title = t('tr.copyTitle')
   const menu = tx.exporting
     ? el(
         'div',
@@ -737,10 +881,11 @@ function speakersNotice(v: AppView, tr: Transcript): HTMLElement | null {
   return aside('users', `${why} ${t('tr.redoTime', { n: minutes })}`, ' ', linkBtn(t('tr.again'), () => ((tx.redoing = true), redrawPage())))
 }
 
-async function splitSpeakers(id: string): Promise<void> {
+async function splitSpeakers(id: string, speakers?: number): Promise<void> {
   tx.redoing = false
+  tx.recount = 0
   try {
-    await api('POST', `/transcripts/${id}/speakers`, {})
+    await api('POST', `/transcripts/${id}/speakers`, speakers ? { speakers } : {})
     if (tx.openId === id && tx.row) {
       tx.row = { ...tx.row, status: 'queued', progress: 0, stage: '' }
       redrawPage()
@@ -756,7 +901,7 @@ function speakerClass(tr: Transcript, key: string): string {
 }
 
 /** The speakers as chips, each renamed in place; their names change in the text at once. */
-function speakersStrip(tr: Transcript): HTMLElement | null {
+function speakersStrip(_v: AppView, tr: Transcript): HTMLElement | null {
   const keys = Object.keys(tr.speakers)
   if (keys.length < 2) return null
   const strip = el('div', { class: 'spk' })
@@ -793,6 +938,38 @@ function speakersStrip(tr: Transcript): HTMLElement | null {
   return strip
 }
 
+/** The voices the model told apart (Me, a meeting's microphone, not counted: it is its own track). */
+const voices = (tr: Transcript) => Object.keys(tr.speakers).filter(k => k !== 'me').length
+
+/**
+ * The number of speakers set right on the transcript itself (2026-12-09, the owner: one setting for every
+ * recording made no sense, as each has its own count): split again from the words kept, in minutes, the text
+ * as it is; names given by hand go back to "Speaker N", the asking says so.
+ */
+function recountRow(v: AppView, tr: Transcript): HTMLElement | null {
+  if (tr.source === 'note' || !tr.hasWords || tr.speakersBy === 'meet') return null
+  if (tr.speakersStatus !== 'ok' && tr.speakersStatus !== 'single') return null
+  if (speakersMissing(v, () => hooks.setup())) return null
+  const now = voices(tr)
+  if (tx.recount) {
+    const n = tx.recount
+    return el(
+      'div',
+      { class: 'recount' },
+      el('small', {}, t('tr.recountAsk', { n })),
+      btn(t('tr.recountGo'), () => void splitSpeakers(tr.id, n), 'primary'),
+      linkBtn(t('common.notNow'), () => ((tx.recount = 0), redrawPage())),
+    )
+  }
+  const counts = [1, 2, 3, 4, 5, 6].filter(n => n !== now)
+  return el(
+    'div',
+    { class: 'recount' },
+    el('small', {}, t(tr.source === 'meet' ? 'tr.recountMeet' : 'tr.recountTitle')),
+    ...counts.map(n => el('button', { class: 'chip fchip', onclick: () => ((tx.recount = n), redrawPage()) }, String(n))),
+  )
+}
+
 function speakerMenu(tr: Transcript, i: number, label: HTMLElement): void {
   document.querySelector('.whomenu')?.remove()
   const menu = el(
@@ -821,31 +998,48 @@ function speakerMenu(tr: Transcript, i: number, label: HTMLElement): void {
   window.setTimeout(() => document.addEventListener('click', () => menu.remove(), { once: true }))
 }
 
+/**
+ * Who said what. The text is plain (2026-12-09): a selection runs over as many lines as the person drags,
+ * and Ctrl+C copies it with who and when (copyFromTranscript). A line is fixed by hand only once its pencil
+ * is tapped: a name or a term heard wrong before it goes to a document, the speaker set right by the name.
+ */
 function utterances(tr: Transcript): HTMLElement {
   const many = Object.keys(tr.speakers).length > 1
   const list = el('div', { class: 'utts' })
   tr.utterances.forEach((u: Utterance, i: number) => {
     const first = i === 0 || tr.utterances[i - 1]?.speaker !== u.speaker
-    const text = el('div', {
-      class: 'ut',
-      contenteditable: 'plaintext-only',
-      spellcheck: 'false',
-      onkeydown: (event: Event) => {
-        const e = event as KeyboardEvent
-        const node = e.target as HTMLElement
-        if (e.key === 'Enter' && !e.shiftKey) (e.preventDefault(), node.blur())
-        if (e.key === 'Escape') (e.preventDefault(), (node.textContent = tr.utterances[i]?.text ?? ''), node.blur())
-      },
-      onblur: (event: Event) => {
-        const value = (event.target as HTMLElement).textContent?.trim() ?? ''
+    const editing = tx.editing === i
+    const text = el('div', { class: `ut${editing ? ' editing' : ''}`, contenteditable: editing ? 'plaintext-only' : false, spellcheck: 'false' })
+    text.textContent = u.text
+    if (editing) {
+      text.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey) (event.preventDefault(), text.blur())
+        if (event.key === 'Escape') (event.preventDefault(), (text.textContent = tr.utterances[i]?.text ?? ''), text.blur())
+      })
+      text.addEventListener('blur', () => {
+        const value = text.textContent?.trim() ?? ''
         const now = tr.utterances[i]
+        tx.editing = -1
+        text.contentEditable = 'false'
+        text.classList.remove('editing')
         if (now && value !== now.text) {
           now.text = value
           void patch({ utterances: { [i]: { text: value } } })
         }
-      },
-    })
-    text.textContent = u.text
+      })
+      window.setTimeout(() => {
+        if (tx.editing !== i) return
+        text.focus()
+        // The caret at the end, as a field opened to type into.
+        const range = document.createRange()
+        range.selectNodeContents(text)
+        range.collapse(false)
+        const sel = window.getSelection()
+        sel?.removeAllRanges()
+        sel?.addRange(range)
+      })
+    }
+    const fix = el('button', { class: 'ib ued', title: t('tr.fixLine'), 'aria-label': t('tr.fixLine'), onclick: () => ((tx.editing = i), redrawPage()) }, icon('edit'))
     const who = many && first ? el('button', { class: 'who', 'data-speaker': u.speaker, title: t('tr.anotherSpeaker') }, tr.speakers[u.speaker]?.name ?? u.speaker) : null
     who?.addEventListener('click', event => (event.stopPropagation(), speakerMenu(tr, i, who)))
     list.append(
@@ -854,11 +1048,46 @@ function utterances(tr: Transcript): HTMLElement {
         { class: `utt${first ? ' first' : ''}${who ? ' has-who' : ''}${i === heard ? ' now' : ''} ${speakerClass(tr, u.speaker)}`, 'data-i': String(i) },
         el('button', { class: 'at', title: t('tr.listenFrom'), onclick: () => seek(u.start) }, clock(u.start)),
         el('div', { class: 'ub' }, who, text),
+        editing ? null : fix,
       ),
     )
   })
   return list
 }
+
+/** The part of the transcript selected, as who said what and when; empty when nothing of its lines is selected. */
+function selectedText(): string {
+  const tr = tx.transcript
+  const sel = window.getSelection()
+  if (!tr || !tx.openId || !sel || sel.isCollapsed || !sel.rangeCount) return ''
+  const range = sel.getRangeAt(0)
+  const box = document.querySelector('.utts')
+  if (!box || !range.intersectsNode(box)) return ''
+  const at = range.commonAncestorContainer
+  // A line being fixed copies as any field does.
+  if ((at instanceof Element ? at : at.parentElement)?.closest('.ut.editing')) return ''
+  const many = Object.keys(tr.speakers).length > 1
+  const pieces: Piece[] = []
+  for (const line of box.querySelectorAll<HTMLElement>('.utt')) {
+    const ut = line.querySelector<HTMLElement>('.ut')
+    if (!ut || !range.intersectsNode(ut)) continue
+    const part = document.createRange()
+    part.selectNodeContents(ut)
+    if (ut.contains(range.startContainer)) part.setStart(range.startContainer, range.startOffset)
+    if (ut.contains(range.endContainer)) part.setEnd(range.endContainer, range.endOffset)
+    const u = tr.utterances[Number(line.dataset.i)]
+    if (u) pieces.push({ who: many ? (tr.speakers[u.speaker]?.name ?? u.speaker) : '', at: clock(u.start), text: part.toString() })
+  }
+  return copiedText(pieces)
+}
+
+/** Ctrl+C over the transcript's lines: who said what and when, not the page's buttons and times. */
+document.addEventListener('copy', event => {
+  const text = selectedText()
+  if (!text) return
+  event.preventDefault()
+  event.clipboardData?.setData('text/plain', text)
+})
 
 // ---------------------------------------------------------------- the sound
 
