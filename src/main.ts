@@ -44,7 +44,7 @@ import { createChecker, type Checker } from './checker'
 import { createEditor, type Editor } from './dictedit'
 import { openInChrome } from './chrome'
 import { DoubleCopy } from './clipboard'
-import { ClipboardGuard } from './clipguard'
+import { AFTER_READ_MS, afterReadFor, ClipboardGuard, READ_WAIT_MS } from './clipguard'
 import { Dictation } from './dictation'
 import { createDuck, type Duck } from './duck'
 import { DictationLog } from './dictationlog'
@@ -142,6 +142,7 @@ import { allowForeground, ctrlHeld, handleOf, inFront, keysLetGo, pressAddressBa
 import {
   privateCopy,
   readers as clipboardReaders,
+  holders as clipboardHolders,
   render as renderClipboardText,
   renderAll as renderAllClipboardText,
   restore as restoreClipboardSnapshot,
@@ -328,10 +329,28 @@ let clipboardBusy = false
 /** What the person had on the clipboard, kept while Kryakl borrows it and put back after; the card's window owns Kryakl's writes. */
 const clipGuard = new ClipboardGuard<ClipboardSnapshot>({
   sequence: clipboardSequence,
-  snapshot: () => clipboardSnapshot(clipboardOwner()),
+  snapshot: () => {
+    snapshotOf = clipboardHolder()
+    const start = Date.now()
+    try {
+      return clipboardSnapshot(clipboardOwner())
+    } finally {
+      lastSnapshotMs = Date.now() - start
+    }
+  },
   restore: saved => restoreClipboardSnapshot(clipboardOwner(), saved),
   writeText: (text, paste) => writeClipboardText(clipboardOwner(), text, paste),
 })
+/** Who owns the clipboard's content and who holds it open, by program, for kryakl.log. */
+function clipboardHolder(): string {
+  const { owner, open } = clipboardHolders()
+  const name = (pid?: number) => (pid === undefined ? 'nobody' : exeOf(pid) || '?')
+  return `owned by ${name(owner)}, open by ${name(open)}`
+}
+/** How long keeping what was on the clipboard took last: every format is asked of the program that put it there. */
+let lastSnapshotMs = 0
+/** Who held the clipboard when it was kept last. */
+let snapshotOf = ''
 function clipboardOwner(): bigint {
   return card && !card.isDestroyed() ? handleOf(card) : 0n
 }
@@ -2689,10 +2708,54 @@ async function pasteInto(window: bigint, field: unknown, text: string): Promise<
 
 /** `text` pasted in the program in front: written to paste, Ctrl+V, the guard told. */
 async function pasteText(text: string): Promise<void> {
+  const front = foreground()
+  const exe = exeOf(front.pid)
+  const slow = afterReadFor(exe) !== AFTER_READ_MS
   await clipGuard.write(text, true)
+  // A Java IDE handles the clipboard's change on its own threads first; a Ctrl+V right on it found the clipboard
+  // busy there and pasted nothing (2026-12-11: Android Studio, 4 phrases of 10).
+  if (slow) await new Promise(resolve => setTimeout(resolve, JAVA_SETTLE_MS))
   const down = await pressPaste()
   if (down.length > 0) log(`paste: pressed with ${down.join(' and ')} still down`)
-  clipGuard.pasted()
+  clipGuard.pasted(afterReadFor(exe))
+  const mine = (pasting = { since: Date.now(), pid: front.pid, exe: exe || '?', said: false })
+  // Not read: nothing was pasted, as the text is only promised until a program asks for it; such an IDE gets Ctrl+V once more.
+  if (slow && !(await clipGuard.whenRead(JAVA_AGAIN_MS)) && foreground().pid === front.pid) {
+    log(`paste: ${mine.exe} did not take Ctrl+V in ${JAVA_AGAIN_MS} ms, pressed again`)
+    const again = await pressPaste()
+    if (again.length > 0) log(`paste: pressed again with ${again.join(' and ')} still down`)
+  }
+  // Pressed and never read: the program in front did not take Ctrl+V (2026-12-11: Android Studio, the caret blinking).
+  setTimeout(() => {
+    if (pasting === mine && !mine.said) log(`paste: Ctrl+V pressed in ${mine.exe}, the text not read in ${READ_WAIT_MS} ms`)
+  }, READ_WAIT_MS)
+}
+
+/** A Java IDE's own handling of a clipboard change is let finish before Ctrl+V. */
+const JAVA_SETTLE_MS = 150
+/** Not read by then, Ctrl+V is pressed once more in a Java IDE. */
+const JAVA_AGAIN_MS = 700
+
+/** The paste under way, for kryakl.log: who read the text first and when (never the text). */
+let pasting: { since: number; pid: number; exe: string; said: boolean } | undefined
+
+/** Programs refused the pasted text before Ctrl+V, for kryakl.log: once each a start. */
+const refusedSaid = new Set<string>()
+function notePasteRefused(reader: number | undefined): void {
+  const exe = reader === undefined ? 'a program without a window' : exeOf(reader) || '?'
+  if (refusedSaid.has(exe)) return
+  refusedSaid.add(exe)
+  log(`paste: ${exe} asked for the text before Ctrl+V and got nothing`)
+}
+
+/** A program read Kryakl's pasted text: said once a paste in kryakl.log, by program, when it is not the one pasted into or when that one is slow. */
+function notePasteRead(reader: number | undefined): void {
+  const p = pasting
+  if (!p || p.said || Date.now() - p.since > READ_WAIT_MS) return
+  p.said = true
+  const ms = Date.now() - p.since
+  if (reader !== undefined && reader !== p.pid) log(`paste: read first by ${exeOf(reader) || '?'} in ${ms} ms, not by ${p.exe}, which was pasted into`)
+  else if (afterReadFor(p.exe) !== AFTER_READ_MS) log(`paste: read by ${p.exe} in ${ms} ms, the clipboard back ${afterReadFor(p.exe)} ms after`)
 }
 
 /**
@@ -3593,7 +3656,8 @@ function tableFor(id: string): KeyTable | undefined {
  */
 async function borrowClipboard<T>(work: () => Promise<T>, after: (result: T | undefined) => number | undefined = () => undefined): Promise<T> {
   snipSince = 0
-  clipGuard.hold()
+  // Another program with the clipboard open (it changed 16 times in 17 s on 2026-12-11) threw here, and the phrase was not typed.
+  if (!(await clipGuard.holdTried())) log(`clipboard: could not keep what was on it (${clipboardHolder()}): it is not put back this time`)
   let result: T | undefined
   try {
     result = await ownClipboard(work)
@@ -4222,8 +4286,19 @@ function runCommand(argv: readonly string[]): boolean {
 
 /** Types a text in the program in front, through the clipboard, which is put back as it was. */
 async function typeText(text: string): Promise<void> {
+  const start = Date.now()
   await keysLetGo()
-  await borrowClipboard(() => pasteText(text))
+  const keys = Date.now() - start
+  lastSnapshotMs = 0
+  try {
+    await borrowClipboard(() => pasteText(text))
+  } catch (error) {
+    log(`paste: failed after ${Date.now() - start} ms (keys ${keys} ms, keeping the clipboard ${lastSnapshotMs} ms, held by ${clipboardHolder()}): ${messageOf(error)}`)
+    throw error
+  }
+  // Slow before Ctrl+V: said, with where the time went (2026-12-11: Android Studio, 3–7 s).
+  const took = Date.now() - start
+  if (took > 300) log(`paste: Ctrl+V ${took} ms after the text was ready (keys ${keys} ms, keeping the clipboard ${lastSnapshotMs} ms, ${snapshotOf}) in ${pasting?.exe ?? '?'}`)
 }
 
 /**
@@ -4729,7 +4804,13 @@ function start(): void {
     card,
     () => {
       const { reader, front } = clipboardReaders()
-      if (clipGuard.read(reader, front)) renderClipboardText()
+      if (!clipGuard.read(reader, front)) {
+        // Asked before Ctrl+V and refused: said once a paste, by program, to see who watches.
+        notePasteRefused(reader)
+        return
+      }
+      renderClipboardText()
+      notePasteRead(reader)
     },
     renderAllClipboardText,
   )
