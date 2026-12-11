@@ -2714,7 +2714,11 @@ async function pasteText(text: string): Promise<void> {
   const down = await pressPaste()
   if (down.length > 0) log(`paste: pressed with ${down.join(' and ')} still down`)
   clipGuard.pasted(afterReadFor(exe))
-  pasting = { since: Date.now(), pid: front.pid, exe: exe || '?', said: false }
+  const mine = (pasting = { since: Date.now(), pid: front.pid, exe: exe || '?', said: false })
+  // Pressed and never read: the program in front did not take Ctrl+V (2026-12-11: Android Studio, the caret blinking).
+  setTimeout(() => {
+    if (pasting === mine && !mine.said) log(`paste: Ctrl+V pressed in ${mine.exe}, the text not read in ${READ_WAIT_MS} ms`)
+  }, READ_WAIT_MS)
 }
 
 /** The paste under way, for kryakl.log: who read the text first and when (never the text). */
