@@ -236,6 +236,20 @@ describe('ClipboardGuard', () => {
     expect(clip.state.text).toBe('mine')
   })
 
+  test('the clipboard held by another program while Kryakl keeps it: tried again; held for good, the paste goes on', async () => {
+    const clip = fakeClipboard()
+    let busy = 2
+    const backend = { ...clip.backend, snapshot: () => { if (busy > 0 && busy--) throw new Error('held'); return clip.state.text } }
+    const guard = new ClipboardGuard(backend, noWait)
+    expect(await guard.holdTried()).toBe(true)
+    expect(guard.holding).toBe(true)
+    const stuck = new ClipboardGuard({ ...clip.backend, snapshot: () => { throw new Error('held') } }, noWait)
+    expect(await stuck.holdTried()).toBe(false)
+    expect(stuck.holding).toBe(false)
+    await stuck.write('phrase', true)
+    expect(clip.state.text).toBe('phrase')
+  })
+
   test('nothing written to paste: back at once', async () => {
     const clip = fakeClipboard()
     const guard = new ClipboardGuard(clip.backend, noWait)

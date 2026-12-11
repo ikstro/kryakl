@@ -64,6 +64,20 @@ export class ClipboardGuard<S> {
     if (!this.saved) this.saved = { content: this.backend.snapshot(), sequence: this.backend.sequence() }
   }
 
+  /**
+   * `hold`, tried again while another program has the clipboard open; when it stays held, false and
+   * nothing kept: the action goes on all the same (a phrase never lost for the person's old clipboard).
+   */
+  async holdTried(): Promise<boolean> {
+    try {
+      await this.tried(() => this.hold())
+      return true
+    } catch {
+      this.cancelTimer()
+      return false
+    }
+  }
+
   /** Whether a run of Kryakl's actions has the clipboard. */
   get holding(): boolean {
     return this.saved !== undefined

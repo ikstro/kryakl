@@ -142,6 +142,7 @@ import { allowForeground, ctrlHeld, handleOf, inFront, keysLetGo, pressAddressBa
 import {
   privateCopy,
   readers as clipboardReaders,
+  holders as clipboardHolders,
   render as renderClipboardText,
   renderAll as renderAllClipboardText,
   restore as restoreClipboardSnapshot,
@@ -328,10 +329,28 @@ let clipboardBusy = false
 /** What the person had on the clipboard, kept while Kryakl borrows it and put back after; the card's window owns Kryakl's writes. */
 const clipGuard = new ClipboardGuard<ClipboardSnapshot>({
   sequence: clipboardSequence,
-  snapshot: () => clipboardSnapshot(clipboardOwner()),
+  snapshot: () => {
+    snapshotOf = clipboardHolder()
+    const start = Date.now()
+    try {
+      return clipboardSnapshot(clipboardOwner())
+    } finally {
+      lastSnapshotMs = Date.now() - start
+    }
+  },
   restore: saved => restoreClipboardSnapshot(clipboardOwner(), saved),
   writeText: (text, paste) => writeClipboardText(clipboardOwner(), text, paste),
 })
+/** Who owns the clipboard's content and who holds it open, by program, for kryakl.log. */
+function clipboardHolder(): string {
+  const { owner, open } = clipboardHolders()
+  const name = (pid?: number) => (pid === undefined ? 'nobody' : exeOf(pid) || '?')
+  return `owned by ${name(owner)}, open by ${name(open)}`
+}
+/** How long keeping what was on the clipboard took last: every format is asked of the program that put it there. */
+let lastSnapshotMs = 0
+/** Who held the clipboard when it was kept last. */
+let snapshotOf = ''
 function clipboardOwner(): bigint {
   return card && !card.isDestroyed() ? handleOf(card) : 0n
 }
@@ -3609,7 +3628,8 @@ function tableFor(id: string): KeyTable | undefined {
  */
 async function borrowClipboard<T>(work: () => Promise<T>, after: (result: T | undefined) => number | undefined = () => undefined): Promise<T> {
   snipSince = 0
-  clipGuard.hold()
+  // Another program with the clipboard open (it changed 16 times in 17 s on 2026-12-11) threw here, and the phrase was not typed.
+  if (!(await clipGuard.holdTried())) log(`clipboard: could not keep what was on it (${clipboardHolder()}): it is not put back this time`)
   let result: T | undefined
   try {
     result = await ownClipboard(work)
@@ -4238,8 +4258,19 @@ function runCommand(argv: readonly string[]): boolean {
 
 /** Types a text in the program in front, through the clipboard, which is put back as it was. */
 async function typeText(text: string): Promise<void> {
+  const start = Date.now()
   await keysLetGo()
-  await borrowClipboard(() => pasteText(text))
+  const keys = Date.now() - start
+  lastSnapshotMs = 0
+  try {
+    await borrowClipboard(() => pasteText(text))
+  } catch (error) {
+    log(`paste: failed after ${Date.now() - start} ms (keys ${keys} ms, keeping the clipboard ${lastSnapshotMs} ms, held by ${clipboardHolder()}): ${messageOf(error)}`)
+    throw error
+  }
+  // Slow before Ctrl+V: said, with where the time went (2026-12-11: Android Studio, 3–7 s).
+  const took = Date.now() - start
+  if (took > 300) log(`paste: Ctrl+V ${took} ms after the text was ready (keys ${keys} ms, keeping the clipboard ${lastSnapshotMs} ms, ${snapshotOf}) in ${pasting?.exe ?? '?'}`)
 }
 
 /**
