@@ -44,7 +44,7 @@ import { createChecker, type Checker } from './checker'
 import { createEditor, type Editor } from './dictedit'
 import { openInChrome } from './chrome'
 import { DoubleCopy } from './clipboard'
-import { ClipboardGuard } from './clipguard'
+import { AFTER_READ_MS, afterReadFor, ClipboardGuard, READ_WAIT_MS } from './clipguard'
 import { Dictation } from './dictation'
 import { createDuck, type Duck } from './duck'
 import { DictationLog } from './dictationlog'
@@ -2690,9 +2690,25 @@ async function pasteInto(window: bigint, field: unknown, text: string): Promise<
 /** `text` pasted in the program in front: written to paste, Ctrl+V, the guard told. */
 async function pasteText(text: string): Promise<void> {
   await clipGuard.write(text, true)
+  const front = foreground()
+  const exe = exeOf(front.pid)
   const down = await pressPaste()
   if (down.length > 0) log(`paste: pressed with ${down.join(' and ')} still down`)
-  clipGuard.pasted()
+  clipGuard.pasted(afterReadFor(exe))
+  pasting = { since: Date.now(), pid: front.pid, exe: exe || '?', said: false }
+}
+
+/** The paste under way, for kryakl.log: who read the text first and when (never the text). */
+let pasting: { since: number; pid: number; exe: string; said: boolean } | undefined
+
+/** A program read Kryakl's pasted text: said once a paste in kryakl.log, by program, when it is not the one pasted into or when that one is slow. */
+function notePasteRead(reader: number | undefined): void {
+  const p = pasting
+  if (!p || p.said || Date.now() - p.since > READ_WAIT_MS) return
+  p.said = true
+  const ms = Date.now() - p.since
+  if (reader !== undefined && reader !== p.pid) log(`paste: read first by ${exeOf(reader) || '?'} in ${ms} ms, not by ${p.exe}, which was pasted into`)
+  else if (afterReadFor(p.exe) !== AFTER_READ_MS) log(`paste: read by ${p.exe} in ${ms} ms, the clipboard back ${afterReadFor(p.exe)} ms after`)
 }
 
 /**
@@ -4729,7 +4745,9 @@ function start(): void {
     card,
     () => {
       const { reader, front } = clipboardReaders()
-      if (clipGuard.read(reader, front)) renderClipboardText()
+      if (!clipGuard.read(reader, front)) return
+      renderClipboardText()
+      notePasteRead(reader)
     },
     renderAllClipboardText,
   )
