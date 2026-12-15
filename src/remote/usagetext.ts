@@ -28,7 +28,7 @@ export function usageLines(usage: readonly UsageView[]): { model: string; job: s
     .map(u => {
       const speech = isSpeechModel(u.model)
       const plan = speech ? GROQ_FREE.speech : GROQ_FREE.chat
-      const requests = t('apikeys.requests', { n: numberText(u.day.requests), of: numberText(u.limit ?? plan.perDay) })
+      const requests = t('apikeys.requests', { n: numberText(u.day.requests), of: numberText(plan.perDay) })
       const amount = speech
         ? t('apikeys.sound', { used: duration(u.day.seconds), of: duration(GROQ_FREE.speech.secondsPerDay) })
         : t('apikeys.tokens', { used: numberText(Math.round(u.day.tokens / 1000)), of: numberText(GROQ_FREE.chat.tokensPerDay / 1000) })
@@ -38,15 +38,17 @@ export function usageLines(usage: readonly UsageView[]): { model: string; job: s
 }
 
 /**
- * How much of its free day one model has spent, 0 to 1: the most of its requests (counted here, or by
- * Groq's own word, use outside Kryakl included), its sound and its words.
+ * How much of its free day one model has spent, 0 to 1: the most of its requests, its sound and its
+ * words, as counted here; all of it only while Groq refuses the model for its limit. What Groq's headers
+ * say is left is shown on a line of its own and never counted: on 2026-12-15 they made the tray say
+ * 100 % for a day of 167 phrases of 2,000, while Groq went on taking every phrase.
  */
 export function dayShare(u: UsageView): number {
+  if (u.out) return 1
   const speech = isSpeechModel(u.model)
-  const perDay = u.limit ?? (speech ? GROQ_FREE.speech.perDay : GROQ_FREE.chat.perDay)
-  const said = u.left !== undefined && u.limit ? (u.limit - u.left) / u.limit : 0
+  const perDay = speech ? GROQ_FREE.speech.perDay : GROQ_FREE.chat.perDay
   const amount = speech ? u.day.seconds / GROQ_FREE.speech.secondsPerDay : u.day.tokens / GROQ_FREE.chat.tokensPerDay
-  return Math.min(1, Math.max(u.day.requests / perDay, said, amount))
+  return Math.min(1, Math.max(u.day.requests / perDay, amount))
 }
 
 /** The busiest model's share of its free day, in whole percent (0 when nothing was used). */

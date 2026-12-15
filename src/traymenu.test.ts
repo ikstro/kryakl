@@ -154,20 +154,27 @@ describe('Groq in the tray menu', () => {
     { model: 'qwen/qwen3.8-27b', day: none, hour: none },
   ]
 
-  test('the busiest model\'s share of its free day: requests, sound or words, and what Groq said was left', () => {
+  test('the busiest model\'s share of its free day: requests, sound or words, counted here', () => {
     expect(dayShare(usage[0] as UsageView)).toBeCloseTo(0.06)
-    // 250 of 1000 counted here, but Groq says 300 were used, outside Kryakl too.
-    expect(dayShare(usage[1] as UsageView)).toBeCloseTo(0.3)
-    expect(dayPercent(usage)).toBe(30)
+    // 250 of 1000 counted here; what Groq's headers say is left is shown, never counted.
+    expect(dayShare(usage[1] as UsageView)).toBeCloseTo(0.25)
+    expect(dayPercent(usage)).toBe(25)
     expect(dayPercent([{ model: 'whisper-large-v3', day: spent(1), hour: none }])).toBe(1)
     expect(dayPercent([])).toBe(0)
+  })
+
+  test('a header saying nothing is left makes no 100 %; a refusal does', () => {
+    // 2026-12-15: 167 phrases of 2,000, Groq taking every one, and the tray said 100 %.
+    const day = spent(167, 1858)
+    expect(dayPercent([{ model: 'whisper-large-v3', day, hour: none, left: 0, limit: 2000 }])).toBe(8)
+    expect(dayPercent([{ model: 'whisper-large-v3', day, hour: none, out: true }])).toBe(100)
   })
 
   test('a line per model used today, what Groq says is left, and its settings; every line opens Models › Groq', () => {
     setUiLanguage('en')
     const act = actions()
     const items = trayMenuTemplate(view({ groq: usage }), act)
-    const groq = item(items, 'Groq: 30 % of today’s free limit used')
+    const groq = item(items, 'Groq: 25 % of the free limit used in 24 hours')
     expect(labels(items).indexOf(groq.label)).toBe(labels(items).indexOf('Dictated phrases') + 1)
     const rows = submenu(groq)
     expect(labels(rows)).toEqual([
@@ -184,7 +191,7 @@ describe('Groq in the tray menu', () => {
 
   test('nothing used yet says so', () => {
     setUiLanguage('en')
-    const groq = item(trayMenuTemplate(view({ groq: [] }), actions()), 'Groq: nothing used today')
+    const groq = item(trayMenuTemplate(view({ groq: [] }), actions()), 'Groq: nothing used in 24 hours')
     expect(submenu(groq)[0]).toMatchObject({ enabled: false })
   })
 })
