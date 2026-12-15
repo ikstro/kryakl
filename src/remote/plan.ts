@@ -13,9 +13,12 @@ export function speechModelName(id: string): string {
 
 export const GROQ_MODELS: readonly string[] = [GROQ_SPEECH.dictation, GROQ_SPEECH.recordings, 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b']
 
-/** The free plan's numbers, each model on its own. */
+/**
+ * The free plan's numbers, each model on its own. Speech since Groq cut it (2026-12-15: its headers said 100 requests
+ * a day for whisper-large-v3 on the owner's key, and its rate-limits page 10 a minute, 1.8K seconds an hour, 7.2K a day).
+ */
 export const GROQ_FREE = {
-  speech: { perMinute: 20, perDay: 2000, secondsPerHour: 7200, secondsPerDay: 28_800 },
+  speech: { perMinute: 10, perDay: 100, secondsPerHour: 1800, secondsPerDay: 7200 },
   chat: { perMinute: 30, perDay: 1000, tokensPerMinute: 8000, tokensPerDay: 200_000 },
 } as const
 

@@ -248,6 +248,15 @@ Over the Transcripts paragraphs above where they differ (the owner: "нет оч
 - `SHOTS=transcripts npm run shots`: the Recordings page, the library by month, two picked, a meeting with a selection copied (the copied text in log.txt), the recount question and a line opened; `scripts/shots.mjs` passes `--no-sandbox` when run as root (a Linux container).
 - Not confirmed by hand yet: Ctrl+C in the built app on Windows; keeping on a real library; a recount on a real meeting.
 
+## Since 2026-12-15: Groq's limit and the dictation panel
+
+Over the Groq paragraphs above where they differ.
+
+- **Why** (the owner, 2026-12-15: the panel stayed long after a phrase and often showed other words than the ones typed): Groq's free plan now gives each speech model 100 requests a day (its headers on the owner's key: "8 of 100 requests left"; its rate-limits page: 10 a minute, 1.8K seconds an hour, 7.2K a day), refilled one at a time (`retry-after` 864 s); the owner's day went past it, so every phrase was sent, refused, heard again here and held 3 s by "Groq did not answer". Not caused by PR 6 or 9; PR 6's percent counted against the old 2,000. `GROQ_FREE.speech` now holds the new numbers; the landing and README say 100 requests (about a hundred phrases, or 2 hours of recordings) a day; the chat models' numbers are not changed (unconfirmed on a key).
+- **While Groq's limit is out** (`DictationOptions.remote.waits`, `groq.waitFor([GROQ_SPEECH.dictation])`): with the engine running, a phrase goes to this computer from its start (`Dictation.resting`: its own session, no preview, no request to Groq), so the panel shows the words that are typed and goes at once. Said once a spell, after the first such phrase is typed (`toldRest`, `dict.groqRests`: "Groq's free limit is out: this computer types until 14:20"); a refusal in the middle of a phrase says the same; a phrase Groq takes again ends the spell. Other faults keep `dict.remoteHere`.
+- **Groq's text in the panel** (`drafttail.ts draftTail`, tested; `webview/dictation.ts drawHeard`): while a phrase going to Groq is spoken, Groq's text so far (what is typed) shows in the text's colour and the preview's words past it muted, as a draft (`.words .draft`); the whole preview is muted until Groq's first piece. The seam is found by Groq's last words in the preview, near as many words in. A phrase under 6 s of speech is one piece, so its panel stays a muted draft until the key.
+- Not confirmed by hand yet: the muted draft and the seam on a long phrase; the once-a-spell note.
+
 ## Product rules (owner decisions, 2026-12-09): picking what to take
 
 - A screenshot may go over several monitors (the owner: "частично на одном, частично на другом"), a key takes the window in front, and Chrome's page can be taken beside an open side panel (the owner: "ты можешь копировать или браузер целиком, или область плагина").

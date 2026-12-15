@@ -54,6 +54,8 @@ body { font: 400 var(--t-body) / 1.45 var(--font); color: var(--text); user-sele
 .words::-webkit-scrollbar { display: none; }
 .words.more { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.2em); mask-image: linear-gradient(to bottom, transparent, #000 1.2em); }
 .words.waiting { color: var(--muted); }
+/* A phrase going to Groq: this computer's preview past Groq's text, a draft until Groq hears it (webview/dictation.ts drawHeard). */
+.words .draft { color: var(--muted); }
 .badge.error .words { color: var(--text); }
 
 .line {

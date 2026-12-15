@@ -69,7 +69,7 @@ import { createLlmTranslators, ModelSlow, type LlmTranslator, type LlmTranslator
 import { dictateByGroq } from './remote/dictate'
 import { GroqStream } from './remote/dictstream'
 import { ordinaryWords } from './vocabcorrect'
-import { Groq, GROQ_MODELS, isRemoteError, RemoteError } from './remote/groq'
+import { Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
 import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyService } from './remote/keys'
 import { createRemoteTranslator } from './remote/llm'
 import { Usage } from './remote/usage'
@@ -4381,6 +4381,7 @@ function setUpSpeechEngine(): void {
     },
     remote: {
       on: remoteDictate,
+      waits: () => groq.waitFor([GROQ_SPEECH.dictation]),
       hear: async (audio, mime, seconds, expected, signal) => {
         const began = Date.now()
         try {
