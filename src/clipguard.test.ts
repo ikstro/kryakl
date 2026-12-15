@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { AFTER_READ_MS, ClipboardGuard, READ_WAIT_MS, type ClipboardBackend } from './clipguard'
+import { AFTER_READ_MS, afterReadFor, ClipboardGuard, READ_WAIT_MS, SLOW_READ_MS, type ClipboardBackend } from './clipguard'
 
 /** A clipboard of one text, counting its changes as Windows does. */
 function fakeClipboard(text = 'mine') {
@@ -197,6 +197,57 @@ describe('ClipboardGuard', () => {
     expect(guard.read(viber, viber)).toBe(false)
     guard.pasted()
     expect(guard.read(viber, viber)).toBe(true)
+  })
+
+  test('Android Studio: its own read of the clipboard comes first, its paste later, so the clipboard goes back later', async () => {
+    expect(afterReadFor('studio64.exe')).toBe(SLOW_READ_MS)
+    expect(afterReadFor('idea64.exe')).toBe(SLOW_READ_MS)
+    expect(afterReadFor('code.exe')).toBe(AFTER_READ_MS)
+    const clip = fakeClipboard()
+    const guard = new ClipboardGuard(clip.backend, noWait)
+    const studio = 7012
+    guard.hold()
+    await guard.write('привет', true)
+    guard.pasted(afterReadFor('studio64.exe'))
+    guard.release()
+    // Studio's clipboard sync reads it; the paste itself comes a second later, the text still there.
+    expect(guard.read(studio, studio)).toBe(true)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(clip.state.text).toBe('привет')
+    await vi.advanceTimersByTimeAsync(SLOW_READ_MS - 1000)
+    expect(clip.state.text).toBe('mine')
+  })
+
+  test('another program reading after Ctrl+V (an emulator) gets the text, but its read is not the paste', async () => {
+    const clip = fakeClipboard()
+    const guard = new ClipboardGuard(clip.backend, noWait)
+    const emulator = 9001
+    const editor = 4104
+    guard.hold()
+    await guard.write('translation', true)
+    guard.pasted()
+    guard.release()
+    expect(guard.read(emulator, editor)).toBe(true)
+    const seen = guard.whenRead(100)
+    await vi.advanceTimersByTimeAsync(AFTER_READ_MS)
+    expect(await seen).toBe(false)
+    expect(clip.state.text).toBe('translation')
+    await vi.advanceTimersByTimeAsync(READ_WAIT_MS)
+    expect(clip.state.text).toBe('mine')
+  })
+
+  test('the clipboard held by another program while Kryakl keeps it: tried again; held for good, the paste goes on', async () => {
+    const clip = fakeClipboard()
+    let busy = 2
+    const backend = { ...clip.backend, snapshot: () => { if (busy > 0 && busy--) throw new Error('held'); return clip.state.text } }
+    const guard = new ClipboardGuard(backend, noWait)
+    expect(await guard.holdTried()).toBe(true)
+    expect(guard.holding).toBe(true)
+    const stuck = new ClipboardGuard({ ...clip.backend, snapshot: () => { throw new Error('held') } }, noWait)
+    expect(await stuck.holdTried()).toBe(false)
+    expect(stuck.holding).toBe(false)
+    await stuck.write('phrase', true)
+    expect(clip.state.text).toBe('phrase')
   })
 
   test('nothing written to paste: back at once', async () => {

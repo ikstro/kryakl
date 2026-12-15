@@ -196,6 +196,13 @@ export function readers(): { reader?: number; front?: number } {
   return { ...(reader !== undefined ? { reader } : {}), ...(front !== undefined ? { front } : {}) }
 }
 
+/** The processes that own the clipboard's content and that hold it open now, for kryakl.log. */
+export function holders(): { owner?: number; open?: number } {
+  const owner = processOf(toBig(GetClipboardOwner()))
+  const open = processOf(toBig(GetOpenClipboardWindow()))
+  return { ...(owner !== undefined ? { owner } : {}), ...(open !== undefined ? { open } : {}) }
+}
+
 /**
  * A program reads the promised text (WM_RENDERFORMAT to the owner window):
  * it is handed over, without opening the clipboard, as Windows asks. Asked
