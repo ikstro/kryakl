@@ -1,6 +1,8 @@
-## What's new in 0.20.1
+## What's new in 0.20.2
 
-**Dictation into Android Studio and other JetBrains IDEs.** A dictated phrase was often not typed there: the caret blinked in the field and nothing came, until a click and the again key. Kryakl now gives the IDE a moment before pasting, presses Ctrl+V once more when the IDE took nothing, and puts your old clipboard back only after the paste. A phrase is no longer lost when another program has the clipboard open at that moment.
+**Right click in text fields.** Cut, Copy, Paste and Select all now work with the right mouse button in Kryakl's windows. You can paste your Groq key with a right click; the key itself can be pasted, never copied.
+
+**Groq's limit in the tray is right.** The tray menu said "100 % of the free limit used" while Groq still accepted every phrase. The percent is now Kryakl's own count for the last 24 hours, and it shows 100 % only when Groq really refuses.
 
 **Known issues.** Long English dictation can still drop a sentence. If something breaks, use Report a problem in Kryakl.
 
