@@ -103,6 +103,12 @@ export const ru: Record<Key, Phrase> = {
   'tray.tipListen': '{keys} — перевести и прочитать',
   'tray.tipTranslate': '{key} — перевести',
 
+  // ------------------------------------------------------------ a text field's right click
+  'edit.cut': 'Вырезать',
+  'edit.copy': 'Копировать',
+  'edit.paste': 'Вставить',
+  'edit.selectAll': 'Выделить всё',
+
   // ------------------------------------------------------------ the card
   'kind.listen': 'Прочитать вслух',
   'kind.translate': 'Перевести',
