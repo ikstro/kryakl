@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
-import { fetchPinned } from './download'
+import { fetchPinned, type Opener } from './download'
 import { log } from './log'
 import { OLD_LOCAL_FOLDERS } from './oldfolder'
 
@@ -103,7 +103,7 @@ export type SpeechPackOptions = {
   nvidia: boolean
   /** Speakers go on the card too (it has the memory for both models); else Whisper alone does. */
   gpuSpeakers?: () => boolean
-  open: (url: string) => Promise<AsyncIterable<Uint8Array>>
+  open: Opener
   /**
    * uv's own download cache on this computer (another program's, or a developer's), when there is one: the
    * packages already in it are not downloaded again, and it is left as it is after an install.

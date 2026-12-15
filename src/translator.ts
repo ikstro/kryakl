@@ -2,6 +2,7 @@
 // runs it: the models of a language pair, downloaded once, and sentences
 // translated with them.
 
+import type { DownloadFailure } from './downloadfailure'
 import type { Translate } from './translate'
 
 export type TranslatorState = {
@@ -10,6 +11,8 @@ export type TranslatorState = {
   progress: number
   /** The download in MB. */
   size: number
+  /** Why the last download failed: the site and the reason. */
+  error?: DownloadFailure
 }
 
 export interface Translator {

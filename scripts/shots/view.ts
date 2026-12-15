@@ -103,9 +103,14 @@ export function appView(over: Partial<AppView['settings']> = {}, fresh = false):
   return {
     ...v,
     settings: { ...v.settings, setupDone: false, introSeen: false, languages: [], vocabulary: [], apps: [], keepWords: [], autoFix: false, layoutBadge: false, ...over },
-    natural: { status: 'absent', progress: 0, size: 170, dismissed: false },
+    // SHOTS_FAILED=1: the voice and Fast translation could not reach their sites.
+    natural: process.env.SHOTS_FAILED
+      ? { status: 'failed', progress: 0.02, size: 170, dismissed: false, error: { host: 'release-assets.githubusercontent.com', why: 'stalled' } }
+      : { status: 'absent', progress: 0, size: 170, dismissed: false },
     translator: 'absent',
-    translatorState: { status: 'absent', progress: 0, size: 84 },
+    translatorState: process.env.SHOTS_FAILED
+      ? { status: 'failed', progress: 0, size: 84, error: { host: 'firefox-settings-attachments.cdn.mozilla.net', why: 'unreachable' } }
+      : { status: 'absent', progress: 0, size: 84 },
     dictionary: { status: 'ready' },
     speech: { ...v.speech, pack: { status: 'absent', parts: [], nvidia: true }, service: 'off', health: undefined, test: { offer: false, agreed: false, runs: 0 } },
   }
@@ -158,6 +163,31 @@ function full(over: Partial<AppView['settings']>, plan: AppView['speech']['plan'
         }
       : { groq: { set: false }, huggingface: { set: false }, usable: true, usage: [] },
     natural: { status: 'ready', progress: 1, size: 170, dismissed: false, rtf: 0.3 },
+    manual: {
+      packs: [
+        {
+          key: 'voice',
+          folder: 'C:\\Users\\you\\AppData\\Local\\Kryakl\\voice\\voice-1',
+          languages: [],
+          files: [
+            { name: 'kokoro-v1.0-uint8.onnx.gz', bytes: 155887931, here: false },
+            { name: 'af_heart.bin.gz', bytes: 480455, here: true },
+            { name: 'onnxruntime.dll.gz', bytes: 10616365, here: false },
+          ],
+        },
+        {
+          key: 'fast',
+          folder: 'C:\\Users\\you\\AppData\\Local\\Kryakl\\models',
+          languages: ['ru'],
+          files: [
+            { name: 'model.enru.intgemm.alphas.bin', bytes: 42992955, lang: 'ru', here: false },
+            { name: 'vocab.enru.spm', bytes: 1012345, lang: 'ru', here: false },
+          ],
+        },
+      ],
+      busy: false,
+      ...(process.env.SHOTS_FAILED ? { last: { placed: 3, unknown: ['photo.jpg'], broken: [] } } : {}),
+    },
     hostVoices: [{ name: 'Microsoft Zira Desktop', lang: 'en-US' }],
     languages: LANGUAGES.map(l => ({ name: l.name, native: l.native })),
     words: [

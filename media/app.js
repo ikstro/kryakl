@@ -147,8 +147,8 @@
     "tray.fromScreen": "From the screen",
     "tray.layoutMenu": "Keyboard layout",
     "tray.keepThis": "Keep \u201C{word}\u201D, not \u201C{fixed}\u201D",
-    "tray.groqToday": "Groq: {n} % of today\u2019s free limit used",
-    "tray.groqUnused": "Groq: nothing used today",
+    "tray.groqToday": "Groq: {n} % of the free limit used in 24 hours",
+    "tray.groqUnused": "Groq: nothing used in 24 hours",
     "tray.groqSettings": "Groq settings\u2026",
     "tray.reportProblem": "Report a problem\u2026",
     "tray.listenCopied": "Translate and read aloud",
@@ -1113,8 +1113,8 @@
     "apikeys.partLlmNote": "accurate translation, Check my English, Talk and text editing; Fast translation stays here",
     "apikeys.partScreen": "Text from screenshots by Groq",
     "apikeys.partScreenNote": "the picture goes to Groq, which reads it far better than Windows; not part of \u201CUse for everything\u201D, as a screen may show anything. Without a connection, Windows reads it",
-    "apikeys.usage": "Today on Groq",
-    "apikeys.usageNone": "Nothing sent to Groq today",
+    "apikeys.usage": "Groq in the last 24 hours",
+    "apikeys.usageNone": "Nothing sent to Groq in 24 hours",
     "apikeys.usageNoneNote": "the free plan counts the last 24 hours",
     "apikeys.useDictation": "Dictation",
     "apikeys.useRecordings": "Recordings and meetings",
@@ -1827,7 +1827,37 @@
     "act.general": "General",
     "act.notChosen": "not chosen",
     "act.newWords": "New words",
-    "ui.forget": "Forget"
+    "ui.forget": "Forget",
+    "download.failedFrom": "Could not download from {host}: {why}.",
+    "download.whyStalled": "nothing came for a minute",
+    "download.whyUnreachable": "the site could not be reached",
+    "download.whyHttp": "the server answered with error {status}",
+    "download.whyBroken": "the file came damaged",
+    "download.blocked": "The site may be blocked or very slow where you are. Turn on a VPN and press Try again, or install the files by hand.",
+    "download.goesOn": "Try again goes on from where the download stopped.",
+    "download.byHand": "Install by hand",
+    "page.manual": "Install by hand",
+    "manual.intro": "When a download cannot reach its site, download the files another way and give them to Kryakl here.",
+    "manual.voice": "The natural voice",
+    "manual.fast": "Fast translation: {languages}",
+    "manual.step1": "1. Download these files in a browser: on this computer with a VPN, or on another computer. Keep them as they are, Kryakl unpacks them itself.",
+    "manual.copyLinks": "Copy the links",
+    "manual.copied": "Links copied: you can send them to someone who can download the files.",
+    "manual.step2": "2. Press Choose files and pick all the files you downloaded, or a .zip with them. Kryakl checks each file and puts it in its place.",
+    "manual.choose": "Choose files\u2026",
+    "manual.checking": "Checking the files\u2026",
+    "manual.result": { one: "{n} file put in place.", other: "{n} files put in place." },
+    "manual.unknown": "Not Kryakl\u2019s files, or files of another version: {names}",
+    "manual.broken": "Damaged, download them again: {names}",
+    "manual.step3": "Or copy the unpacked files into this folder yourself, then press Check again:",
+    "manual.folder": "Kryakl keeps these files in this folder:",
+    "manual.openFolder": "Open folder",
+    "manual.checkAgain": "Check again",
+    "manual.here": "in place",
+    "manual.missing": "missing",
+    "manual.allHere": "Everything is in place.",
+    "manual.empty": "Nothing to install by hand: everything is here.",
+    "manual.left": "Missing: {n} of {total}"
   };
 
   // src/i18n/ru.ts
@@ -1896,8 +1926,8 @@
     "tray.fromScreen": "\u0421 \u044D\u043A\u0440\u0430\u043D\u0430",
     "tray.layoutMenu": "\u0420\u0430\u0441\u043A\u043B\u0430\u0434\u043A\u0430",
     "tray.keepThis": "\u041E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \xAB{word}\xBB, \u043D\u0435 \xAB{fixed}\xBB",
-    "tray.groqToday": "Groq: \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u0434\u043D\u0435\u0432\u043D\u043E\u0433\u043E \u043B\u0438\u043C\u0438\u0442\u0430",
-    "tray.groqUnused": "Groq: \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
+    "tray.groqToday": "Groq: \u0437\u0430 24 \u0447\u0430\u0441\u0430 \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0438\u043C\u0438\u0442\u0430",
+    "tray.groqUnused": "Groq: \u0437\u0430 24 \u0447\u0430\u0441\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
     "tray.groqSettings": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 Groq\u2026",
     "tray.reportProblem": "\u0421\u043E\u043E\u0431\u0449\u0438\u0442\u044C \u043E \u043F\u0440\u043E\u0431\u043B\u0435\u043C\u0435\u2026",
     "tray.listenCopied": "\u041F\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438 \u0438 \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0432\u0441\u043B\u0443\u0445",
@@ -2862,8 +2892,8 @@
     "apikeys.partLlmNote": "\u0442\u043E\u0447\u043D\u044B\u0439 \u043F\u0435\u0440\u0435\u0432\u043E\u0434, \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u0430\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u043E\u0433\u043E, \u0420\u0430\u0437\u0433\u043E\u0432\u043E\u0440 \u0438 \u043F\u0440\u0430\u0432\u043A\u0430 \u0442\u0435\u043A\u0441\u0442\u0430; \xAB\u0411\u044B\u0441\u0442\u0440\u044B\u0439\xBB \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0437\u0434\u0435\u0441\u044C",
     "apikeys.partScreen": "\u0422\u0435\u043A\u0441\u0442 \u0441\u043E \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u043E\u0432 \u0447\u0435\u0440\u0435\u0437 Groq",
     "apikeys.partScreenNote": "\u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0443\u0445\u043E\u0434\u0438\u0442 \u0432 Groq, \u043E\u043D \u0447\u0438\u0442\u0430\u0435\u0442 \u0435\u0451 \u043D\u0430\u043C\u043D\u043E\u0433\u043E \u043B\u0443\u0447\u0448\u0435 Windows; \u043D\u0435 \u0432\u0445\u043E\u0434\u0438\u0442 \u0432 \xAB\u0414\u043B\u044F \u0432\u0441\u0435\u0433\u043E\xBB, \u0432\u0435\u0434\u044C \u043D\u0430 \u044D\u043A\u0440\u0430\u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0447\u0442\u043E \u0443\u0433\u043E\u0434\u043D\u043E. \u0411\u0435\u0437 \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0430 \u0447\u0438\u0442\u0430\u0435\u0442 Windows",
-    "apikeys.usage": "\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u0432 Groq",
-    "apikeys.usageNone": "\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u0432 Groq \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0443\u0445\u043E\u0434\u0438\u043B\u043E",
+    "apikeys.usage": "Groq \u0437\u0430 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 24 \u0447\u0430\u0441\u0430",
+    "apikeys.usageNone": "\u0417\u0430 24 \u0447\u0430\u0441\u0430 \u0432 Groq \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0443\u0445\u043E\u0434\u0438\u043B\u043E",
     "apikeys.usageNoneNote": "\u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u0442\u0430\u0440\u0438\u0444 \u0441\u0447\u0438\u0442\u0430\u0435\u0442 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 24 \u0447\u0430\u0441\u0430",
     "apikeys.useDictation": "\u0414\u0438\u043A\u0442\u043E\u0432\u043A\u0430",
     "apikeys.useRecordings": "\u0417\u0430\u043F\u0438\u0441\u0438 \u0438 \u0432\u0441\u0442\u0440\u0435\u0447\u0438",
@@ -3576,7 +3606,37 @@
     "act.general": "\u041E\u0431\u0449\u0435\u0435",
     "act.notChosen": "\u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u0430",
     "act.newWords": "\u041D\u043E\u0432\u044B\u0435 \u0441\u043B\u043E\u0432\u0430",
-    "ui.forget": "\u0417\u0430\u0431\u044B\u0442\u044C"
+    "ui.forget": "\u0417\u0430\u0431\u044B\u0442\u044C",
+    "download.failedFrom": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u0430\u0447\u0430\u0442\u044C \u0441 {host}: {why}.",
+    "download.whyStalled": "\u043C\u0438\u043D\u0443\u0442\u0443 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u0440\u0438\u0445\u043E\u0434\u0438\u043B\u043E",
+    "download.whyUnreachable": "\u0441\u0430\u0439\u0442 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D",
+    "download.whyHttp": "\u0441\u0435\u0440\u0432\u0435\u0440 \u043E\u0442\u0432\u0435\u0442\u0438\u043B \u043E\u0448\u0438\u0431\u043A\u043E\u0439 {status}",
+    "download.whyBroken": "\u0444\u0430\u0439\u043B \u043F\u0440\u0438\u0448\u0451\u043B \u043F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D\u043D\u044B\u043C",
+    "download.blocked": "\u0412\u043E\u0437\u043C\u043E\u0436\u043D\u043E, \u0441\u0430\u0439\u0442 \u0437\u0430\u0431\u043B\u043E\u043A\u0438\u0440\u043E\u0432\u0430\u043D \u0438\u043B\u0438 \u043E\u0447\u0435\u043D\u044C \u043C\u0435\u0434\u043B\u0435\u043D\u043D\u044B\u0439 \u0442\u0430\u043C, \u0433\u0434\u0435 \u0432\u044B \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u0435\u0441\u044C. \u0412\u043A\u043B\u044E\u0447\u0438\u0442\u0435 VPN \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u041F\u043E\u043F\u0440\u043E\u0431\u043E\u0432\u0430\u0442\u044C \u0435\u0449\u0451 \u0440\u0430\u0437\xBB \u0438\u043B\u0438 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0444\u0430\u0439\u043B\u044B \u0432\u0440\u0443\u0447\u043D\u0443\u044E.",
+    "download.goesOn": "\xAB\u041F\u043E\u043F\u0440\u043E\u0431\u043E\u0432\u0430\u0442\u044C \u0435\u0449\u0451 \u0440\u0430\u0437\xBB \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u0442 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0443 \u0441 \u0442\u043E\u0433\u043E \u043C\u0435\u0441\u0442\u0430, \u0433\u0434\u0435 \u043E\u043D\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0430\u0441\u044C.",
+    "download.byHand": "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0432\u0440\u0443\u0447\u043D\u0443\u044E",
+    "page.manual": "\u0423\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0432\u0440\u0443\u0447\u043D\u0443\u044E",
+    "manual.intro": "\u0415\u0441\u043B\u0438 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u043D\u0435 \u0434\u043E\u0445\u043E\u0434\u0438\u0442 \u0434\u043E \u0441\u0432\u043E\u0435\u0433\u043E \u0441\u0430\u0439\u0442\u0430, \u0441\u043A\u0430\u0447\u0430\u0439\u0442\u0435 \u0444\u0430\u0439\u043B\u044B \u0434\u0440\u0443\u0433\u0438\u043C \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u043C \u0438 \u043E\u0442\u0434\u0430\u0439\u0442\u0435 \u0438\u0445 \u041A\u0440\u044F\u043A\u043B\u0443 \u0437\u0434\u0435\u0441\u044C.",
+    "manual.voice": "\u0415\u0441\u0442\u0435\u0441\u0442\u0432\u0435\u043D\u043D\u044B\u0439 \u0433\u043E\u043B\u043E\u0441",
+    "manual.fast": "\u0411\u044B\u0441\u0442\u0440\u044B\u0439 \u043F\u0435\u0440\u0435\u0432\u043E\u0434: {languages}",
+    "manual.step1": "1. \u0421\u043A\u0430\u0447\u0430\u0439\u0442\u0435 \u044D\u0442\u0438 \u0444\u0430\u0439\u043B\u044B \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435: \u043D\u0430 \u044D\u0442\u043E\u043C \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435 \u0441 VPN \u0438\u043B\u0438 \u043D\u0430 \u0434\u0440\u0443\u0433\u043E\u043C \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435. \u041D\u0435 \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u044B\u0432\u0430\u0439\u0442\u0435 \u0438\u0445, \u041A\u0440\u044F\u043A\u043B \u0441\u0434\u0435\u043B\u0430\u0435\u0442 \u044D\u0442\u043E \u0441\u0430\u043C.",
+    "manual.copyLinks": "\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0438",
+    "manual.copied": "\u0421\u0441\u044B\u043B\u043A\u0438 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u044B: \u0438\u0445 \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0442\u043E\u043C\u0443, \u043A\u0442\u043E \u0441\u043C\u043E\u0436\u0435\u0442 \u0441\u043A\u0430\u0447\u0430\u0442\u044C \u0444\u0430\u0439\u043B\u044B.",
+    "manual.step2": "2. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0444\u0430\u0439\u043B\u044B\xBB \u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0441\u0435 \u0441\u043A\u0430\u0447\u0430\u043D\u043D\u044B\u0435 \u0444\u0430\u0439\u043B\u044B \u0438\u043B\u0438 .zip \u0441 \u043D\u0438\u043C\u0438. \u041A\u0440\u044F\u043A\u043B \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442 \u043A\u0430\u0436\u0434\u044B\u0439 \u0444\u0430\u0439\u043B \u0438 \u043F\u043E\u043B\u043E\u0436\u0438\u0442 \u0435\u0433\u043E \u043D\u0430 \u043C\u0435\u0441\u0442\u043E.",
+    "manual.choose": "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0444\u0430\u0439\u043B\u044B\u2026",
+    "manual.checking": "\u041F\u0440\u043E\u0432\u0435\u0440\u044F\u044E \u0444\u0430\u0439\u043B\u044B\u2026",
+    "manual.result": { one: "{n} \u0444\u0430\u0439\u043B \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.", few: "{n} \u0444\u0430\u0439\u043B\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.", many: "{n} \u0444\u0430\u0439\u043B\u043E\u0432 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.", other: "{n} \u0444\u0430\u0439\u043B\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435." },
+    "manual.unknown": "\u042D\u0442\u043E \u043D\u0435 \u0444\u0430\u0439\u043B\u044B \u041A\u0440\u044F\u043A\u043B\u0430 \u0438\u043B\u0438 \u0444\u0430\u0439\u043B\u044B \u0434\u0440\u0443\u0433\u043E\u0439 \u0432\u0435\u0440\u0441\u0438\u0438: {names}",
+    "manual.broken": "\u041F\u043E\u0432\u0440\u0435\u0436\u0434\u0435\u043D\u044B, \u0441\u043A\u0430\u0447\u0430\u0439\u0442\u0435 \u0438\u0445 \u0437\u0430\u043D\u043E\u0432\u043E: {names}",
+    "manual.step3": "\u0418\u043B\u0438 \u0441\u0430\u043C\u0438 \u0441\u043A\u043E\u043F\u0438\u0440\u0443\u0439\u0442\u0435 \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u0430\u043D\u043D\u044B\u0435 \u0444\u0430\u0439\u043B\u044B \u0432 \u044D\u0442\u0443 \u043F\u0430\u043F\u043A\u0443 \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0435\u0449\u0451 \u0440\u0430\u0437\xBB:",
+    "manual.folder": "\u041A\u0440\u044F\u043A\u043B \u0445\u0440\u0430\u043D\u0438\u0442 \u044D\u0442\u0438 \u0444\u0430\u0439\u043B\u044B \u0432 \u044D\u0442\u043E\u0439 \u043F\u0430\u043F\u043A\u0435:",
+    "manual.openFolder": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043F\u0430\u043F\u043A\u0443",
+    "manual.checkAgain": "\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0435\u0449\u0451 \u0440\u0430\u0437",
+    "manual.here": "\u043D\u0430 \u043C\u0435\u0441\u0442\u0435",
+    "manual.missing": "\u043D\u0435\u0442",
+    "manual.allHere": "\u0412\u0441\u0451 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.",
+    "manual.empty": "\u041D\u0435\u0447\u0435\u0433\u043E \u0443\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u0442\u044C \u0432\u0440\u0443\u0447\u043D\u0443\u044E: \u0432\u0441\u0451 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C.",
+    "manual.left": "\u041D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442: {n} \u0438\u0437 {total}"
   };
 
   // src/i18n/uk.ts
@@ -3645,8 +3705,8 @@
     "tray.fromScreen": "\u0417 \u0435\u043A\u0440\u0430\u043D\u0430",
     "tray.layoutMenu": "\u0420\u043E\u0437\u043A\u043B\u0430\u0434\u043A\u0430",
     "tray.keepThis": "\u0417\u0430\u043B\u0438\u0448\u0438\u0442\u0438 \xAB{word}\xBB, \u043D\u0435 \xAB{fixed}\xBB",
-    "tray.groqToday": "Groq: \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0437\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u0434\u0435\u043D\u043D\u043E\u0433\u043E \u043B\u0456\u043C\u0456\u0442\u0443",
-    "tray.groqUnused": "Groq: \u0441\u044C\u043E\u0433\u043E\u0434\u043D\u0456 \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
+    "tray.groqToday": "Groq: \u0437\u0430 24 \u0433\u043E\u0434\u0438\u043D\u0438 \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0437\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0456\u043C\u0456\u0442\u0443",
+    "tray.groqUnused": "Groq: \u0437\u0430 24 \u0433\u043E\u0434\u0438\u043D\u0438 \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
     "tray.groqSettings": "\u041D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u043D\u044F Groq\u2026",
     "tray.reportProblem": "\u041F\u043E\u0432\u0456\u0434\u043E\u043C\u0438\u0442\u0438 \u043F\u0440\u043E \u043F\u0440\u043E\u0431\u043B\u0435\u043C\u0443\u2026",
     "tray.listenCopied": "\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0441\u0442\u0438 \u0439 \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u0438 \u0432\u0433\u043E\u043B\u043E\u0441",
@@ -4611,8 +4671,8 @@
     "apikeys.partLlmNote": "\u0442\u043E\u0447\u043D\u0438\u0439 \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434, \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430 \u0430\u043D\u0433\u043B\u0456\u0439\u0441\u044C\u043A\u043E\u0457, \u0420\u043E\u0437\u043C\u043E\u0432\u0430 \u0456 \u0440\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043D\u043D\u044F \u0442\u0435\u043A\u0441\u0442\u0443; \xAB\u0428\u0432\u0438\u0434\u043A\u0438\u0439\xBB \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434 \u043B\u0438\u0448\u0430\u0454\u0442\u044C\u0441\u044F \u0442\u0443\u0442",
     "apikeys.partScreen": "\u0422\u0435\u043A\u0441\u0442 \u0437\u0456 \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u0456\u0432 \u0447\u0435\u0440\u0435\u0437 Groq",
     "apikeys.partScreenNote": "\u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0439\u0434\u0435 \u0432 Groq, \u0432\u0456\u043D \u0447\u0438\u0442\u0430\u0454 \u0457\u0457 \u043D\u0430\u0431\u0430\u0433\u0430\u0442\u043E \u043A\u0440\u0430\u0449\u0435 \u0437\u0430 Windows; \u043D\u0435 \u0432\u0445\u043E\u0434\u0438\u0442\u044C \u0443 \xAB\u0414\u043B\u044F \u0432\u0441\u044C\u043E\u0433\u043E\xBB, \u0430\u0434\u0436\u0435 \u043D\u0430 \u0435\u043A\u0440\u0430\u043D\u0456 \u043C\u043E\u0436\u0435 \u0431\u0443\u0442\u0438 \u0449\u043E \u0437\u0430\u0432\u0433\u043E\u0434\u043D\u043E. \u0411\u0435\u0437 \u0456\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0443 \u0447\u0438\u0442\u0430\u0454 Windows",
-    "apikeys.usage": "\u0421\u044C\u043E\u0433\u043E\u0434\u043D\u0456 \u0432 Groq",
-    "apikeys.usageNone": "\u0421\u044C\u043E\u0433\u043E\u0434\u043D\u0456 \u0434\u043E Groq \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u043B\u043E\u0441\u044F",
+    "apikeys.usage": "Groq \u0437\u0430 \u043E\u0441\u0442\u0430\u043D\u043D\u0456 24 \u0433\u043E\u0434\u0438\u043D\u0438",
+    "apikeys.usageNone": "\u0417\u0430 24 \u0433\u043E\u0434\u0438\u043D\u0438 \u0434\u043E Groq \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u043B\u043E\u0441\u044F",
     "apikeys.usageNoneNote": "\u0431\u0435\u0437\u043A\u043E\u0448\u0442\u043E\u0432\u043D\u0438\u0439 \u0442\u0430\u0440\u0438\u0444 \u0440\u0430\u0445\u0443\u0454 \u043E\u0441\u0442\u0430\u043D\u043D\u0456 24 \u0433\u043E\u0434\u0438\u043D\u0438",
     "apikeys.useDictation": "\u0414\u0438\u043A\u0442\u0443\u0432\u0430\u043D\u043D\u044F",
     "apikeys.useRecordings": "\u0417\u0430\u043F\u0438\u0441\u0438 \u0439 \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0456",
@@ -5325,7 +5385,37 @@
     "act.general": "\u0417\u0430\u0433\u0430\u043B\u044C\u043D\u0435",
     "act.notChosen": "\u043D\u0435 \u0432\u0438\u0431\u0440\u0430\u043D\u043E",
     "act.newWords": "\u041D\u043E\u0432\u0456 \u0441\u043B\u043E\u0432\u0430",
-    "ui.forget": "\u0417\u0430\u0431\u0443\u0442\u0438"
+    "ui.forget": "\u0417\u0430\u0431\u0443\u0442\u0438",
+    "download.failedFrom": "\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u0437 {host}: {why}.",
+    "download.whyStalled": "\u0445\u0432\u0438\u043B\u0438\u043D\u0443 \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u043D\u0430\u0434\u0445\u043E\u0434\u0438\u043B\u043E",
+    "download.whyUnreachable": "\u0441\u0430\u0439\u0442 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u0439",
+    "download.whyHttp": "\u0441\u0435\u0440\u0432\u0435\u0440 \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0432 \u043F\u043E\u043C\u0438\u043B\u043A\u043E\u044E {status}",
+    "download.whyBroken": "\u0444\u0430\u0439\u043B \u043F\u0440\u0438\u0439\u0448\u043E\u0432 \u043F\u043E\u0448\u043A\u043E\u0434\u0436\u0435\u043D\u0438\u043C",
+    "download.blocked": "\u041C\u043E\u0436\u043B\u0438\u0432\u043E, \u0441\u0430\u0439\u0442 \u0437\u0430\u0431\u043B\u043E\u043A\u043E\u0432\u0430\u043D\u0438\u0439 \u0430\u0431\u043E \u0434\u0443\u0436\u0435 \u043F\u043E\u0432\u0456\u043B\u044C\u043D\u0438\u0439 \u0442\u0430\u043C, \u0434\u0435 \u0432\u0438 \u0454. \u0423\u0432\u0456\u043C\u043A\u043D\u0456\u0442\u044C VPN \u0456 \u043D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB\u0421\u043F\u0440\u043E\u0431\u0443\u0432\u0430\u0442\u0438 \u0449\u0435 \u0440\u0430\u0437\xBB, \u0430\u0431\u043E \u0432\u0441\u0442\u0430\u043D\u043E\u0432\u0456\u0442\u044C \u0444\u0430\u0439\u043B\u0438 \u0432\u0440\u0443\u0447\u043D\u0443.",
+    "download.goesOn": "\xAB\u0421\u043F\u0440\u043E\u0431\u0443\u0432\u0430\u0442\u0438 \u0449\u0435 \u0440\u0430\u0437\xBB \u043F\u0440\u043E\u0434\u043E\u0432\u0436\u0443\u0454 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F \u0437 \u0442\u043E\u0433\u043E \u043C\u0456\u0441\u0446\u044F, \u0434\u0435 \u0432\u043E\u043D\u043E \u0437\u0443\u043F\u0438\u043D\u0438\u043B\u043E\u0441\u044F.",
+    "download.byHand": "\u0412\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0438 \u0432\u0440\u0443\u0447\u043D\u0443",
+    "page.manual": "\u0412\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0438 \u0432\u0440\u0443\u0447\u043D\u0443",
+    "manual.intro": "\u042F\u043A\u0449\u043E \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F \u043D\u0435 \u0434\u0456\u0441\u0442\u0430\u0454\u0442\u044C\u0441\u044F \u0434\u043E \u0441\u0432\u043E\u0433\u043E \u0441\u0430\u0439\u0442\u0443, \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0442\u0435 \u0444\u0430\u0439\u043B\u0438 \u0456\u043D\u0448\u0438\u043C \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u043C \u0456 \u0432\u0456\u0434\u0434\u0430\u0439\u0442\u0435 \u0457\u0445 \u041A\u0440\u044F\u043A\u043B\u0443 \u0442\u0443\u0442.",
+    "manual.voice": "\u041F\u0440\u0438\u0440\u043E\u0434\u043D\u0438\u0439 \u0433\u043E\u043B\u043E\u0441",
+    "manual.fast": "\u0428\u0432\u0438\u0434\u043A\u0438\u0439 \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434: {languages}",
+    "manual.step1": "1. \u0417\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0442\u0435 \u0446\u0456 \u0444\u0430\u0439\u043B\u0438 \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0456: \u043D\u0430 \u0446\u044C\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0456 \u0437 VPN \u0430\u0431\u043E \u043D\u0430 \u0456\u043D\u0448\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0456. \u041D\u0435 \u0440\u043E\u0437\u043F\u0430\u043A\u043E\u0432\u0443\u0439\u0442\u0435 \u0457\u0445, \u041A\u0440\u044F\u043A\u043B \u0437\u0440\u043E\u0431\u0438\u0442\u044C \u0446\u0435 \u0441\u0430\u043C.",
+    "manual.copyLinks": "\u0421\u043A\u043E\u043F\u0456\u044E\u0432\u0430\u0442\u0438 \u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F",
+    "manual.copied": "\u041F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F \u0441\u043A\u043E\u043F\u0456\u0439\u043E\u0432\u0430\u043D\u043E: \u0457\u0445 \u043C\u043E\u0436\u043D\u0430 \u043D\u0430\u0434\u0456\u0441\u043B\u0430\u0442\u0438 \u0442\u043E\u043C\u0443, \u0445\u0442\u043E \u0437\u043C\u043E\u0436\u0435 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438 \u0444\u0430\u0439\u043B\u0438.",
+    "manual.step2": "2. \u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB\u0412\u0438\u0431\u0440\u0430\u0442\u0438 \u0444\u0430\u0439\u043B\u0438\xBB \u0456 \u0432\u0438\u0431\u0435\u0440\u0456\u0442\u044C \u0443\u0441\u0456 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u0456 \u0444\u0430\u0439\u043B\u0438 \u0430\u0431\u043E .zip \u0437 \u043D\u0438\u043C\u0438. \u041A\u0440\u044F\u043A\u043B \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u0438\u0442\u044C \u043A\u043E\u0436\u0435\u043D \u0444\u0430\u0439\u043B \u0456 \u043F\u043E\u043A\u043B\u0430\u0434\u0435 \u0439\u043E\u0433\u043E \u043D\u0430 \u043C\u0456\u0441\u0446\u0435.",
+    "manual.choose": "\u0412\u0438\u0431\u0440\u0430\u0442\u0438 \u0444\u0430\u0439\u043B\u0438\u2026",
+    "manual.checking": "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u044F\u044E \u0444\u0430\u0439\u043B\u0438\u2026",
+    "manual.result": { one: "{n} \u0444\u0430\u0439\u043B \u043D\u0430 \u043C\u0456\u0441\u0446\u0456.", few: "{n} \u0444\u0430\u0439\u043B\u0438 \u043D\u0430 \u043C\u0456\u0441\u0446\u0456.", many: "{n} \u0444\u0430\u0439\u043B\u0456\u0432 \u043D\u0430 \u043C\u0456\u0441\u0446\u0456.", other: "{n} \u0444\u0430\u0439\u043B\u0443 \u043D\u0430 \u043C\u0456\u0441\u0446\u0456." },
+    "manual.unknown": "\u0426\u0435 \u043D\u0435 \u0444\u0430\u0439\u043B\u0438 \u041A\u0440\u044F\u043A\u043B\u0430 \u0430\u0431\u043E \u0444\u0430\u0439\u043B\u0438 \u0456\u043D\u0448\u043E\u0457 \u0432\u0435\u0440\u0441\u0456\u0457: {names}",
+    "manual.broken": "\u041F\u043E\u0448\u043A\u043E\u0434\u0436\u0435\u043D\u0456, \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0442\u0435 \u0457\u0445 \u0437\u043D\u043E\u0432\u0443: {names}",
+    "manual.step3": "\u0410\u0431\u043E \u0441\u0430\u043C\u0456 \u0441\u043A\u043E\u043F\u0456\u044E\u0439\u0442\u0435 \u0440\u043E\u0437\u043F\u0430\u043A\u043E\u0432\u0430\u043D\u0456 \u0444\u0430\u0439\u043B\u0438 \u0432 \u0446\u044E \u043F\u0430\u043F\u043A\u0443 \u0456 \u043D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0438\u0442\u0438 \u0449\u0435 \u0440\u0430\u0437\xBB:",
+    "manual.folder": "\u041A\u0440\u044F\u043A\u043B \u0442\u0440\u0438\u043C\u0430\u0454 \u0446\u0456 \u0444\u0430\u0439\u043B\u0438 \u0432 \u0446\u0456\u0439 \u043F\u0430\u043F\u0446\u0456:",
+    "manual.openFolder": "\u0412\u0456\u0434\u043A\u0440\u0438\u0442\u0438 \u043F\u0430\u043F\u043A\u0443",
+    "manual.checkAgain": "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0438\u0442\u0438 \u0449\u0435 \u0440\u0430\u0437",
+    "manual.here": "\u043D\u0430 \u043C\u0456\u0441\u0446\u0456",
+    "manual.missing": "\u043D\u0435\u043C\u0430\u0454",
+    "manual.allHere": "\u0423\u0441\u0435 \u043D\u0430 \u043C\u0456\u0441\u0446\u0456.",
+    "manual.empty": "\u041D\u0456\u0447\u043E\u0433\u043E \u0432\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u044E\u0432\u0430\u0442\u0438 \u0432\u0440\u0443\u0447\u043D\u0443: \u0443\u0441\u0435 \u0432\u0436\u0435 \u0454.",
+    "manual.left": "\u0411\u0440\u0430\u043A\u0443\u0454: {n} \u0437 {total}"
   };
 
   // src/i18n/index.ts
@@ -5396,8 +5486,8 @@
     if (!format) numbers.set(id, format = new Intl.NumberFormat(current, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }));
     return format.format(n);
   }
-  function sizeText(mb) {
-    return mb >= 1e3 ? t("size.gb", { n: numberText(Math.round(mb / 100) / 10, 1) }) : t("size.mb", { n: Math.max(1, Math.round(mb)) });
+  function sizeText(mb2) {
+    return mb2 >= 1e3 ? t("size.gb", { n: numberText(Math.round(mb2 / 100) / 10, 1) }) : t("size.mb", { n: Math.max(1, Math.round(mb2)) });
   }
   function formatDate(d, options) {
     return d.toLocaleString(current === "en" ? "en-GB" : current, options);
@@ -6943,16 +7033,16 @@
     let disk = 0;
     const tr = v.translatorState;
     if (tr.status !== "unsupported") {
-      const mb = tr.status === "ready" ? 0 : tr.size;
+      const mb2 = tr.status === "ready" ? 0 : tr.size;
       const pair = t("lang.pairEnglish", { lang: languageName(v.settings.native) });
-      items.push({ key: "translator", label: t("setup.item.translator", { pair }), note: mb ? t("setup.item.translatorNote") : t("setup.hereAlready"), mb });
-      disk += mb;
+      items.push({ key: "translator", label: t("setup.item.translator", { pair }), note: mb2 ? t("setup.item.translatorNote") : t("setup.hereAlready"), mb: mb2 });
+      disk += mb2;
     }
     const dict = v.dictionary.status;
     if (dict !== "none") {
-      const mb = dict === "ready" ? 0 : DICTIONARY_MB;
-      items.push({ key: "dictionary", label: t("setup.item.dictionary"), note: mb ? t("setup.item.dictionaryNote") : t("setup.hereAlready"), mb });
-      disk += mb;
+      const mb2 = dict === "ready" ? 0 : DICTIONARY_MB;
+      items.push({ key: "dictionary", label: t("setup.item.dictionary"), note: mb2 ? t("setup.item.dictionaryNote") : t("setup.hereAlready"), mb: mb2 });
+      disk += mb2;
     }
     if (c.voice === "natural") {
       const here = v.natural.status === "ready";
@@ -6968,14 +7058,14 @@
       const where2 = speakersWhere(c, v);
       const cardInside = where2 === "cuda" && wanted.includes("speakers");
       const size2 = (p, kind) => p === "speakers" ? s.speakers.sizes[where2][kind] : p === "gpu" && cardInside ? 0 : s[kind][p];
-      const mb = parts.reduce((n, p) => n + size2(p, "download"), 0);
+      const mb2 = parts.reduce((n, p) => n + size2(p, "download"), 0);
       const onDisk = parts.reduce((n, p) => n + size2(p, "installed"), 0);
       const names = { core: t("setup.item.core"), gpu: t("setup.item.gpu"), speakers: t("setup.item.speakers") };
       items.push({
         key: "engine",
         label: t("setup.item.engine"),
         note: parts.length ? t("setup.item.engineNote", { parts: parts.map((p) => names[p]).join(", "), size: t("size.mb", { n: Math.round(onDisk) }) }) : t("setup.hereAlready"),
-        mb
+        mb: mb2
       });
       disk += onDisk;
       const downloaded = new Set(s.health?.downloaded ?? s.plan.dictation.choices.filter((x) => x.downloaded).map((x) => x.model));
@@ -7000,7 +7090,7 @@
     const patch2 = {};
     const changes = [];
     const parts = [];
-    const change = (what, from, to, mb = 0) => changes.push({ what, from, to, mb });
+    const change = (what, from, to, mb2 = 0) => changes.push({ what, from, to, mb: mb2 });
     const translate = t("kind.translate");
     const level = translationAdvice(sp.device).advised;
     const model = level === "fast" ? s.model : level;
@@ -7044,36 +7134,9 @@
     return { patch: patch2, changes, download: changes.reduce((n, c) => n + c.mb, 0), model: fetchModel, natural: fetchNatural, parts };
   }
 
-  // src/remote/plan.ts
-  var GROQ_SPEECH = { dictation: "whisper-large-v3", recordings: "whisper-large-v3-turbo" };
-  var GROQ_MODELS = [GROQ_SPEECH.dictation, GROQ_SPEECH.recordings, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
-  var GROQ_FREE = {
-    speech: { perMinute: 20, perDay: 2e3, secondsPerHour: 7200, secondsPerDay: 28800 },
-    chat: { perMinute: 30, perDay: 1e3, tokensPerMinute: 8e3, tokensPerDay: 2e5 }
-  };
-  var isSpeechModel = (model) => model.startsWith("whisper-");
-
-  // src/remote/usagetext.ts
-  var MODEL_JOB = {
-    "whisper-large-v3": () => t("apikeys.useDictation"),
-    "whisper-large-v3-turbo": () => t("apikeys.useRecordings"),
-    "openai/gpt-oss-120b": () => t("apikeys.useTexts"),
-    "qwen/qwen3.8-27b": () => t("apikeys.useTalk"),
-    "openai/gpt-oss-20b": () => t("apikeys.useEdit")
-  };
-  function duration(seconds2) {
-    const m = Math.round(seconds2 / 60);
-    return m >= 60 ? t("apikeys.hours", { h: Math.floor(m / 60), m: m % 60 }) : t("apikeys.minutes", { m });
-  }
-  function usageLines(usage2) {
-    return usage2.filter((u) => u.day.requests > 0).map((u) => {
-      const speech = isSpeechModel(u.model);
-      const plan = speech ? GROQ_FREE.speech : GROQ_FREE.chat;
-      const requests = t("apikeys.requests", { n: numberText(u.day.requests), of: numberText(u.limit ?? plan.perDay) });
-      const amount = speech ? t("apikeys.sound", { used: duration(u.day.seconds), of: duration(GROQ_FREE.speech.secondsPerDay) }) : t("apikeys.tokens", { used: numberText(Math.round(u.day.tokens / 1e3)), of: numberText(GROQ_FREE.chat.tokensPerDay / 1e3) });
-      const left = u.left !== void 0 ? t("apikeys.groqLeft", { n: numberText(u.left) }) : void 0;
-      return { model: u.model, job: MODEL_JOB[u.model]?.() ?? u.model, line: `${requests} \xB7 ${amount}`, left };
-    });
+  // src/downloadfailure.ts
+  function looksBlocked(f) {
+    return f.why === "stalled" || f.why === "unreachable" || f.why === "http" && (f.status === 403 || f.status === 451);
   }
 
   // src/webview/speech.ts
@@ -7203,10 +7266,10 @@
     if (work && !installed(v)) return [work];
     if (!installed(v)) {
       const gpu = s.pack.nvidia && withGpu;
-      const mb = s.download.core + (gpu ? s.download.gpu : 0);
+      const mb2 = s.download.core + (gpu ? s.download.gpu : 0);
       const first = gpu ? s.firstModel.cuda : s.firstModel.cpu;
       const keeps = s.installed.core + (gpu ? s.installed.gpu : 0) + first.mb;
-      const needs = Math.round((keeps + mb) * 1.1);
+      const needs = Math.round((keeps + mb2) * 1.1);
       const short = s.disk.freeMb > 0 && s.disk.freeMb < needs;
       const go2 = () => post({ type: "installSpeech", parts: gpu ? ["core", "gpu"] : ["core"] });
       const failed = s.pack.status === "failed";
@@ -7217,7 +7280,7 @@
         row(
           needsEngine(feature),
           [
-            failed ? bad(t("speech.dlStopped", { why: s.pack.message ?? t("speech.unknownError") })) : t("speech.dlOffer", { size: size(mb), disk: size(keeps), model: first.model }),
+            failed ? bad(t("speech.dlStopped", { why: s.pack.message ?? t("speech.unknownError") })) : t("speech.dlOffer", { size: size(mb2), disk: size(keeps), model: first.model }),
             short ? bad(t("speech.needsFree", { need: size(needs), drive: s.disk.drive, free: size(s.disk.freeMb) })) : s.disk.freeMb > 0 ? t("speech.freeOn", { free: size(s.disk.freeMb), drive: s.disk.drive }) : null
           ],
           download
@@ -7372,8 +7435,8 @@
     const processor = [];
     const l = v.llmLoaded;
     if (l) {
-      const mb = v.modelSpeed[l.model]?.card;
-      (l.onCard ? card2 : processor).push(`${levelName(l.model)}${l.onCard && mb ? ` (${size(mb)})` : ""}`);
+      const mb2 = v.modelSpeed[l.model]?.card;
+      (l.onCard ? card2 : processor).push(`${levelName(l.model)}${l.onCard && mb2 ? ` (${size(mb2)})` : ""}`);
     }
     for (const m of v.speech.health?.loaded ?? []) {
       const name = m.model === "speakers" ? t("speech.whoSpoke") : MODELS.find((c) => c.name === m.model)?.label ?? m.model;
@@ -7563,6 +7626,90 @@
     if (hasPart(v, "speakers") && state !== "needs-token" && state !== "bad-token" && state !== "no-access" && state !== "failed") return null;
     const why = !hasPart(v, "speakers") ? t("speech.missingPart") : t("speech.missingKey");
     return aside("users", why, " ", linkBtn(t("speech.setUp"), go2));
+  }
+
+  // src/webview/manual.ts
+  var mb = (bytes) => `${Math.max(0.1, Math.round(bytes / 1e5) / 10)} MB`;
+  function failedNotes(error, plain) {
+    if (!error) return [bad(plain)];
+    const why = error.why === "stalled" ? t("download.whyStalled") : error.why === "unreachable" ? t("download.whyUnreachable") : error.why === "http" ? t("download.whyHttp", { status: String(error.status ?? "") }) : t("download.whyBroken");
+    return [
+      bad(t("download.failedFrom", { host: error.host, why })),
+      ...looksBlocked(error) ? [el("small", {}, t("download.blocked"))] : [],
+      ...error.why !== "broken" ? [el("small", {}, t("download.goesOn"))] : []
+    ];
+  }
+  function packRows(pack) {
+    const title = pack.key === "voice" ? t("manual.voice") : t("manual.fast", { languages: pack.languages.map((code) => languageName(code)).join(", ") });
+    const left = pack.files.filter((f) => !f.here).length;
+    const head = grp(title, left ? t("manual.left", { n: String(left), total: String(pack.files.length) }) : t("manual.allHere"));
+    if (!left) return [head, row(t("manual.folder"), [el("small", { class: "mono" }, pack.folder)], linkBtn(t("manual.openFolder"), () => post({ type: "manualFolder", pack: pack.key })))];
+    const files = pack.files.map(
+      (f, index) => row(
+        el("span", { class: "mono" }, f.name),
+        [`${mb(f.bytes)}${f.lang ? ` \xB7 ${languageName(f.lang)}` : ""} \xB7 ${f.here ? t("manual.here") : t("manual.missing")}`],
+        f.here ? null : linkBtn(t("settings.download"), () => post({ type: "manualLink", pack: pack.key, index }))
+      )
+    );
+    return [
+      head,
+      row(t("manual.step1"), [], linkBtn(t("manual.copyLinks"), () => (post({ type: "manualCopy", pack: pack.key }), toast(t("manual.copied"))))),
+      ...files,
+      row(pack.key === "voice" ? t("manual.step3") : t("manual.folder"), [el("small", { class: "mono" }, pack.folder)], linkBtn(t("manual.openFolder"), () => post({ type: "manualFolder", pack: pack.key })))
+    ];
+  }
+  function manualPage(v) {
+    const m = v.manual;
+    const missing = m.packs.some((p) => p.files.some((f) => !f.here));
+    const last = m.last;
+    const result = [];
+    if (m.busy) result.push(el("small", {}, t("manual.checking")));
+    else if (last) {
+      result.push(el("small", {}, t("manual.result", { n: last.placed })));
+      if (last.unknown.length) result.push(bad(t("manual.unknown", { names: last.unknown.join(", ") })));
+      if (last.broken.length) result.push(bad(t("manual.broken", { names: last.broken.join(", ") })));
+    }
+    const choose = btn(t("manual.choose"), () => post({ type: "manualChoose" }), "primary");
+    choose.disabled = m.busy;
+    return [
+      row(t("page.manual"), [t("manual.intro")]),
+      ...missing ? [] : [row(t("manual.empty"), [])],
+      ...m.packs.flatMap(packRows),
+      grp(t("manual.choose").replace("\u2026", "")),
+      row(t("manual.step2"), result, choose, linkBtn(t("manual.checkAgain"), () => post({ type: "manualCheck" })))
+    ];
+  }
+
+  // src/remote/plan.ts
+  var GROQ_SPEECH = { dictation: "whisper-large-v3", recordings: "whisper-large-v3-turbo" };
+  var GROQ_MODELS = [GROQ_SPEECH.dictation, GROQ_SPEECH.recordings, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
+  var GROQ_FREE = {
+    speech: { perMinute: 20, perDay: 2e3, secondsPerHour: 7200, secondsPerDay: 28800 },
+    chat: { perMinute: 30, perDay: 1e3, tokensPerMinute: 8e3, tokensPerDay: 2e5 }
+  };
+  var isSpeechModel = (model) => model.startsWith("whisper-");
+
+  // src/remote/usagetext.ts
+  var MODEL_JOB = {
+    "whisper-large-v3": () => t("apikeys.useDictation"),
+    "whisper-large-v3-turbo": () => t("apikeys.useRecordings"),
+    "openai/gpt-oss-120b": () => t("apikeys.useTexts"),
+    "qwen/qwen3.8-27b": () => t("apikeys.useTalk"),
+    "openai/gpt-oss-20b": () => t("apikeys.useEdit")
+  };
+  function duration(seconds2) {
+    const m = Math.round(seconds2 / 60);
+    return m >= 60 ? t("apikeys.hours", { h: Math.floor(m / 60), m: m % 60 }) : t("apikeys.minutes", { m });
+  }
+  function usageLines(usage2) {
+    return usage2.filter((u) => u.day.requests > 0).map((u) => {
+      const speech = isSpeechModel(u.model);
+      const plan = speech ? GROQ_FREE.speech : GROQ_FREE.chat;
+      const requests = t("apikeys.requests", { n: numberText(u.day.requests), of: numberText(plan.perDay) });
+      const amount = speech ? t("apikeys.sound", { used: duration(u.day.seconds), of: duration(GROQ_FREE.speech.secondsPerDay) }) : t("apikeys.tokens", { used: numberText(Math.round(u.day.tokens / 1e3)), of: numberText(GROQ_FREE.chat.tokensPerDay / 1e3) });
+      const left = u.left !== void 0 ? t("apikeys.groqLeft", { n: numberText(u.left) }) : void 0;
+      return { model: u.model, job: MODEL_JOB[u.model]?.() ?? u.model, line: `${requests} \xB7 ${amount}`, left };
+    });
   }
 
   // src/webview/keys.ts
@@ -7997,6 +8144,8 @@
   }
   var done = (what) => el("small", { class: "kstate ok" }, lucide("check", "s"), what);
   var waiting = (what) => el("small", {}, what);
+  var failedNote = (error) => el("span", { class: "failed" }, ...failedNotes(error, t("talk.downloadFailed")));
+  var failedControls = (h, retry) => el("span", { class: "kchg" }, linkBtn(t("download.byHand"), h.byHand), linkBtn(t("common.tryAgain"), retry));
   function itemRow(item2, v, h) {
     const s = v.speech;
     const icons = { translator: "languages", dictionary: "book-open", voice: "volume-2", engine: "cpu" };
@@ -8008,7 +8157,7 @@
       const tr = v.translatorState;
       if (tr.status === "ready") note = done(t("setup.here"));
       else if (tr.status === "downloading") note = bar(tr.progress), control = pct2(tr.progress);
-      else if (tr.status === "failed") note = bad(t("talk.downloadFailed")), control = linkBtn(t("common.tryAgain"), () => h.post({ type: "prepareTranslator" }));
+      else if (tr.status === "failed") note = failedNote(tr.error), control = failedControls(h, () => h.post({ type: "prepareTranslator" }));
       else note = started ? waiting(t("setup.starting")) : item2.note;
     } else if (item2.key === "dictionary") {
       const d = v.dictionary.status;
@@ -8020,7 +8169,7 @@
       const n = v.natural;
       if (n.status === "ready") note = done(t("setup.here"));
       else if (n.status === "downloading") note = bar(n.progress), control = pct2(n.progress);
-      else if (n.status === "failed") note = bad(t("talk.downloadFailed")), control = linkBtn(t("common.tryAgain"), () => h.post({ type: "downloadNatural" }));
+      else if (n.status === "failed") note = failedNote(n.error), control = failedControls(h, () => h.post({ type: "downloadNatural" }));
       else note = started ? waiting(t("setup.starting")) : item2.note;
     } else if (item2.key === "engine") {
       const p = s.pack;
@@ -9916,7 +10065,8 @@
     forCheck: { title: () => t("models.checkTalk"), body: checkChoicePage },
     forDictate: { title: () => TITLES.voice, body: (v) => speechChoicePage(v, "dictation") },
     forTranscribe: { title: () => TITLES.recordings, body: (v) => speechChoicePage(v, "transcripts") },
-    forVoice: { title: () => t("page.voice"), body: voiceChoicePage }
+    forVoice: { title: () => t("page.voice"), body: voiceChoicePage },
+    manual: { title: () => t("page.manual"), body: manualPage }
   };
   var subTitle = (id) => {
     const title = SUBS[id].title;
@@ -10083,6 +10233,7 @@
     { name: "models", sub: "forDictate" },
     { name: "models", sub: "forTranscribe" },
     { name: "models", sub: "forVoice" },
+    { name: "models", sub: "manual" },
     { name: "storage" },
     { name: "report" }
   ];
@@ -10552,7 +10703,8 @@
       el("span", {}, levelName("fast"), advice.advised === "fast" ? recommended() : null),
       [
         `${LEVEL_ABOUT.fast} (${LEVEL_MODEL.fast})`,
-        fast.status === "failed" ? bad(t("models.fastFailed")) : fast.status === "ready" ? t("models.onThisComputer") : fetching || fast.status === "unsupported" ? null : t(s.translationLevel === "fast" ? "models.fastNext" : "models.fastPicked", { size: size(fast.size) }),
+        ...fast.status === "failed" ? [...failedNotes(fast.error, t("models.fastFailed")), linkBtn(t("download.byHand"), () => go("models", "manual"))] : [],
+        fast.status === "failed" ? null : fast.status === "ready" ? t("models.onThisComputer") : fetching || fast.status === "unsupported" ? null : t(s.translationLevel === "fast" ? "models.fastNext" : "models.fastPicked", { size: size(fast.size) }),
         t("models.draft", { accurate: levelName("accurate"), most: levelName("most") }),
         fetching ? bar(fast.progress) : null
       ],
@@ -10689,12 +10841,12 @@
     const parts = (v.storage?.parts ?? []).filter((p) => p.unused && p.bytes > 0);
     if (!parts.length) return null;
     const kept = cleaning ? [] : parts.map((p) => refusedNote(v, p));
-    const mb = parts.reduce((n, p) => n + p.bytes / 1e6, 0);
+    const mb2 = parts.reduce((n, p) => n + p.bytes / 1e6, 0);
     return el(
       "div",
       { class: "row notice old" },
       lucide("trash-2"),
-      el("div", { class: "l" }, t("models.unused", { size: size(mb) }), el("small", {}, t("models.unusedNote", { list: parts.map((p) => storedName(v, p)).join(", ") })), ...kept),
+      el("div", { class: "l" }, t("models.unused", { size: size(mb2) }), el("small", {}, t("models.unusedNote", { list: parts.map((p) => storedName(v, p)).join(", ") })), ...kept),
       cleaning ? el("span", { class: "v" }, t("models.cleaning")) : btn(t("models.cleanUp"), () => (cleaning = "asked", post({ type: "cleanUp" }), renderBody()), "primary")
     );
   }
@@ -10702,7 +10854,7 @@
   function spareNotice(v) {
     const parts = (v.storage?.parts ?? []).filter((p) => p.standby && p.bytes > 0);
     if (!parts.length) return null;
-    const mb = parts.reduce((n, p) => n + p.bytes / 1e6, 0);
+    const mb2 = parts.reduce((n, p) => n + p.bytes / 1e6, 0);
     const loss = [
       ...parts.some((p) => p.id === "accurate" || p.id === "most" || p.id === "llama") ? [t("models.spareLossLlm")] : [],
       ...parts.some((p) => p.id === "speechModel") ? [t("models.spareLossSpeech")] : []
@@ -10710,7 +10862,7 @@
     const busy3 = spareState === "asked" || spareState === "measuring";
     const notes = spareState === "ask" ? [el("small", {}, t("models.spareAsk")), ...loss.map((l) => el("small", {}, `\xB7 ${l}`))] : [el("small", {}, t("models.spareNote", { list: parts.map((p) => storedName(v, p)).join(", ") })), ...busy3 ? [] : parts.map((p) => refusedNote(v, p))];
     const control = busy3 ? el("span", { class: "v" }, t("models.cleaning")) : spareState === "ask" ? el("span", { class: "kchg" }, linkBtn(t("storage.keep"), () => (spareState = "", renderBody())), btn(t("kb.remove"), () => (spareState = "asked", post({ type: "removeSpare" }), renderBody()), "danger")) : btn(t("models.spareRemove"), () => (spareState = "ask", renderBody()));
-    return el("div", { class: "row notice old" }, lucide("cloud"), el("div", { class: "l" }, t("models.spare", { size: size(mb) }), ...notes), control);
+    return el("div", { class: "row notice old" }, lucide("cloud"), el("div", { class: "l" }, t("models.spare", { size: size(mb2) }), ...notes), control);
   }
   function modelsPage(v) {
     return [
@@ -11707,7 +11859,7 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
       case "absent":
         return row(t("settings.natural"), [t("settings.naturalNote", { size: n.size })], download(t("settings.download")));
       case "failed":
-        return row(t("settings.natural"), [bad(t("settings.downloadFailed"))], download(t("common.tryAgain")));
+        return row(t("settings.natural"), failedNotes(n.error, t("settings.downloadFailed")), linkBtn(t("download.byHand"), () => go("models", "manual")), download(t("common.tryAgain")));
       case "downloading": {
         const bar2 = el("i", { class: "fill" });
         bar2.style.width = `${Math.round(n.progress * 100)}%`;
@@ -11735,7 +11887,7 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
   var MODEL_PARTS = ["fast", "dict", "voice", "accurate", "most", "unused", "speechModel"];
   var PROGRAM_PARTS = ["llama", "speech", "gpu", "speakers"];
   var DOWNLOADED = [...MODEL_PARTS, ...PROGRAM_PARTS];
-  var downloadsMb = (s) => s.parts.filter((p) => DOWNLOADED.includes(p.id)).reduce((mb, p) => mb + p.bytes / 1e6, 0);
+  var downloadsMb = (s) => s.parts.filter((p) => DOWNLOADED.includes(p.id)).reduce((mb2, p) => mb2 + p.bytes / 1e6, 0);
   var speechChoice = (v, name) => [...v.speech.plan.dictation.choices, ...v.speech.plan.transcripts.choices].find((c) => c.model === name);
   function storedName(v, p) {
     const title = STORED[p.id].title;
@@ -12168,7 +12320,7 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
   });
   function renderSetup() {
     if (!view) return;
-    home.replaceChildren(...setupNodes(view, { save, post, redraw: renderSetup }));
+    home.replaceChildren(...setupNodes(view, { save, post, redraw: renderSetup, byHand: () => go("models", "manual") }));
   }
   window.addEventListener("pointerdown", () => moment && moment.raf && finishMoment(), true);
   window.addEventListener("keydown", (event) => {

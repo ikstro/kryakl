@@ -49,10 +49,12 @@ import { Dictation } from './dictation'
 import { createDuck, type Duck } from './duck'
 import { DictationLog } from './dictationlog'
 import { DOWNLOADABLE, DictionaryStore } from './dictstore'
-import { openStream } from './download'
+import { openStream, unzip } from './download'
 import { calmWhenHidden } from './calm'
 import { frameWindow, WIN11 } from './dwm'
-import { createTranslator, NATIVES } from './engine'
+import { createTranslator, fastFiles, NATIVES } from './engine'
+import { failureText } from './downloadfailure'
+import { linksText, placeFiles, type ManualItem } from './manual'
 import { LEVEL_VRAM_MB, translationAdvice } from './hardware'
 import { COPY_TWICE, hotkeyLabel, isAccelerator } from './hotkey'
 import { levelName, setUiLanguage, t } from './i18n'
@@ -96,7 +98,7 @@ import { dropFiles } from './recordmodel'
 import { ShotsEditor } from './shotseditor'
 import { ShotOverlay, type ShotOutcome } from './shotwindow'
 import { placeNear, resize, type Point } from './placement'
-import type { AppTab, AppView, BusyPart, CardKind, CardState, CheckResult, DictationMode, DictionaryStatus, GlossMissing, HostCall, HostVoice, Refused, ShotAction, StorageId, StoragePart, StorageView, TalkWindowView, TextResult, ToHost, ToView, TranslationState, TrayCommand, TrayView, ViewConfig } from './protocol'
+import type { AppTab, AppView, BusyPart, CardKind, CardState, CheckResult, DictationMode, DictionaryStatus, GlossMissing, HostCall, HostVoice, ManualPackKey, ManualView, Refused, ShotAction, StorageId, StoragePart, StorageView, TalkWindowView, TextResult, ToHost, ToView, TranslationState, TrayCommand, TrayView, ViewConfig } from './protocol'
 import { draftsIn, englishHtml, textOutHtml, translationHtml } from './render'
 import { issueUrl, mailUrl, makeReport, namesHere, reportName, type ReportFacts } from './report'
 import { CaptureStore } from './dictcapture'
@@ -716,7 +718,7 @@ function setUpSpeech(): void {
     root: downloads('voice'),
     platform: process.platform,
     arch: process.arch,
-    open: url => openStream(url),
+    open: (url, from) => openStream(url, from),
     onChange: () => {
       post({ type: 'natural', state: naturalState() })
       refreshTray()
@@ -804,6 +806,65 @@ function dictionaryStatus(): DictionaryStatus {
   return status
 }
 
+/** Install by hand: files are being checked and copied, and what came of the files picked last. */
+let manualBusy = false
+let manualLast: ManualView['last']
+
+/** The languages whose Fast models can be installed by hand: the person's, English aside. */
+const fastLanguages = () => myLanguages(settings).filter(code => code !== 'en' && NATIVES.includes(code))
+
+const hasSize = (file: string, size: number) => {
+  try {
+    return fs.statSync(file).size === size
+  } catch {
+    return false
+  }
+}
+
+/** A pack's files as Install by hand shows and takes them, each with whether it is in place. */
+function manualItems(pack: ManualPackKey): (ManualItem & { lang?: string; here: boolean })[] {
+  if (pack === 'voice') return voiceStore.manual.map(f => ({ name: f.asset, url: f.url, bytes: f.bytes, size: f.size, sha256: f.sha256, gz: true, target: f.target, here: f.here }))
+  return fastLanguages().flatMap(lang =>
+    fastFiles(downloads('models'), lang).map(f => ({ name: f.name, url: f.url, bytes: f.size, size: f.size, sha256: f.sha256, gz: false, target: f.target, lang, here: hasSize(f.target, f.size) })),
+  )
+}
+
+const manualFolder = (pack: ManualPackKey) => (pack === 'voice' ? voiceStore.folder : downloads('models'))
+
+function manualView(): ManualView {
+  const packs = (['voice', 'fast'] as const)
+    .map(key => ({
+      key,
+      folder: manualFolder(key),
+      languages: key === 'fast' ? fastLanguages() : [],
+      files: manualItems(key).map(f => ({ name: f.name, bytes: f.bytes, here: f.here, ...(f.lang ? { lang: f.lang } : {}) })),
+    }))
+    .filter(p => p.files.length > 0)
+  return { packs, busy: manualBusy, ...(manualLast ? { last: manualLast } : {}) }
+}
+
+/** The files the person picked, checked and put where they belong (manual.ts); the voice looks at its folder again. */
+async function chooseManualFiles(): Promise<void> {
+  if (manualBusy) return
+  const options: Electron.OpenDialogOptions = { title: t('manual.choose'), defaultPath: app.getPath('downloads'), properties: ['openFile', 'multiSelections'] }
+  const { canceled, filePaths } = appWin ? await dialog.showOpenDialog(appWin, options) : await dialog.showOpenDialog(options)
+  if (canceled || !filePaths.length) return
+  manualBusy = true
+  postApp()
+  try {
+    const result = await placeFiles([...manualItems('voice'), ...manualItems('fast')], filePaths, unzip)
+    manualLast = { placed: result.placed.length, unknown: result.unknown, broken: result.broken }
+    log(`manual: ${result.placed.length} files put in place, ${result.unknown.length} not Kryakl's, ${result.broken.length} damaged`)
+  } catch (error) {
+    manualLast = { placed: 0, unknown: [], broken: [] }
+    log(`manual: could not put the files in place: ${messageOf(error)}`)
+  } finally {
+    manualBusy = false
+    voiceStore.refresh()
+    postApp()
+  }
+}
+
 /** A translator's models for the person's language downloaded ahead of their first use; the window follows it at most four times a second. */
 function prepareTranslator(t: Translator): void {
   let last = 0
@@ -813,7 +874,10 @@ function prepareTranslator(t: Translator): void {
       last = Date.now()
       postApp()
     })
-    .catch(error => console.warn('Kryakl: the translator did not download', error))
+    .catch(error => {
+      const failed = t.state(langCode(settings.native)).error
+      log(`download: the translator did not download${failed ? ` (${failureText(failed)})` : ''}: ${messageOf(error)}`)
+    })
     .finally(() => postApp())
 }
 
@@ -1408,6 +1472,7 @@ function appView(): AppView {
     versionCheck: versionCheck(),
     keys: keysView(),
     natural: naturalState(),
+    manual: manualView(),
     hostVoices: hostVoices ?? [],
     languages: NATIVES.map(code => findLanguage(code))
       .filter(l => l !== undefined)
@@ -1905,8 +1970,32 @@ function onMessage(message: ToHost, page: Page): void {
       natural.at(message.id, message.index)
       return
     case 'downloadNatural':
-      voiceStore.download().catch(error => console.warn('Kryakl: the natural voice did not download', error))
+      voiceStore.download().catch(error => {
+        const failed = voiceStore.state.error
+        log(`download: the natural voice did not download${failed ? ` (${failureText(failed)})` : ''}: ${messageOf(error)}`)
+      })
       return
+    case 'manualLink': {
+      const item = manualItems(message.pack === 'voice' ? 'voice' : 'fast')[message.index]
+      if (item) void shell.openExternal(item.url)
+      return
+    }
+    case 'manualCopy':
+      clipboard.writeText(linksText(manualItems(message.pack === 'voice' ? 'voice' : 'fast'))).catch(error => log(`manual: could not copy the links: ${messageOf(error)}`))
+      return
+    case 'manualChoose':
+      chooseManualFiles().catch(error => log(`manual: ${messageOf(error)}`))
+      return
+    case 'manualCheck':
+      voiceStore.refresh()
+      postApp()
+      return
+    case 'manualFolder': {
+      const folder = manualFolder(message.pack === 'voice' ? 'voice' : 'fast')
+      fs.mkdirSync(folder, { recursive: true })
+      void shell.openPath(folder)
+      return
+    }
     case 'dismissNatural':
       saveSettings({ naturalDismissed: true })
       post({ type: 'natural', state: naturalState() })
@@ -4337,7 +4426,7 @@ function setUpSpeechEngine(): void {
     extensionDir: extension.dir,
     sharedCache: sharedUvCache(),
     port: speechPort,
-    open: url => openStream(url),
+    open: (url, from) => openStream(url, from),
     ...(TEST_HOME ? { testHome: TEST_HOME } : {}),
     settings: () => settings,
     // Groq's key goes to the engine only while recordings go to Groq.

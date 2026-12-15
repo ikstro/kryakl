@@ -40,6 +40,7 @@ import { aside, bad, bar, btn, card, chip, enginePlate, grp, ib, lineList, linkB
 import { seconds } from '../speechplan'
 import { recommend, recommendedModels } from '../setup'
 import { resetSetup, setupNodes } from './setup'
+import { failedNotes, manualPage } from './manual'
 import { aboutOf, api, computerRows, diarizationOf, engineRows, engineSettings, fault, forgetEngine, gpuRow, hasPart, installed, onRedraw, pickKb, preferRow, running, saveEngine, size as speechSize, speakerRows, speechChoiceRows, testOffer, toast } from './speech'
 import { TOPICS } from '../topics'
 import { groqDictate, groqLlm, groqOn, groqScreen, groqPage, groqValue, hfSection } from './keys'
@@ -805,7 +806,7 @@ function finishMoment(): void {
 // was scrolled to, as a browser does.
 
 /** A page of a page: a long part of it, opened from a line with a chevron or a tile. */
-type SubId = 'card' | 'screen' | 'aboutYou' | 'talkWindow' | 'notes' | 'edit' | 'typed' | 'meet' | 'speakers' | 'fixing' | 'program' | 'languages' | 'groq' | 'forTranslate' | 'forCheck' | 'forDictate' | 'forTranscribe' | 'forVoice'
+type SubId = 'card' | 'screen' | 'aboutYou' | 'talkWindow' | 'notes' | 'edit' | 'typed' | 'meet' | 'speakers' | 'fixing' | 'program' | 'languages' | 'groq' | 'forTranslate' | 'forCheck' | 'forDictate' | 'forTranscribe' | 'forVoice' | 'manual'
 
 type Place = { name: Page; sub?: SubId }
 
@@ -928,6 +929,7 @@ const SUBS: Record<SubId, Sub> = {
   forDictate: { title: () => TITLES.voice, body: v => speechChoicePage(v, 'dictation') },
   forTranscribe: { title: () => TITLES.recordings, body: v => speechChoicePage(v, 'transcripts') },
   forVoice: { title: () => t('page.voice'), body: voiceChoicePage },
+  manual: { title: () => t('page.manual'), body: manualPage },
 }
 const subTitle = (id: SubId) => {
   const title = SUBS[id].title
@@ -1122,6 +1124,7 @@ const SEARCHED: Place[] = [
   { name: 'models', sub: 'forDictate' },
   { name: 'models', sub: 'forTranscribe' },
   { name: 'models', sub: 'forVoice' },
+  { name: 'models', sub: 'manual' },
   { name: 'storage' },
   { name: 'report' },
 ]
@@ -1756,8 +1759,9 @@ function translateChoicePage(v: AppView): HTMLElement[] {
     el('span', {}, levelName('fast'), advice.advised === 'fast' ? recommended() : null),
     [
       `${LEVEL_ABOUT.fast} (${LEVEL_MODEL.fast})`,
+      ...(fast.status === 'failed' ? [...failedNotes(fast.error, t('models.fastFailed')), linkBtn(t('download.byHand'), () => go('models', 'manual'))] : []),
       fast.status === 'failed'
-        ? bad(t('models.fastFailed'))
+        ? null
         : fast.status === 'ready'
           ? t('models.onThisComputer')
           : fetching || fast.status === 'unsupported'
@@ -3180,7 +3184,7 @@ function naturalRow(v: AppView): HTMLElement | null {
     case 'absent':
       return row(t('settings.natural'), [t('settings.naturalNote', { size: n.size })], download(t('settings.download')))
     case 'failed':
-      return row(t('settings.natural'), [bad(t('settings.downloadFailed'))], download(t('common.tryAgain')))
+      return row(t('settings.natural'), failedNotes(n.error, t('settings.downloadFailed')), linkBtn(t('download.byHand'), () => go('models', 'manual')), download(t('common.tryAgain')))
     case 'downloading': {
       const bar = el('i', { class: 'fill' })
       bar.style.width = `${Math.round(n.progress * 100)}%`
@@ -3742,7 +3746,7 @@ window.addEventListener('message', (event: MessageEvent<ToView>) => {
 /** The setup's steps in Home's place, drawn again on every snapshot and on every change made in it. */
 function renderSetup(): void {
   if (!view) return
-  home.replaceChildren(...setupNodes(view, { save, post, redraw: renderSetup }))
+  home.replaceChildren(...setupNodes(view, { save, post, redraw: renderSetup, byHand: () => go('models', 'manual') }))
 }
 
 // A click or a key during the moment takes it to its end.

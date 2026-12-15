@@ -3414,3 +3414,6 @@ li + li > .ti::before {
 .field.report.about {
   min-height: 84px;
 }
+
+/* Install by hand: file names and folders as they are written on the disk. */
+.row .mono { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }

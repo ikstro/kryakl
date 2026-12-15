@@ -11,7 +11,8 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { Worker } from 'node:worker_threads'
 
-import { fetchPinned } from './download'
+import { failureOf, fetchPinned } from './download'
+import type { DownloadFailure } from './downloadfailure'
 import manifest from './mt-manifest.json'
 import type { ModelFiles, MtIn, MtOut } from './mt-worker'
 import type { Translator, TranslatorState } from './translator'
@@ -28,9 +29,19 @@ export const NATIVES: readonly string[] = Object.keys(MODELS.languages)
 /** The engine's two files, shipped in vendor/bergamot. */
 export type EngineFiles = { loader: string; wasm: string }
 
+/** A file of the Fast models: where it comes from and where it goes, for a download by hand. */
+export type FastFile = { name: string; url: string; size: number; sha256: string; target: string }
+
+/** The Fast models of one language (both directions), each with its address and its place under `root`. */
+export function fastFiles(root: string, native: string): FastFile[] {
+  return Object.values(MODELS.languages[native] ?? {})
+    .flat()
+    .map(f => ({ name: f.name, url: MODELS.base + f.url, size: f.size, sha256: f.sha256, target: path.join(root, native, `${f.sha256.slice(0, 12)}-${f.name}`) }))
+}
+
 export function createTranslator(root: string, workerPath: string, engineFiles: EngineFiles): Translator {
   const downloads = new Map<string, { progress: number; running: Promise<void> }>()
-  const failed = new Set<string>()
+  const failed = new Map<string, DownloadFailure>()
   let worker: Worker | undefined
   let idle: NodeJS.Timeout | undefined
   let nextId = 0
@@ -53,7 +64,8 @@ export function createTranslator(root: string, workerPath: string, engineFiles: 
     const download = downloads.get(native)
     if (download) return { status: 'downloading', progress: download.progress, size }
     if (filesOf(native).every(f => has(native, f))) return { status: 'ready', progress: 1, size }
-    return { status: failed.has(native) ? 'failed' : 'absent', progress: 0, size }
+    const error = failed.get(native)
+    return error ? { status: 'failed', progress: 0, size, error } : { status: 'absent', progress: 0, size }
   }
 
   function fetchFile(native: string, file: ModelFile, onBytes: (got: number) => void): Promise<void> {
@@ -79,12 +91,14 @@ export function createTranslator(root: string, workerPath: string, engineFiles: 
     const files = filesOf(native).filter(f => !has(native, f))
     const total = files.reduce((n, f) => n + f.size, 0)
     const entry = { progress: 0, running: Promise.resolve() }
+    let current: ModelFile | undefined
     entry.running = (async () => {
       fs.mkdirSync(path.join(root, native), { recursive: true })
       removeStale(native)
       let done = 0
       let shown = 0
       for (const file of files) {
+        current = file
         await fetchFile(native, file, got => {
           entry.progress = (done + got) / total
           // Every whole percent, not every chunk.
@@ -100,7 +114,7 @@ export function createTranslator(root: string, workerPath: string, engineFiles: 
         failed.delete(native)
       })
       .catch(error => {
-        failed.add(native)
+        failed.set(native, failureOf(error, current ? MODELS.base + current.url : MODELS.base))
         throw error
       })
       .finally(() => downloads.delete(native))
