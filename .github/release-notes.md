@@ -1,16 +1,8 @@
-## What's new in 0.20.0
+## What's new in 0.20.1
 
-**Recordings and meetings: a tidier library.** Transcripts are grouped by month, with how many and how long. Chips show only meetings, files, the microphone or notes. Pick several with the round tick (or Ctrl/Shift+click) and delete them together; failed ones go in one press. Recordings › Setup can keep transcripts for good (the default), 3 months, 6 months or a year. An open transcript shows its title in the bar, so you always know where you are.
+**Dictation into Android Studio and other JetBrains IDEs.** A dictated phrase was often not typed there: the caret blinked in the field and nothing came, until a click and the again key. Kryakl now gives the IDE a moment before pasting, presses Ctrl+V once more when the IDE took nothing, and puts your old clipboard back only after the paste. A phrase is no longer lost when another program has the clipboard open at that moment.
 
-**Speakers per transcript.** The general Speakers choice is gone: files and the microphone start on Auto. If a transcript has the wrong number of people, split the voices again into 1 to 6 people right in that transcript; the text stays.
-
-**Copy part of a transcript.** Select a few lines and Copy: each line comes with the speaker and the time, "Lena (5:45): …". A pencil on a line fixes that line.
-
-**Screenshots.** Chrome's page can be taken beside an open side panel. A new key takes the window in front (none by default, set it on the Screenshots page). A frame can go over two monitors; the picture opens in the Screenshots window.
-
-**Where Save opens.** Settings › Where Save opens: always the same folder (as before) or the folder used last. It works for screenshots, transcript export, words for Anki and backup.
-
-**Known issues.** Long English dictation can still drop a sentence. A frame over monitors with different scaling, and the new transcript library on a large real archive, have not been tried much yet. If something breaks, use Report a problem in Kryakl.
+**Known issues.** Long English dictation can still drop a sentence. If something breaks, use Report a problem in Kryakl.
 
 ## Install and update
 
