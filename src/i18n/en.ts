@@ -108,6 +108,12 @@ export const en = {
   'tray.tipListen': '{keys}: translate and read aloud',
   'tray.tipTranslate': '{key} to translate',
 
+  // ------------------------------------------------------------ a text field's right click
+  'edit.cut': 'Cut',
+  'edit.copy': 'Copy',
+  'edit.paste': 'Paste',
+  'edit.selectAll': 'Select all',
+
   // ------------------------------------------------------------ the card
   'kind.listen': 'Read aloud',
   'kind.translate': 'Translate',

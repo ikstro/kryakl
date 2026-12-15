@@ -88,6 +88,7 @@ import { adoptLocalFolder, adoptOldFolders, freeFolder, hasToMove, healSpeech, l
 import { paragraphsOf, screenText } from './ocrtext'
 import { menuGroups, type MenuAction } from './menu'
 import { KryaklMenu } from './menuwindow'
+import { editMenuTemplate } from './editmenu'
 import { shotFileName } from './shotmodel'
 import { dibFromBgra } from './shotpixels'
 import { ScreenRecorder } from './recordwindow'
@@ -4535,6 +4536,18 @@ function start(): void {
   process.on('uncaughtExceptionMonitor', (error, origin) => log(`error (${origin}): ${error?.stack ?? String(error)}`))
   process.on('warning', w => log(`warning: ${w.name}: ${w.message}`))
   app.on('render-process-gone', (_event, contents, details) => log(`a page's process is gone (${pageOf(contents.getURL())}): ${details.reason}, exit ${details.exitCode}`))
+  // A right click in a text field opens Cut, Copy, Paste, Select all, in every window (editmenu.ts).
+  app.on('web-contents-created', (_event, contents) => contents.on('context-menu', (_e, params) => {
+    const items = editMenuTemplate(params, {
+      cut: () => contents.cut(),
+      copy: () => contents.copy(),
+      paste: () => contents.paste(),
+      selectAll: () => contents.selectAll(),
+    })
+    if (!items.length) return
+    const window = BrowserWindow.fromWebContents(contents) ?? undefined
+    Menu.buildFromTemplate(items).popup({ window })
+  }))
   app.on('child-process-gone', (_event, details) => log(`${details.type}${details.name ? ` (${details.name})` : ''} process is gone: ${details.reason}, exit ${details.exitCode}`))
   log(`start: Kryakl ${app.getVersion()}, Electron ${process.versions.electron}, Windows ${process.getSystemVersion()}${TEST_HOME ? ', test home' : ''}`)
   // Everything downloaded in one folder (moveLocalFolder): what 0.10.0 and before kept in %APPDATA% moves over too.
