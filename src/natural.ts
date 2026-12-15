@@ -3,6 +3,8 @@
 // "natural:<id>", and "Automatic" (empty) means Heart once the voice is here
 // (owner, 2026-10-26: a female voice by default).
 
+import type { DownloadFailure } from './downloadfailure'
+
 export const NATURAL_PREFIX = 'natural:'
 
 export type NaturalVoice = { id: string; name: string; accent: 'US' | 'UK'; gender: 'female' | 'male' }
@@ -24,6 +26,8 @@ export type NaturalState = {
   /** 0..1 while downloading. */
   progress: number
   size: number
+  /** Why the last download failed: the site and the reason. */
+  error?: DownloadFailure
   /** The person closed the offer above the list. */
   dismissed: boolean
   /** Seconds this computer takes to make a second of speech, as measured while reading (0: not yet); above 1 it pauses between sentences. */

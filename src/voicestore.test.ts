@@ -35,15 +35,18 @@ function setup(options: { corrupt?: string; fail?: string } = {}) {
       root,
       platform,
       arch,
-      open: async url => {
+      retry: { sleep: async () => undefined },
+      open: async (url, from = 0) => {
         asked.push(url)
         if (options.fail && url.endsWith(options.fail)) throw new Error('offline')
         const gz = served.get(url)
         if (!gz) throw new Error(`404 ${url}`)
-        const body = options.corrupt && url.endsWith(options.corrupt) ? gzipSync(Buffer.from('something else')) : gz
+        // Damaged on the way: as long as the file, one byte of its checksum changed.
+        const body = options.corrupt && url.endsWith(options.corrupt) ? Buffer.from(gz).fill(0, gz.length - 6, gz.length - 5) : gz
+        const rest = body.subarray(from)
         return (async function* () {
-          yield body.subarray(0, 10)
-          yield body.subarray(10)
+          yield rest.subarray(0, 10)
+          yield rest.subarray(10)
         })()
       },
       onChange: () => changes++,
@@ -71,6 +74,8 @@ describe('natural voice download', () => {
     await expect(store.download()).rejects.toThrow('did not arrive whole')
     expect(store.state.status).toBe('failed')
     expect(fs.existsSync(path.join(root, 'voice-9', 'kokoro.onnx'))).toBe(false)
+    expect(fs.readdirSync(path.join(root, 'voice-9'))).toEqual([])
+    expect(store.state.error?.why).toBe('broken')
     expect(store.paths).toBeUndefined()
   })
 
@@ -80,7 +85,26 @@ describe('natural voice download', () => {
     await expect(store.download()).rejects.toThrow('offline')
     asked.length = 0
     await expect(store.download()).rejects.toThrow('offline')
-    expect(asked.map(u => u.split('/').pop())).toEqual(['onnxruntime_binding.node.gz'])
+    expect([...new Set(asked.map(u => u.split('/').pop()))]).toEqual(['onnxruntime_binding.node.gz'])
+  })
+
+  test('a failure names the site and why', async () => {
+    const { make } = setup({ fail: 'binding.node.gz' })
+    const store = make()
+    await expect(store.download()).rejects.toThrow('offline')
+    expect(store.state.error).toEqual({ host: 'github.com', why: 'unreachable' })
+  })
+
+  test('files put in the folder by hand make the voice ready once it looks again', async () => {
+    const { root, make } = setup()
+    const store = make()
+    const files = store.manual
+    expect(files.every(f => !f.here)).toBe(true)
+    await make().download()
+    expect(store.state.status).toBe('absent')
+    store.refresh()
+    expect(store.state.status).toBe('ready')
+    expect(fs.existsSync(path.join(root, 'voice-9', 'kokoro.onnx'))).toBe(true)
   })
 
   test('a system without an ONNX runtime build is not offered the voice', () => {

@@ -553,6 +553,30 @@ async function setupShots(theme: 'dark' | 'light'): Promise<void> {
   w.destroy()
 }
 
+/** SHOTS=manual: a download that could not reach its site (the setup's last step, its reason and Install by hand), and Models › Install by hand. */
+async function manualShots(theme: 'dark' | 'light'): Promise<void> {
+  process.env.SHOTS_FAILED = '1'
+  nativeTheme.themeSource = theme
+  const w = win('app.html', 960, 700, colors().bg)
+  await new Promise<void>(r => w.webContents.once('did-finish-load', () => r()))
+  await sleep(400)
+  send(w, { type: 'app', view: appView({}, true) })
+  await sleep(600)
+  for (let step = 1; step < 4; step++) {
+    log.push(`manual next ${step}: ${await click(w, '.sfoot .btn.primary')}`)
+    await sleep(400)
+  }
+  await shot(w, `manual-${theme}-setup`)
+  log.push(`manual by hand: ${await js(w, `(() => { const b = [...document.querySelectorAll('button.link')].find(b => /by hand|вручную|вручну/i.test(b.textContent)); b?.click(); return b ? 'ok' : 'none' })()`)}`)
+  await sleep(700)
+  await shot(w, `manual-${theme}-page`)
+  await js(w, `document.querySelector('.pbody').scrollTop = 1e5, 'ok'`)
+  await sleep(200)
+  await shot(w, `manual-${theme}-page-bottom`)
+  w.destroy()
+  delete process.env.SHOTS_FAILED
+}
+
 // ---------------------------------------------------------------- the menu on one key
 
 async function menuShots(theme: 'dark' | 'light'): Promise<void> {
@@ -1004,14 +1028,17 @@ async function badgeShots(theme: 'dark' | 'light'): Promise<void> {
 
 app.whenReady().then(async () => {
   try {
-    if (process.env.SHOTS !== 'shot' && process.env.SHOTS !== 'dictation' && process.env.SHOTS !== 'app') {
+    if (process.env.SHOTS !== 'shot' && process.env.SHOTS !== 'dictation' && process.env.SHOTS !== 'app' && process.env.SHOTS !== 'manual') {
       await cardShots('dark')
       await cardShots('light')
     }
     // SHOTS=card: the card alone; SHOTS=menu: the menu on one key; SHOTS=shot: a screenshot's page alone; SHOTS=daily: the card, the menu, the badge, the talk window and the setup.
     // The tray's menu is Windows' own (traymenu.ts): it cannot be pictured offscreen.
     // SHOTS=app: the app window's pages in the dark theme.
-    if (process.env.SHOTS === 'transcripts') {
+    if (process.env.SHOTS === 'manual') {
+      await manualShots('dark')
+      await manualShots('light')
+    } else if (process.env.SHOTS === 'transcripts') {
       await transcriptShots('dark')
       await transcriptShots('light')
     } else if (process.env.SHOTS === 'app') {

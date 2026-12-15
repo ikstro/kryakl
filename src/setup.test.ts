@@ -34,6 +34,7 @@ function view(profile: DeviceProfile, over: Partial<AppView> = {}): AppView {
     newVersion: '',
     versionCheck: { latest: '', lookedAt: 0, failed: false, checking: false },
     keys: { groq: { set: false }, huggingface: { set: false }, usable: true, usage: [] },
+    manual: { packs: [], busy: false },
     natural: { status: 'absent', progress: 0, size: 170, dismissed: false },
     hostVoices: [],
     languages: [],

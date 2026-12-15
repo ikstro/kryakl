@@ -7,10 +7,12 @@
 import { createHash } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { Readable, Transform } from 'node:stream'
+import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { createGunzip } from 'node:zlib'
 
+import { DownloadError, failureOf, fetchPart, hostOf, type Opener, type Retry } from './download'
+import type { DownloadFailure } from './downloadfailure'
 import type { NaturalState } from './natural'
 
 export const VOICE_BASE = 'https://github.com/ikstro/cc-translator/releases/download'
@@ -33,14 +35,46 @@ export type VoiceStoreOptions = {
   root: string
   platform: string
   arch: string
-  /** The body of a release asset. */
-  open: (url: string) => Promise<AsyncIterable<Uint8Array>>
+  /** The body of a release asset, from a byte on. */
+  open: Opener
   onChange: () => void
+  retry?: Retry
+}
+
+/** Unpacks a gzipped file into `target` through `<target>.part`, kept only when its size and SHA-256 are the file's. */
+export async function gunzipChecked(gz: string, target: string, file: Pick<VoiceFile, 'size' | 'sha256'>): Promise<boolean> {
+  const part = `${target}.part`
+  const hash = createHash('sha256')
+  let size = 0
+  try {
+    await pipeline(
+      fs.createReadStream(gz),
+      createGunzip(),
+      new Transform({
+        transform(chunk: Buffer, _encoding, callback) {
+          size += chunk.length
+          hash.update(chunk)
+          callback(null, chunk)
+        },
+      }),
+      fs.createWriteStream(part),
+    )
+  } catch {
+    fs.rmSync(part, { force: true })
+    return false
+  }
+  if (size !== file.size || hash.digest('hex') !== file.sha256) {
+    fs.rmSync(part, { force: true })
+    return false
+  }
+  fs.renameSync(part, target)
+  return true
 }
 
 export class VoiceStore {
   private status: NaturalState['status']
   private progress = 0
+  private error: DownloadFailure | undefined
   private readonly files: VoiceFile[] | undefined
   private readonly dir: string
 
@@ -56,8 +90,29 @@ export class VoiceStore {
     return Math.max(10, Math.round(bytes / 1e7) * 10)
   }
 
-  get state(): { status: NaturalState['status']; progress: number; size: number } {
-    return { status: this.status, progress: this.progress, size: this.size }
+  get state(): { status: NaturalState['status']; progress: number; size: number; error?: DownloadFailure } {
+    return { status: this.status, progress: this.progress, size: this.size, ...(this.status === 'failed' && this.error ? { error: this.error } : {}) }
+  }
+
+  /** Where the files go: one folder for this release. */
+  get folder(): string {
+    return this.dir
+  }
+
+  /** Every file with its address and its place, for a download by hand; `here` when it is in place. */
+  get manual(): (VoiceFile & { url: string; target: string; here: boolean })[] {
+    return (this.files ?? []).map(f => ({ ...f, url: this.urlOf(f), target: path.join(this.dir, f.name), here: this.has(f) }))
+  }
+
+  /** Looks at the folder again: files put there by hand make the voice ready. */
+  refresh(): void {
+    if (this.running || !this.files) return
+    const ready = this.complete()
+    if (ready && this.status !== 'ready') {
+      this.set('ready', 1)
+      this.removeOldReleases()
+    } else if (!ready && this.status === 'ready') this.set('absent', 0)
+    else this.options.onChange()
   }
 
   get paths(): VoicePaths | undefined {
@@ -94,6 +149,7 @@ export class VoiceStore {
     const total = files.reduce((n, f) => n + f.bytes, 0)
     let done = 0
     let shown = 0
+    let current: VoiceFile | undefined
     try {
       fs.mkdirSync(this.dir, { recursive: true })
       for (const file of files) {
@@ -101,6 +157,7 @@ export class VoiceStore {
           done += file.bytes
           continue
         }
+        current = file
         await this.fetchFile(file, got => {
           const progress = (done + got) / total
           // Every whole percent, not every chunk.
@@ -114,43 +171,24 @@ export class VoiceStore {
       this.set('ready', 1)
       this.removeOldReleases()
     } catch (error) {
+      this.error = failureOf(error, current ? this.urlOf(current) : VOICE_BASE)
       this.set('failed', done / total)
       throw error
     }
   }
 
+  private urlOf(file: VoiceFile): string {
+    return `${VOICE_BASE}/${this.options.manifest.release}/${file.asset}`
+  }
+
+  /** The gzipped asset into `<file>.gz.part` (kept between tries, so a download goes on where it stopped), then unpacked and checked. */
   private async fetchFile(file: VoiceFile, onBytes: (got: number) => void): Promise<void> {
     const target = path.join(this.dir, file.name)
-    const part = `${target}.part`
-    const hash = createHash('sha256')
-    let got = 0
-    let size = 0
-    const body = await this.options.open(`${VOICE_BASE}/${this.options.manifest.release}/${file.asset}`)
-    await pipeline(
-      Readable.from(body),
-      new Transform({
-        transform(chunk: Buffer, _encoding, callback) {
-          got += chunk.length
-          onBytes(got)
-          callback(null, chunk)
-        },
-      }),
-      createGunzip(),
-      new Transform({
-        transform(chunk: Buffer, _encoding, callback) {
-          size += chunk.length
-          hash.update(chunk)
-          callback(null, chunk)
-        },
-      }),
-      fs.createWriteStream(part),
-    )
-    const sha256 = hash.digest('hex')
-    if (size !== file.size || sha256 !== file.sha256) {
-      fs.rmSync(part, { force: true })
-      throw new Error(`${file.name} did not arrive whole`)
-    }
-    fs.renameSync(part, target)
+    const gz = `${target}.gz.part`
+    await fetchPart(this.urlOf(file), gz, file.bytes, onBytes, this.options.open, this.options.retry)
+    const whole = await gunzipChecked(gz, target, file)
+    fs.rmSync(gz, { force: true })
+    if (!whole) throw new DownloadError({ host: hostOf(this.urlOf(file)), why: 'broken' }, `${file.name} did not arrive whole`)
   }
 
   private has(file: VoiceFile): boolean {

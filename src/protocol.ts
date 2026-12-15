@@ -259,6 +259,27 @@ export type TalkWindowView = {
 export type TalksView = { current?: TalkSummary; past: TalkSummary[] }
 
 /** Everything the app window shows, sent whole whenever any of it changes. */
+/** What can be installed by hand: the natural voice, and Fast translation for the person's languages. */
+export type ManualPackKey = 'voice' | 'fast'
+
+export type ManualPackView = {
+  key: ManualPackKey
+  /** Where Kryakl keeps the pack's files. */
+  folder: string
+  /** For Fast: the languages whose models these are. */
+  languages: string[]
+  /** Each file to download: its name, its size as downloaded (bytes), its language (Fast), whether it is in place. */
+  files: { name: string; bytes: number; lang?: string; here: boolean }[]
+}
+
+export type ManualView = {
+  packs: ManualPackView[]
+  /** Files picked are being checked and copied. */
+  busy: boolean
+  /** What came of the files picked last. */
+  last?: { placed: number; unknown: string[]; broken: string[] }
+}
+
 export type AppView = {
   settings: Settings
   version: string
@@ -277,6 +298,8 @@ export type AppView = {
    */
   keys: { groq: KeyView; huggingface: KeyView; usable: boolean; usage: UsageView[] }
   natural: NaturalState
+  /** Models › Install by hand: the files of the voice and of Fast translation, where they go, and what came of the files picked last. */
+  manual: ManualView
   hostVoices: HostVoice[]
   /** The languages a person may name as their own: English name and own name. */
   languages: { name: string; native: string }[]
@@ -518,6 +541,12 @@ export type ToHost =
   | { type: 'speakNatural'; id: number; items: string[]; voice: string; rate: number; ahead?: string[] }
   | { type: 'naturalAt'; id: number; index: number }
   | { type: 'downloadNatural' }
+  /** Install by hand (manual.ts): a file's address opened in the browser, all the missing addresses copied, the files picked and put in place, the folders looked at again, a pack's folder opened. */
+  | { type: 'manualLink'; pack: ManualPackKey; index: number }
+  | { type: 'manualCopy'; pack: ManualPackKey }
+  | { type: 'manualChoose' }
+  | { type: 'manualCheck' }
+  | { type: 'manualFolder'; pack: ManualPackKey }
   /** The person closed the offer of the natural voice. */
   | { type: 'dismissNatural' }
   | { type: 'stop' }

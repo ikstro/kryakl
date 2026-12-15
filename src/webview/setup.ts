@@ -5,6 +5,8 @@
 // to Home and plays the opening moment. The steps and the choice live here
 // while the window lives (it only hides); the advice is setup.ts's.
 
+import type { DownloadFailure } from '../downloadfailure'
+import { failedNotes } from './manual'
 import { cardText, mainCard, shortCpu } from '../hardware'
 import { byName, languageName, t } from '../i18n'
 import { LANGUAGES } from '../languages'
@@ -23,6 +25,8 @@ export type SetupHooks = {
   post: (message: ToHost) => void
   /** Draw the setup again after a step or a switch changed here. */
   redraw: () => void
+  /** Models › Install by hand, for a download that cannot reach its site. */
+  byHand: () => void
 }
 
 const STEPS = [t('setup.step1'), t('setup.step2'), t('setup.step3'), t('setup.step4')] as const
@@ -380,6 +384,12 @@ function downloadStep(v: AppView, h: SetupHooks, c: Choice): HTMLElement[] {
 const done = (what: string) => el('small', { class: 'kstate ok' }, lucide('check', 's'), what)
 const waiting = (what: string) => el('small', {}, what)
 
+/** A failed download's note: where it came from and why, when that is known. */
+const failedNote = (error: DownloadFailure | undefined) => el('span', { class: 'failed' }, ...failedNotes(error, t('talk.downloadFailed')))
+
+/** Try again, and Install by hand for a site that cannot be reached. */
+const failedControls = (h: SetupHooks, retry: () => void) => el('span', { class: 'kchg' }, linkBtn(t('download.byHand'), h.byHand), linkBtn(t('common.tryAgain'), retry))
+
 /** One download's line: here, coming (with its bar), failed (with Try again), or waiting its turn. */
 function itemRow(item: Item, v: AppView, h: SetupHooks): HTMLElement {
   const s = v.speech
@@ -392,7 +402,7 @@ function itemRow(item: Item, v: AppView, h: SetupHooks): HTMLElement {
     const tr = v.translatorState
     if (tr.status === 'ready') note = done(t('setup.here'))
     else if (tr.status === 'downloading') (note = bar(tr.progress)), (control = pct(tr.progress))
-    else if (tr.status === 'failed') (note = bad(t('talk.downloadFailed'))), (control = linkBtn(t('common.tryAgain'), () => h.post({ type: 'prepareTranslator' })))
+    else if (tr.status === 'failed') (note = failedNote(tr.error)), (control = failedControls(h, () => h.post({ type: 'prepareTranslator' })))
     else note = started ? waiting(t('setup.starting')) : item.note
   } else if (item.key === 'dictionary') {
     const d = v.dictionary.status
@@ -404,7 +414,7 @@ function itemRow(item: Item, v: AppView, h: SetupHooks): HTMLElement {
     const n = v.natural
     if (n.status === 'ready') note = done(t('setup.here'))
     else if (n.status === 'downloading') (note = bar(n.progress)), (control = pct(n.progress))
-    else if (n.status === 'failed') (note = bad(t('talk.downloadFailed'))), (control = linkBtn(t('common.tryAgain'), () => h.post({ type: 'downloadNatural' })))
+    else if (n.status === 'failed') (note = failedNote(n.error)), (control = failedControls(h, () => h.post({ type: 'downloadNatural' })))
     else note = started ? waiting(t('setup.starting')) : item.note
   } else if (item.key === 'engine') {
     const p = s.pack

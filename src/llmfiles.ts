@@ -15,7 +15,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
-import { fetchPinned, openStream, unzip, type Pinned } from './download'
+import { fetchPinned, openStream, unzip, type Opener, type Pinned } from './download'
 import type { LlamaServer, LlamaTarget } from './llama'
 import manifest from './llm-manifest.json'
 import type { LlmModel } from './settings'
@@ -59,7 +59,7 @@ export type LlmFilesOptions = {
   server: LlamaServer
   /** The build a model runs on here; Vulkan when not given. */
   engineFor?: (model: LlmModel) => LlmEngine
-  open?: (url: string) => Promise<AsyncIterable<Uint8Array>>
+  open?: Opener
   /** What to download (tests give small files of their own). */
   manifest?: LlmManifest
 }
@@ -220,6 +220,8 @@ export function createLlmFiles(o: LlmFilesOptions): LlmFiles {
       if (downloads.has(model)) return
       if (server.model === paths.model(model)) await server.stop()
       removePath(paths.model(model))
+      // A download stopped halfway, kept to go on from, goes too.
+      removePath(`${paths.model(model)}.part`)
       failed.delete(model)
       // An engine no model left here needs goes too.
       for (const kind of ENGINES) {

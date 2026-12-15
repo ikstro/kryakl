@@ -10,6 +10,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
+import type { Opener } from './download'
 import { driveOf, fingerprint, freeMb, loadProfile, probeDevice, quickProfile, saveProfile, type DeviceProfile } from './device'
 import { langCode } from './languages'
 import { engineMessage } from './i18n/engine'
@@ -45,7 +46,7 @@ export type SpeechHostOptions = {
   /** uv's download cache of this computer, when it has one (speechpack.ts `sharedCache`). */
   sharedCache?: string
   port: number
-  open: (url: string) => Promise<AsyncIterable<Uint8Array>>
+  open: Opener
   /** A test run gives the engine its own settings folder. */
   testHome?: string
   settings: () => Settings
