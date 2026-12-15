@@ -12,8 +12,11 @@ import * as path from 'node:path'
 
 export type Spent = { requests: number; seconds: number; tokens: number }
 
-/** What a page draws for one model: the last day and hour, and what the service last said was left. */
-export type UsageView = { model: string; day: Spent; hour: Spent; left?: number; limit?: number }
+/**
+ * What a page draws for one model: the last day and hour, what the service last said was left, and
+ * `out` while the service refuses it for its limit.
+ */
+export type UsageView = { model: string; day: Spent; hour: Spent; left?: number; limit?: number; out?: boolean }
 
 const BUCKET_MS = 10 * 60_000
 const DAY_MS = 24 * 60 * 60_000
@@ -31,6 +34,8 @@ export const billedSeconds = (seconds: number) => Math.max(10, Math.ceil(seconds
 export class Usage {
   private readonly models = new Map<string, Bucket[]>()
   private readonly said = new Map<string, Said>()
+  /** A model the service refused for its limit, and until when. */
+  private readonly refusals = new Map<string, number>()
   private timer: NodeJS.Timeout | undefined
 
   constructor(
@@ -61,6 +66,11 @@ export class Usage {
     this.said.set(model, { left, limit, at: this.now() })
   }
 
+  /** The service refused `model` for its limit (a 429) for `seconds`: its day is out until then. */
+  refused(model: string, seconds: number): void {
+    this.refusals.set(model, this.now() + Math.max(60, seconds) * 1000)
+  }
+
   /** Spent on `model` in the last `ms`. */
   last(model: string, ms: number): Spent {
     const since = this.now() - ms
@@ -80,7 +90,8 @@ export class Usage {
       const said = this.said.get(model)
       // What the service said holds for a while; then our own count is the better guess.
       const fresh = said && this.now() - said.at < HOUR_MS ? said : undefined
-      return { model, day: this.last(model, DAY_MS), hour: this.last(model, HOUR_MS), ...(fresh ? { left: fresh.left, limit: fresh.limit } : {}) }
+      const out = (this.refusals.get(model) ?? 0) > this.now()
+      return { model, day: this.last(model, DAY_MS), hour: this.last(model, HOUR_MS), ...(fresh ? { left: fresh.left, limit: fresh.limit } : {}), ...(out ? { out } : {}) }
     })
   }
 

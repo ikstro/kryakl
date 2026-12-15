@@ -350,6 +350,20 @@ export class Groq implements RemoteChat {
     return { content, model, cut: choice?.finish_reason === 'length' }
   }
 
+  /** What Groq's headers said of the requests left, kept for the pages and logged when its numbers change (numbers only). */
+  private readonly told = new Map<string, string>()
+  private heard(model: string, response: Response): void {
+    const left = header(response, 'x-ratelimit-remaining-requests')
+    const limit = header(response, 'x-ratelimit-limit-requests')
+    this.o.usage.heard(model, left, limit)
+    if (left === undefined || limit === undefined) return
+    // The limit, and the requests left to a tenth of it: a line when either moves, never one a request.
+    const said = `${limit}/${Math.floor((left / Math.max(1, limit)) * 10)}`
+    if (this.told.get(model) === said) return
+    this.told.set(model, said)
+    this.o.say?.(`${model} headers say ${left} of ${limit} requests left (status ${response.status}, reset ${response.headers.get('x-ratelimit-reset-requests') ?? '?'})`)
+  }
+
   /** One request, a short limit waited for once; the faults named. */
   private async send(model: string, route: string, body: () => BodyInit, signal: AbortSignal | undefined, timeoutMs: number, form: boolean, again = true): Promise<Response> {
     const key = this.o.key()
@@ -370,7 +384,7 @@ export class Groq implements RemoteChat {
       if (late.aborted) throw new RemoteError('timeout', 'Groq did not answer in time.')
       throw new RemoteError('offline', 'No connection to Groq.')
     }
-    this.o.usage.heard(model, header(response, 'x-ratelimit-remaining-requests'), header(response, 'x-ratelimit-limit-requests'))
+    this.heard(model, response)
     if (response.ok) {
       this.out.delete(model)
       return response
@@ -383,6 +397,7 @@ export class Groq implements RemoteChat {
         return this.send(model, route, body, signal, timeoutMs, form, false)
       }
       this.out.set(model, this.now() + wait * 1000)
+      this.o.usage.refused(model, wait)
       this.o.say?.(`groq: ${model} has no room for ${Math.round(wait)} s`)
       throw new RemoteError('limit', 'Groq has no requests left just now.', wait)
     }

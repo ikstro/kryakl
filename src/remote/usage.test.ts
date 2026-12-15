@@ -79,6 +79,15 @@ describe('Usage', () => {
     expect(view[0]).not.toHaveProperty('left')
   })
 
+  test('a refusal marks the model out for its wait, a minute at least', () => {
+    const c = clock()
+    const usage = new Usage(undefined, c.now)
+    usage.refused('m', 5)
+    expect(usage.view(['m', 'x']).map(v => !!v.out)).toEqual([true, false])
+    c.advance(61_000)
+    expect(usage.view(['m'])[0]).not.toHaveProperty('out')
+  })
+
   test('heard ignores missing or non-finite numbers', () => {
     const usage = new Usage()
     usage.heard('m', undefined, 10)
