@@ -168,8 +168,8 @@ def phantoms(text: str, sound: Sound, dictation: bool) -> list[tuple[int, int]]:
 
 def _sign_off_tail(sentence: str) -> int:
     """Where a sign-off opens inside the end of a sentence (a capital after a word), else -1."""
-    for m in re.finditer(r"(?<=[\w,]\s)(?=[^\W\d_])", sentence):
-        at = m.start()
+    for m in re.finditer(r"[\w,]\s+(?=[^\W\d_])", sentence):
+        at = m.end()
         if sentence[at].isupper() and _is(SIGN_OFFS, sentence[at:]):
             return at
     return -1

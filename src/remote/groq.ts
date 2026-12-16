@@ -377,7 +377,8 @@ export class Groq implements RemoteChat {
     const words: Word[] = Array.isArray(raw?.words)
       ? (raw.words as Record<string, unknown>[]).map(w => ({ word: typeof w.word === 'string' ? w.word : '', start: num(w.start), end: num(w.end) })).filter(w => w.word)
       : []
-    return { text, language: languageCode(raw?.language) || ask.language || '', seconds, segments, words, by: this.service.name }
+    // DeepInfra joins its segments with two spaces (2026-12-16): one space, as Groq writes.
+    return { text: text.replace(/[ \t]{2,}/g, ' ').trim(), language: languageCode(raw?.language) || ask.language || '', seconds, segments, words, by: this.service.name }
   }
 
   /** A language model's answer for `job`, by the first of its models with room; the backup's once all of Groq's are out. */

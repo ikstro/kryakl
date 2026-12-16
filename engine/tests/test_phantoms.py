@@ -182,4 +182,5 @@ def test_thanks_at_the_end_heard_as_speech_stay():
 def test_a_sign_off_glued_to_the_last_words_goes_in_dictation():
     said = "Но на диктовку идёт очень долго, проанализирую почему Продолжение следует..."
     assert clean(said, Sound(), dictation=True) == "Но на диктовку идёт очень долго, проанализирую почему"
+    assert clean("проанализирую почему  Продолжение следует...", Sound(), dictation=True) == "проанализирую почему"
     assert clean("Я сказал что продолжение следует", Sound(), dictation=True) == "Я сказал что продолжение следует"

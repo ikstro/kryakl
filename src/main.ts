@@ -4411,7 +4411,7 @@ function setUpSpeechEngine(): void {
         try {
           const out = await dictateByGroq(groq, { audio, mime: mime === 'audio/wav' ? 'audio/wav' : 'audio/webm', seconds, expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), signal })
           // Never the words: the sound's length, the wait, what was cut.
-          log(`dictation: ${seconds.toFixed(1)} s of sound by Groq, ${((Date.now() - began) / 1000).toFixed(1)} s${out.asked > 1 ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
+          log(`dictation: ${seconds.toFixed(1)} s of sound by ${out.by ?? 'Groq'}, ${((Date.now() - began) / 1000).toFixed(1)} s${out.asked > 1 ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
           postApp()
           return { text: out.text, language: out.language }
         } catch (error) {
@@ -4430,7 +4430,7 @@ function setUpSpeechEngine(): void {
             try {
               const out = await stream.finish()
               // Never the words: the sound's length, the pieces, the wait after the key, what was cut.
-              log(`dictation: ${((key - began) / 1000).toFixed(1)} s of sound by Groq in ${out.pieces} piece(s), ${((Date.now() - key) / 1000).toFixed(1)} s after the key${out.asked > out.pieces ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
+              log(`dictation: ${((key - began) / 1000).toFixed(1)} s of sound by ${out.by ?? 'Groq'} in ${out.pieces} piece(s), ${((Date.now() - key) / 1000).toFixed(1)} s after the key${out.asked > out.pieces ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
               postApp()
               return { text: out.text, language: out.language }
             } catch (error) {

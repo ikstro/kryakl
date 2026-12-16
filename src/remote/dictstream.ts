@@ -31,7 +31,7 @@ export type StreamAsk = {
   onText?: (text: string, pending: number) => void
 }
 
-export type Streamed = { text: string; language: string; cut: string[]; asked: number; pieces: number }
+export type Streamed = { text: string; language: string; cut: string[]; asked: number; pieces: number; by?: string }
 
 /** The prompt of a piece: the names, then as much of the text before it as Groq's limit leaves room for. */
 export function piecePrompt(names: string, before: string, most = PROMPT_TOKENS): string {
@@ -55,6 +55,7 @@ export class GroqStream {
   private spoken = ''
   private asked = 0
   private sent = 0
+  private by: string | undefined
   private waiting = 0
   private chain: Promise<void> = Promise.resolve()
   private failure: unknown
@@ -89,7 +90,7 @@ export class GroqStream {
     await this.chain
     if (this.cancelled) throw new DOMException('Dictation cancelled', 'AbortError')
     if (this.failure) throw this.failure
-    return { text: this.text(), language: this.spoken, cut: this.cut, asked: this.asked, pieces: this.sent }
+    return { text: this.text(), language: this.spoken, cut: this.cut, asked: this.asked, pieces: this.sent, by: this.by }
   }
 
   /** Esc: the piece under way is dropped, and none is sent after it. */
@@ -134,6 +135,7 @@ export class GroqStream {
     }
     const settled = this.language ?? this.only
     let heard = await send(settled)
+    if (heard.by) this.by = heard.by
     this.sent++
     if (!settled) {
       // The first piece settles the language; heard as one the person does not use, it is asked again in their own.
