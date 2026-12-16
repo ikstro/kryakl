@@ -96,6 +96,12 @@ const is = (patterns: RegExp[], sentence: string): boolean => {
   return patterns.some((p) => p.test(s))
 }
 
+/** Where a sign-off opens inside the end of a sentence (a word with a capital after a word), else -1. */
+function signOffTail(sentence: string): number {
+  for (const m of sentence.matchAll(/(?<=[\p{L}\p{N},]\s+)\p{Lu}/gu)) if (is(SIGN_OFFS, sentence.slice(m.index!))) return m.index!
+  return -1
+}
+
 function merge(spans: Span[]): Span[] {
   const out: Span[] = []
   for (const [a, b] of [...spans].sort((x, y) => x[0] - y[0] || x[1] - y[1])) {
@@ -135,7 +141,16 @@ function phantoms(text: string, sound: Sound, dictation: boolean): { spans: Span
     } else if (is(MURMURS, last)) {
       if (!(alone && (dictation || weak(sound)))) break
       label = 'murmur'
-    } else break
+    } else {
+      // A sign-off glued to the person's last words with no full stop between, "…проанализирую почему Продолжение
+      // следует..." (2026-12-16, a phrase dictated by Groq): only in dictation, only from a word that opens with a capital.
+      const tail = dictation ? signOffTail(last) : -1
+      if (tail > 0) {
+        cut = [...cut, [a + tail, b]]
+        labels.push('sign-off')
+      }
+      break
+    }
     cut = [...cut, [a, b]]
     labels.push(label)
     sentences.pop()

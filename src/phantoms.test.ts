@@ -152,3 +152,13 @@ describe('pieces of a dictation joined (engine/stream.py joined, told)', () => {
     expect(openEnded('Всё.')).toBe('Всё.')
   })
 })
+
+describe('a sign-off glued to the last words (2026-12-16)', () => {
+  it('goes when it opens with a capital after a word', () => {
+    expect(cleanDictated('Но на диктовку идёт очень долго, проанализирую почему Продолжение следует...', {}).text).toBe('Но на диктовку идёт очень долго, проанализирую почему')
+    expect(cleanDictated('I will check it later To be continued...', {}).text).toBe('I will check it later')
+  })
+  it('stays as the person’s own words in small letters', () => {
+    expect(cleanDictated('Я сказал что продолжение следует', {}).text).toBe('Я сказал что продолжение следует')
+  })
+})
