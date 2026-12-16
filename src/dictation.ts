@@ -481,6 +481,14 @@ export class Dictation {
     const expected = this.expected(mode).map(encodeURIComponent).join(',')
     // strict: a phrase is never taken for a language the person does not use.
     const r = await this.o.speech.call<{ text: string; language: string; sure?: number }>('POST', `/dictate?language=auto&expected=${expected}&strict=1${format === 'pcm16' ? '&format=pcm16' : ''}`, audio)
+    // The cloud's phrase that this computer could not hear either (2026-12-16: Cloudflare refused, Groq's limit was out, and the phrase was lost): its sound waits for the again key.
+    if (note !== undefined && this.byRemote && (!r.ok || !r.data.text.trim())) {
+      log(`dictation: this computer did not hear the cloud's phrase either (${r.ok ? 'nothing heard' : 'an error'}): kept for the again key`)
+      if (this.state !== 'working') return
+      const seconds = (format === 'pcm16' ? audio.byteLength / PCM_BYTES_S : (Date.now() - this.began) / 1000)
+      this.unsent = format === 'pcm16' ? { mode, audio: new Uint8Array(wavOf(audio)), mime: 'audio/wav', seconds } : { mode, audio, mime: 'audio/webm', seconds }
+      return this.fail(`${r.ok ? t('dict.nothingHere') : r.error} ${t('dict.remoteAgain')}`)
+    }
     if (!r.ok) return this.fail(r.error)
     // An engine before 0.2 says nothing of how sure it is: its language is taken as it is.
     await this.typeHeard(mode, r.data.text, r.data.language, r.data.sure ?? 1, note)

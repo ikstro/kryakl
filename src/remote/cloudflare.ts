@@ -24,7 +24,7 @@
 // api.cloudflare.com alone, and a redirect is an error.
 
 import { parseCredential } from './cfkey'
-import { billedSeconds, type Usage } from './usage'
+import type { Usage } from './usage'
 import { languageCode, RemoteError, stripFence, type ChatAnswer, type ChatAsk, type Heard, type RemoteChat, type RemoteJob, type Segment, type TranscribeAsk, type Word } from './groq'
 
 export { credentialOf, parseCredential } from './cfkey'
@@ -51,7 +51,7 @@ export const CF_MODELS: readonly string[] = [CF_WHISPER, CF_GEMMA, CF_GPT_OSS]
 
 /** The free day and what each model costs of it (neurons), from Cloudflare's pricing page of 2026-12-16. */
 export const CF_FREE = { neuronsPerDay: 10_000 } as const
-const SPEECH_PER_MINUTE = 46.63
+export const SPEECH_PER_MINUTE = 46.63
 const TOKENS: Readonly<Record<string, { in: number; out: number }>> = {
   [CF_GEMMA]: { in: 9091, out: 27273 },
   [CF_GPT_OSS]: { in: 31818, out: 68182 },
@@ -173,7 +173,7 @@ export class Cloudflare implements RemoteChat {
     const raw = data?.result ?? {}
     const info = (raw.transcription_info ?? {}) as Record<string, unknown>
     const seconds = num(info.duration, ask.seconds)
-    this.spent(CF_WHISPER, speechNeurons(seconds), billedSeconds(seconds))
+    this.spent(CF_WHISPER, speechNeurons(seconds), seconds)
     const list = Array.isArray(raw.segments) ? (raw.segments as Record<string, unknown>[]) : []
     const segments: Segment[] = list.map(s => ({
       start: num(s.start),

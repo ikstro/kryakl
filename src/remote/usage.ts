@@ -16,7 +16,7 @@ export type Spent = { requests: number; seconds: number; tokens: number }
  * What a page draws for one model: the last day and hour, what the service last said was left, and
  * `out` while the service refuses it for its limit.
  */
-export type UsageView = { model: string; day: Spent; hour: Spent; left?: number; limit?: number; out?: boolean }
+export type UsageView = { model: string; day: Spent; hour: Spent; left?: number; limit?: number; out?: boolean; until?: number }
 
 const BUCKET_MS = 10 * 60_000
 const DAY_MS = 24 * 60 * 60_000
@@ -85,13 +85,19 @@ export class Usage {
     return sum
   }
 
+  /** Spent on `model` since `from` (ms since the epoch): Cloudflare's day starts at 00:00 UTC, not 24 hours back. */
+  since(model: string, from: number): Spent {
+    return this.last(model, Math.max(0, this.now() - from))
+  }
+
   view(models: readonly string[]): UsageView[] {
     return models.map(model => {
       const said = this.said.get(model)
       // What the service said holds for a while; then our own count is the better guess.
       const fresh = said && this.now() - said.at < HOUR_MS ? said : undefined
-      const out = (this.refusals.get(model) ?? 0) > this.now()
-      return { model, day: this.last(model, DAY_MS), hour: this.last(model, HOUR_MS), ...(fresh ? { left: fresh.left, limit: fresh.limit } : {}), ...(out ? { out } : {}) }
+      const until = this.refusals.get(model) ?? 0
+      const out = until > this.now()
+      return { model, day: this.last(model, DAY_MS), hour: this.last(model, HOUR_MS), ...(fresh ? { left: fresh.left, limit: fresh.limit } : {}), ...(out ? { out, until } : {}) }
     })
   }
 

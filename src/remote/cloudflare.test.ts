@@ -127,6 +127,7 @@ describe('Groq hands over to Cloudflare', () => {
     return { groq, cf: c, groqCalls }
   }
   const phrase = { model: 'whisper-large-v3', audio: new Uint8Array([1]), mime: 'audio/wav', name: 'p.wav', seconds: 3 }
+  const recording = { ...phrase, model: 'whisper-large-v3-turbo' }
 
   test('a phrase Groq refuses for its day goes to Cloudflare; the next one goes there at once', async () => {
     const { groq, cf, groqCalls } = pair(
@@ -181,8 +182,29 @@ describe('Groq hands over to Cloudflare', () => {
       'gsk_abcdefgh12345678',
       true,
     )
-    expect(await groq.transcribe(phrase)).toMatchObject({ text: 'Привет.', by: 'cloudflare' })
+    expect(await groq.transcribe(recording)).toMatchObject({ text: 'Привет.', by: 'cloudflare' })
     expect(groqCalls).toHaveLength(0)
+  })
+
+  test('Cloudflare first, but a dictated phrase goes to Groq while its day lasts: it answers far sooner', async () => {
+    const { groq, cf, groqCalls } = pair(
+      async (_url, init) => {
+        // Groq's day out after the first phrase.
+        return groqCalls.length > 1 ? new Response('', { status: 429, headers: { 'retry-after': '864' } }) : new Response(JSON.stringify({ text: 'Hello.', language: 'english', duration: 3 }), { status: 200 })
+      },
+      async () => new Response(whisperBody('Привет.'), { status: 200 }),
+      'gsk_abcdefgh12345678',
+      true,
+    )
+    expect(groq.backupFirst(['whisper-large-v3'])).toBe(false)
+    expect(await groq.transcribe(phrase)).toMatchObject({ by: 'groq' })
+    expect(cf.calls).toHaveLength(0)
+    expect(await groq.transcribe(phrase)).toMatchObject({ by: 'cloudflare' })
+    // Groq out now: the next phrase goes to Cloudflare at once, cut into its shorter pieces.
+    expect(groq.backupFirst(['whisper-large-v3'])).toBe(true)
+    await groq.transcribe(phrase)
+    expect(groqCalls).toHaveLength(2)
+    expect(cf.calls).toHaveLength(2)
   })
 
   test('Cloudflare first, its day out: Groq takes the phrase, and the next goes straight to Groq', async () => {
@@ -192,8 +214,8 @@ describe('Groq hands over to Cloudflare', () => {
       'gsk_abcdefgh12345678',
       true,
     )
-    expect(await groq.transcribe(phrase)).toMatchObject({ text: 'Hello.', by: 'groq' })
-    await groq.transcribe(phrase)
+    expect(await groq.transcribe(recording)).toMatchObject({ text: 'Hello.', by: 'groq' })
+    await groq.transcribe(recording)
     expect(cf.calls).toHaveLength(1)
     expect(groqCalls).toHaveLength(2)
   })

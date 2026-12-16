@@ -26,6 +26,7 @@ export const GROQ_HOST = 'api.groq.com'
 const BASE = `https://${GROQ_HOST}/openai/v1`
 
 export { GROQ_FREE, GROQ_MODELS, GROQ_SPEECH } from './plan'
+import { GROQ_SPEECH } from './plan'
 
 export type RemoteJob = 'translate' | 'check' | 'talk' | 'edit'
 
@@ -67,6 +68,8 @@ export const MAX_AUDIO_BYTES = 25 * 1024 * 1024
 export const PROMPT_TOKENS = 224
 /** A limit that lifts this soon is waited for; a longer one moves the job on (the next model, or this computer). */
 const SHORT_WAIT_S = 12
+/** Groq first for these while its day lasts, whichever cloud goes first: a person waits on each phrase (2026-12-16). */
+const QUICK_FIRST: readonly string[] = [GROQ_SPEECH.dictation]
 
 export type RemoteFault = 'key' | 'limit' | 'offline' | 'timeout' | 'server' | 'nokey' | 'format'
 
@@ -246,8 +249,16 @@ export class Groq implements RemoteChat {
   private toBackup(models: readonly string[]): boolean {
     const backup = this.o.backup
     if (!backup?.open) return false
-    if (!this.o.key() || this.o.cloudFirst?.()) return true
-    return this.ownWait(models) > SHORT_WAIT_S * 1000
+    if (!this.o.key()) return true
+    const groqOut = this.ownWait(models) > SHORT_WAIT_S * 1000
+    // Dictation goes to Groq first while its day lasts, whichever cloud goes first: a person waits for each phrase, and Groq answers in 0.4–0.7 s where Cloudflare took 1.6–3.9 s (2026-12-16).
+    if (models.some(m => QUICK_FIRST.includes(m))) return groqOut
+    return this.o.cloudFirst?.() || groqOut
+  }
+
+  /** Whether Cloudflare takes `models`' next job: a dictation is cut into shorter pieces for it. */
+  backupFirst(models: readonly string[]): boolean {
+    return !!this.o.backup && this.toBackup(models)
   }
 
   /** Whether a Groq fault hands the job to the backup: its limit, with the backup's day open. */

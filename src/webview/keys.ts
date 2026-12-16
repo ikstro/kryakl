@@ -6,6 +6,7 @@
 import { numberText, t } from '../i18n'
 import type { AppView, Settings } from '../protocol'
 import { credentialOf } from '../remote/cfkey'
+import { cloudLine } from '../remote/cloudday'
 import { usageLines } from '../remote/usagetext'
 import { el } from './dom'
 import { hfKeyRows } from './speech'
@@ -91,11 +92,17 @@ function cloudflareKeyRows(v: AppView): HTMLElement[] {
   ]
 }
 
-/** Cloudflare's free day: spent in the last 24 hours, or out until 00:00 UTC. */
-function cloudflareDayRow(v: AppView): HTMLElement {
-  const d = v.keys.cloudflareDay
-  if (d.out) return row(t('apikeys.cfDay'), [t('apikeys.cfDayOut')], null)
-  return row(t('apikeys.cfDay'), [t('apikeys.cfDayUsed', { n: numberText(d.neurons), of: numberText(10_000), m: numberText(d.minutes) })], null)
+/** Both clouds' day on top (2026-12-16, the owner: the limits of both in one place): the one asked first first, what is spent or when it is back. */
+function todayRows(v: AppView): HTMLElement[] {
+  const days = v.keys.cloudDays
+  if (!days.length) return []
+  return [
+    grp(t('cloud.today')),
+    ...days.map(d => {
+      const { name, line } = cloudLine(d, v.keys.now)
+      return row(d.first && days.length > 1 ? `${name} · ${t('cloud.first')}` : name, [line], null)
+    }),
+  ]
 }
 
 /** Cloudflare (2026-12-16): what it does, its key, its free day, what it keeps. */
@@ -104,7 +111,6 @@ function cloudflareSection(v: AppView): HTMLElement[] {
     grp('Cloudflare'),
     el('p', { class: 'para' }, t('apikeys.cfWhat')),
     ...cloudflareKeyRows(v),
-    ...(v.keys.cloudflare.set ? [cloudflareDayRow(v)] : []),
     aside('shield-check', t('apikeys.cfLeaves'), ' ', link(CF_PRIVACY, t('apikeys.cfPrivacy'))),
   ]
 }
@@ -220,6 +226,7 @@ export function groqPage(v: AppView, again: () => void): HTMLElement[] {
   // The page is titled Cloud already: no heading of its own.
   const out: HTMLElement[] = [el('p', { class: 'para' }, t('apikeys.groqWhat'))]
   if (!v.keys.usable) out.push(warn(t('apikeys.noEncryption')))
+  out.push(...todayRows(v))
   if (remoteKey(v)) {
     out.push(
       card('cloud', t('apikeys.useGroq'), [t('apikeys.useGroqNote')], all ? linkBtn(t('apikeys.useNone'), () => post({ type: 'useGroq', on: false })) : btn(t('apikeys.useAll'), () => post({ type: 'useGroq', on: true }), 'primary')),

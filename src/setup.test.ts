@@ -33,7 +33,7 @@ function view(profile: DeviceProfile, over: Partial<AppView> = {}): AppView {
     dev: false,
     newVersion: '',
     versionCheck: { latest: '', lookedAt: 0, failed: false, checking: false },
-    keys: { groq: { set: false }, huggingface: { set: false }, cloudflare: { set: false }, usable: true, usage: [], cloudflareDay: { neurons: 0, minutes: 0, out: false } },
+    keys: { groq: { set: false }, huggingface: { set: false }, cloudflare: { set: false }, usable: true, usage: [], cloudDays: [], now: 0 },
     natural: { status: 'absent', progress: 0, size: 170, dismissed: false },
     hostVoices: [],
     languages: [],

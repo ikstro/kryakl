@@ -67,10 +67,13 @@ import { LlamaServer } from './llama'
 import { createLlmFiles, LLM_MODELS, llmPaths, type LlmFiles } from './llmfiles'
 import { createLlmTranslators, ModelSlow, type LlmTranslator, type LlmTranslators } from './llmtranslator'
 import { dictateByGroq } from './remote/dictate'
-import { GroqStream } from './remote/dictstream'
+import { GroqStream, type Streamed } from './remote/dictstream'
+import { CLOUDFLARE_LEAST_SPEECH_S, LEAST_SPEECH_S } from './remote/pieces'
 import { ordinaryWords } from './vocabcorrect'
-import { CF_FREE, CF_MODELS, CF_WHISPER, Cloudflare, parseCredential } from './remote/cloudflare'
-import { Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
+import { CF_FREE, CF_MODELS, CF_WHISPER, Cloudflare, nextUtcDay, parseCredential, SPEECH_PER_MINUTE } from './remote/cloudflare'
+import { cloudDays, type CloudDay } from './remote/cloudday'
+import { dayShare } from './remote/usagetext'
+import { Groq, GROQ_FREE, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
 import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyService } from './remote/keys'
 import { createRemoteTranslator } from './remote/llm'
 import { Usage } from './remote/usage'
@@ -2129,6 +2132,8 @@ let cfUsage: Usage
 let remoteTranslator: LlmTranslator
 
 /** A key for the models outside is saved: Groq's, or Cloudflare's, which takes over when Groq cannot (or does it all alone). */
+/** Who heard a dictated phrase, as kryakl.log names it. */
+const HEARD_BY: Record<Streamed['by'], string> = { groq: 'Groq', cloudflare: 'Cloudflare', both: 'Cloudflare and Groq', '': 'the cloud' }
 const groqKey = (): boolean => !!keys?.has('groq') || !!parseCredential(keys?.get('cloudflare'))
 /** Accurate translation, Check my English, Talk and text editing go to Groq. */
 const remoteLlm = (): boolean => settings.remote.llm && groqKey()
@@ -2180,16 +2185,47 @@ function keysView(): AppView['keys'] {
     cloudflare: view('cloudflare'),
     usable: !!keys?.usable,
     usage: usage?.view(GROQ_MODELS) ?? [],
-    cloudflareDay: cloudflareDay(),
+    cloudDays: cloudNow(),
+    now: Date.now(),
   }
 }
 
-/** Cloudflare's free day as Models › Groq draws it: neurons spent in the last 24 hours, the minutes of sound in them, and whether it is out. */
-function cloudflareDay(): AppView['keys']['cloudflareDay'] {
-  const day = cfUsage?.view(CF_MODELS) ?? []
-  const neurons = day.reduce((sum, u) => sum + u.day.tokens, 0)
-  const minutes = (day.find(u => u.model === CF_WHISPER)?.day.seconds ?? 0) / 60
-  return { neurons: Math.min(CF_FREE.neuronsPerDay, Math.round(neurons)), minutes: Math.round(minutes), out: !!cloudflare && cloudflare.ready && cloudflare.waitFor() > 0 }
+/**
+ * Both clouds' free day (remote/cloudday.ts): Cloudflare's since 00:00 UTC, when its day starts again;
+ * Groq's over the last 24 hours, by its busiest model, and its dictation's phrases of the 100 a day.
+ */
+function cloudNow(): CloudDay[] {
+  const now = Date.now()
+  const cfSet = !!parseCredential(keys?.get('cloudflare'))
+  const groqSet = !!keys?.has('groq')
+  let cf: Parameters<typeof cloudDays>[0]['cloudflare']
+  if (cfSet && cfUsage) {
+    const resets = nextUtcDay(now)
+    const from = resets - 24 * 3600_000
+    const neurons = CF_MODELS.reduce((sum, model) => sum + cfUsage.since(model, from).tokens, 0)
+    cf = {
+      neurons,
+      neuronsPerDay: CF_FREE.neuronsPerDay,
+      minutes: cfUsage.since(CF_WHISPER, from).seconds / 60,
+      minutesPerDay: CF_FREE.neuronsPerDay / SPEECH_PER_MINUTE,
+      outFor: cloudflare?.waitFor() ?? 0,
+      resets,
+    }
+  }
+  let gq: Parameters<typeof cloudDays>[0]['groq']
+  if (groqSet && usage) {
+    const view = usage.view(GROQ_MODELS)
+    // Out and back by dictation's model, the one a person waits on; the share by the busiest.
+    const dictating = view.find(u => u.model === GROQ_SPEECH.dictation)
+    gq = {
+      share: Math.max(0, ...view.map(dayShare)),
+      out: !!dictating?.out,
+      ...(dictating?.until ? { back: dictating.until } : {}),
+      phrases: dictating?.day.requests ?? 0,
+      phrasesPerDay: GROQ_FREE.speech.perDay,
+    }
+  }
+  return cloudDays({ now, cloudFirst: settings.cloudFirst, ...(cf ? { cloudflare: cf } : {}), ...(gq ? { groq: gq } : {}) })
 }
 
 /** What Groq's key changes: the dictation keys (they work without the engine then), the engine's secrets, the card. */
@@ -4047,7 +4083,7 @@ function trayView(): TrayView {
     shots: shotsEditor?.count ?? 0,
     phrases: (dictationLog?.list(TRAY_PHRASES) ?? []).map(e => ({ at: e.at, text: e.text })),
     newVersion: newVersion(),
-    groq: groqKey() && Object.values(settings.remote).some(Boolean) ? (usage?.view(GROQ_MODELS) ?? []) : undefined,
+    cloud: groqKey() && Object.values(settings.remote).some(Boolean) ? { days: cloudNow(), now: Date.now(), groq: keys?.has('groq') ? (usage?.view(GROQ_MODELS) ?? []) : [] } : undefined,
   }
 }
 
@@ -4433,7 +4469,9 @@ function setUpSpeechEngine(): void {
       },
       stream: (expected, onText) => {
         const began = Date.now()
-        const stream = new GroqStream(groq, { expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), onText })
+        // Cloudflare bills sound as it is: shorter pieces, heard while the person speaks.
+        const leastSpeech = groq.backupFirst([GROQ_SPEECH.dictation]) ? CLOUDFLARE_LEAST_SPEECH_S : LEAST_SPEECH_S
+        const stream = new GroqStream(groq, { expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), onText, leastSpeech })
         return {
           push: pcm => stream.push(pcm),
           cancel: () => stream.cancel(),
@@ -4442,7 +4480,7 @@ function setUpSpeechEngine(): void {
             try {
               const out = await stream.finish()
               // Never the words: the sound's length, the pieces, the wait after the key, what was cut.
-              log(`dictation: ${((key - began) / 1000).toFixed(1)} s of sound by Groq in ${out.pieces} piece(s), ${((Date.now() - key) / 1000).toFixed(1)} s after the key${out.asked > out.pieces ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
+              log(`dictation: ${((key - began) / 1000).toFixed(1)} s of sound by ${HEARD_BY[out.by]} in ${out.pieces} piece(s), ${((Date.now() - key) / 1000).toFixed(1)} s after the key${out.asked > out.pieces ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
               postApp()
               return { text: out.text, language: out.language }
             } catch (error) {

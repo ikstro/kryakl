@@ -156,9 +156,13 @@ function full(over: Partial<AppView['settings']>, plan: AppView['speech']['plan'
           cloudflare: { set: true, tail: 'x7Qz', check: 'ok' },
           usable: true,
           usage: [{ model: 'whisper-large-v3', day: { requests: 100, seconds: 1240, tokens: 0 }, hour: { requests: 12, seconds: 160, tokens: 0 }, left: 0, limit: 100, out: true }],
-          cloudflareDay: { neurons: 2140, minutes: 38, out: false },
+          cloudDays: [
+            { service: 'cloudflare', percent: 21, speech: 38, speechOf: 214, first: true, resets: now + 5 * 3_600_000 },
+            { service: 'groq', percent: 100, back: now + 3 * 3_600_000, speech: 100, speechOf: 100, first: false },
+          ],
+          now,
         }
-      : { groq: { set: false }, huggingface: { set: false }, cloudflare: { set: false }, usable: true, usage: [], cloudflareDay: { neurons: 0, minutes: 0, out: false } },
+      : { groq: { set: false }, huggingface: { set: false }, cloudflare: { set: false }, usable: true, usage: [], cloudDays: [], now },
     natural: { status: 'ready', progress: 1, size: 170, dismissed: false, rtf: 0.3 },
     hostVoices: [{ name: 'Microsoft Zira Desktop', lang: 'en-US' }],
     languages: LANGUAGES.map(l => ({ name: l.name, native: l.native })),

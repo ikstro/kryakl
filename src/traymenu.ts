@@ -10,7 +10,8 @@ import { hotkeyLabel, isAccelerator } from './hotkey'
 import { t } from './i18n'
 import type { Settings } from './settings'
 import type { TrayCommand, TrayView } from './protocol'
-import { dayPercent, usageLines } from './remote/usagetext'
+import { cloudLine, cloudShort } from './remote/cloudday'
+import { usageLines } from './remote/usagetext'
 
 /** What the menu's items do, in main. */
 export type TrayMenuActions = {
@@ -64,7 +65,7 @@ export function trayMenuTemplate(v: TrayView, act: TrayMenuActions): MenuItemCon
     run(t('tray.keptList'), 'kept'),
   ].filter((i): i is MenuItemConstructorOptions => !!i)
 
-  const groq = v.groq ? groqMenu(v.groq, act) : null
+  const cloud = v.cloud?.days.length ? cloudMenu(v.cloud, act) : null
 
   const items: (MenuItemConstructorOptions | null)[] = [
     run(t('tray.openKryakl'), 'open'),
@@ -101,7 +102,7 @@ export function trayMenuTemplate(v: TrayView, act: TrayMenuActions): MenuItemCon
           submenu: [...v.phrases.map(p => ({ label: phraseLabel(p.text), click: () => act.copy(p.at) })), sep, run(t('tray.allPhrases'), 'phrases')],
         }
       : null,
-    groq,
+    cloud,
     sep,
     { label: v.paused ? t('tray.resume') : t('tray.pause'), click: () => act.set({ paused: !v.paused }) },
     run(t('tray.settings'), 'settings'),
@@ -111,16 +112,21 @@ export function trayMenuTemplate(v: TrayView, act: TrayMenuActions): MenuItemCon
   return items.filter((i): i is MenuItemConstructorOptions => !!i)
 }
 
-/** "Groq today: 12 % used ›": a line per model used today, what Groq says is left, and its settings. */
-function groqMenu(usage: NonNullable<TrayView['groq']>, act: TrayMenuActions): MenuItemConstructorOptions {
-  const lines = usageLines(usage)
+/**
+ * "Cloud today: Cloudflare 3 % · Groq ✕ ›" (2026-12-16, the owner: the limits of both): a line per cloud,
+ * the one asked first on top, how much of its free day is spent or when it is back; Groq's use per model; settings.
+ */
+function cloudMenu(cloud: NonNullable<TrayView['cloud']>, act: TrayMenuActions): MenuItemConstructorOptions {
   const open = () => act.command('groq')
-  const percent = dayPercent(usage)
-  const rows: MenuItemConstructorOptions[] = lines.length
-    ? lines.flatMap(u => [{ label: plain(`${u.job}: ${u.line}`), click: open }, ...(u.left ? [{ label: plain(`    ${u.left}`), click: open }] : [])])
-    : [{ label: t('apikeys.usageNone'), enabled: false }]
+  const days = cloud.days.map(d => {
+    const { name, line } = cloudLine(d, cloud.now)
+    const head = d.first && cloud.days.length > 1 ? `${name}, ${t('cloud.first')}` : name
+    return { label: plain(`${head}: ${line}`), click: open }
+  })
+  const models = usageLines(cloud.groq).flatMap(u => [{ label: plain(`    Groq · ${u.job}: ${u.line}`), click: open }, ...(u.left ? [{ label: plain(`    ${u.left}`), click: open }] : [])])
+  const sep: MenuItemConstructorOptions = { type: 'separator' }
   return {
-    label: percent ? t('tray.groqToday', { n: percent }) : t('tray.groqUnused'),
-    submenu: [...rows, { type: 'separator' }, { label: t('tray.groqSettings'), click: open }],
+    label: plain(t('tray.cloudToday', { parts: cloud.days.map(cloudShort).join(' · ') })),
+    submenu: [...days, ...(models.length ? [sep, ...models] : []), sep, { label: t('tray.groqSettings'), click: open }],
   }
 }
