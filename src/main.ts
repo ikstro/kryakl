@@ -258,6 +258,8 @@ const LINKS = new Set([
   // Models › Groq: where a free Groq key is made, and what Groq does with the data.
   'https://console.groq.com/keys',
   'https://console.groq.com/settings/limits',
+  // Groq's paid Developer plan: where a card is added (apikeys.paid).
+  'https://console.groq.com/settings/billing',
   'https://groq.com/privacy-policy',
 ])
 
@@ -1991,7 +1993,11 @@ function onMessage(message: ToHost, page: Page): void {
       clipboard.writeText(wordsText(words.list())).catch(error => console.warn('Kryakl: could not copy the words', error))
       return
     case 'openLink':
-      if (LINKS.has(message.url)) void shell.openExternal(message.url)
+      if (!LINKS.has(message.url)) {
+        log(`link: refused, not in the list (${String(message.url).slice(0, 80)})`)
+        return
+      }
+      shell.openExternal(message.url).catch(error => log(`link: Windows could not open it (${String(error)})`))
       return
     case 'reportProblem':
       reportProblem(message.via === 'github' ? 'github' : 'email', String(message.text ?? '')).catch(error => {
