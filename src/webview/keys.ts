@@ -3,8 +3,9 @@
 // spoke when, the one place it serves. Each key is entered in one place. A key typed here goes to
 // main at once and the field is emptied; the page only ever learns its last four letters back.
 
-import { t } from '../i18n'
+import { numberText, t } from '../i18n'
 import type { AppView, Settings } from '../protocol'
+import { credentialOf } from '../remote/cfkey'
 import { usageLines } from '../remote/usagetext'
 import { el } from './dom'
 import { hfKeyRows } from './speech'
@@ -12,9 +13,101 @@ import { aside, btn, card, grp, link, linkBtn, post, row, toggleCard, warn } fro
 
 const GROQ_KEYS = 'https://console.groq.com/keys'
 const GROQ_PRIVACY = 'https://groq.com/privacy-policy'
+const CF_DASHBOARD = 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai'
+const CF_SIGN_UP = 'https://dash.cloudflare.com/sign-up/workers-and-pages'
+const CF_PRIVACY = 'https://developers.cloudflare.com/workers-ai/platform/privacy/'
 
 /** "Replace" was tapped: the field comes back over a saved key. */
 let replacing = false
+let replacingCf = false
+
+/** A key for the models outside is saved, Groq's or Cloudflare's (which takes over when Groq's limit is out, or does it all alone). */
+export const remoteKey = (v: AppView): boolean => v.keys.groq.set || v.keys.cloudflare.set
+
+/** A key's check as a few words. */
+function stateOf(check: string | undefined): string {
+  return check === 'checking' ? t('apikeys.checking') : check === 'bad' ? t('apikeys.bad') : check === 'offline' ? t('apikeys.offline') : check === 'ok' ? t('apikeys.works') : ''
+}
+
+/** Cloudflare's key: saved (the token's last four letters), or the account's id and the token to paste, with the steps to get them. */
+function cloudflareKeyRows(v: AppView): HTMLElement[] {
+  const k = v.keys.cloudflare
+  if (k.set && !replacingCf) {
+    const state = stateOf(k.check)
+    return [
+      row(
+        t('apikeys.cfKey'),
+        [el('small', { class: k.check === 'bad' ? 'kstate bad' : k.check === 'ok' ? 'kstate ok' : 'kstate' }, t('apikeys.saved', { tail: k.tail ?? '' }), state ? ` · ${state}` : '')],
+        el(
+          'span',
+          { class: 'kchg' },
+          linkBtn(t('apikeys.checkAgain'), () => post({ type: 'checkKey', service: 'cloudflare' })),
+          linkBtn(t('apikeys.replace'), () => {
+            replacingCf = true
+            redraw()
+          }),
+          linkBtn(t('apikeys.delete'), () => post({ type: 'removeKey', service: 'cloudflare' })),
+        ),
+      ),
+    ]
+  }
+  const input = (placeholder: string, label: string, type: string) =>
+    el('input', { type, class: 'field wide', placeholder, autocomplete: 'off', spellcheck: 'false', 'aria-label': label })
+  const account = input('0123456789abcdef…', t('apikeys.cfAccount'), 'text')
+  const token = input('…', t('apikeys.cfToken'), 'password')
+  const send = () => {
+    const key = credentialOf(account.value, token.value)
+    if (!key) {
+      ;(account.value.trim() ? token : account).focus()
+      return post({ type: 'saveKey', service: 'cloudflare', key: `${account.value.trim()}:${token.value.trim()}` })
+    }
+    // Out of the page at once: main checks it with Cloudflare and keeps it encrypted.
+    account.value = ''
+    token.value = ''
+    replacingCf = false
+    post({ type: 'saveKey', service: 'cloudflare', key })
+  }
+  for (const field of [account, token]) {
+    field.addEventListener('keydown', event => {
+      if (event.key === 'Enter') send()
+      if (event.key === 'Escape' && replacingCf) {
+        event.preventDefault()
+        replacingCf = false
+        redraw()
+      }
+    })
+  }
+  const note = k.check === 'checking' ? t('apikeys.checking') : k.check === 'bad' ? t('apikeys.cfBad') : t('apikeys.notSaved')
+  return [
+    row(t('apikeys.cfKey'), [el('small', { class: k.check === 'bad' ? 'kstate bad' : 'kstate' }, note)], null),
+    el(
+      'ol',
+      { class: 'steps' },
+      el('li', {}, link(CF_SIGN_UP, t('apikeys.cfStep1')), t('apikeys.cfStep1Rest')),
+      el('li', {}, link(CF_DASHBOARD, t('apikeys.cfStep2')), t('apikeys.cfStep2Rest')),
+      el('li', {}, t('apikeys.cfStep3'), el('span', { class: 'kline' }, account)),
+      el('li', {}, t('apikeys.cfStep4'), el('span', { class: 'kline' }, el('span', { class: 'kchg' }, token, btn(t('apikeys.save'), send, 'primary')))),
+    ),
+  ]
+}
+
+/** Cloudflare's free day: spent in the last 24 hours, or out until 00:00 UTC. */
+function cloudflareDayRow(v: AppView): HTMLElement {
+  const d = v.keys.cloudflareDay
+  if (d.out) return row(t('apikeys.cfDay'), [t('apikeys.cfDayOut')], null)
+  return row(t('apikeys.cfDay'), [t('apikeys.cfDayUsed', { n: numberText(d.neurons), of: numberText(10_000), m: numberText(d.minutes) })], null)
+}
+
+/** Cloudflare as Groq's backup (2026-12-16): what it does, its key, its free day, what leaves the computer. */
+function cloudflareSection(v: AppView): HTMLElement[] {
+  return [
+    grp('Cloudflare'),
+    el('p', { class: 'para' }, t(v.keys.groq.set ? 'apikeys.cfWhat' : 'apikeys.cfAlone')),
+    ...cloudflareKeyRows(v),
+    ...(v.keys.cloudflare.set ? [cloudflareDayRow(v)] : []),
+    aside('cloud', t('apikeys.cfLeaves'), ' ', link(CF_PRIVACY, t('apikeys.cfPrivacy'))),
+  ]
+}
 
 /** The free day spent, per model used today: requests, and the sound or the words. */
 function usageRows(v: AppView): HTMLElement[] {
@@ -26,7 +119,7 @@ function usageRows(v: AppView): HTMLElement[] {
 /** The key's line: saved (its last four letters and how its check went), or the field to paste one into. */
 function groqKeyRow(v: AppView): HTMLElement[] {
   const k = v.keys.groq
-  const state = k.check === 'checking' ? t('apikeys.checking') : k.check === 'bad' ? t('apikeys.bad') : k.check === 'offline' ? t('apikeys.offline') : k.check === 'ok' ? t('apikeys.works') : ''
+  const state = stateOf(k.check)
   if (k.set && !replacing) {
     return [
       row(
@@ -104,18 +197,15 @@ export function groqPage(v: AppView, again: () => void): HTMLElement[] {
   const out: HTMLElement[] = [el('p', { class: 'para' }, t('apikeys.groqWhat')), aside('info', t('apikeys.price'))]
   if (!v.keys.usable) out.push(warn(t('apikeys.noEncryption')))
   out.push(...groqKeyRow(v))
-  if (v.keys.groq.set) {
+  if (remoteKey(v)) {
     out.push(
       card('cloud', t('apikeys.useGroq'), [t('apikeys.useGroqNote')], all ? linkBtn(t('apikeys.useNone'), () => post({ type: 'useGroq', on: false })) : btn(t('apikeys.useAll'), () => post({ type: 'useGroq', on: true }), 'primary')),
       ...partRows(s),
-      grp(t('apikeys.usage')),
-      ...usageRows(v),
     )
   }
-  out.push(
-    aside('cloud', t('apikeys.leaves'), ' ', link(GROQ_PRIVACY, t('apikeys.privacy'))),
-    aside('lock', t('apikeys.safe')),
-  )
+  if (v.keys.groq.set) out.push(grp(t('apikeys.usage')), ...usageRows(v))
+  out.push(aside('cloud', t('apikeys.leaves'), ' ', link(GROQ_PRIVACY, t('apikeys.privacy'))))
+  out.push(...cloudflareSection(v), aside('lock', t('apikeys.safe')))
   return out
 }
 
@@ -132,7 +222,7 @@ export function groqKeyRows(v: AppView, again: () => void): HTMLElement[] {
 
 /** Groq's line on Models: what goes there now, else that it is off or has no key. */
 export function groqValue(v: AppView): string {
-  if (!v.keys.groq.set) return t('models.whereGroqNoKey')
+  if (!remoteKey(v)) return t('models.whereGroqNoKey')
   const r = v.settings.remote
   const parts = [
     ...(r.dictate ? [t('models.groqDictate')] : []),
@@ -144,13 +234,14 @@ export function groqValue(v: AppView): string {
 }
 
 /** Groq works for something now: its line is marked. */
-export const groqOn = (v: AppView): boolean => v.keys.groq.set && v.keys.groq.check !== 'bad' && Object.values(v.settings.remote).some(Boolean)
+export const groqOn = (v: AppView): boolean =>
+  ((v.keys.groq.set && v.keys.groq.check !== 'bad') || (v.keys.cloudflare.set && v.keys.cloudflare.check !== 'bad')) && Object.values(v.settings.remote).some(Boolean)
 
 /** Groq does the language model's work (Talk, Check, text editing): pages then ask for no model here. */
-export const groqLlm = (v: AppView): boolean => v.keys.groq.set && v.settings.remote.llm
+export const groqLlm = (v: AppView): boolean => remoteKey(v) && v.settings.remote.llm
 
 /** Groq hears dictated phrases: their keys work with no speech engine here (notes and Talk still need it). */
-export const groqDictate = (v: AppView): boolean => v.keys.groq.set && v.settings.remote.dictate
+export const groqDictate = (v: AppView): boolean => remoteKey(v) && v.settings.remote.dictate
 
 /** Groq reads a screenshot's text (Windows when it cannot). */
-export const groqScreen = (v: AppView): boolean => v.keys.groq.set && !!v.settings.remote.screen
+export const groqScreen = (v: AppView): boolean => remoteKey(v) && !!v.settings.remote.screen

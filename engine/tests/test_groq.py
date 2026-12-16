@@ -370,3 +370,99 @@ def test_a_library_made_before_gains_the_column(tmp_path):
     con.close()
     s = Store(root)
     assert s.row("a")["title"] == "Old" and "by" not in s.row("a") and "by" not in s.list()[0]
+
+
+# ------------------------------------------------------------ Cloudflare, Groq's backup (2026-12-16)
+
+CLOUDFLARE = "0123456789abcdef0123456789abcdef:cf_secret_token_abcdefghij"
+
+
+class FakeCloudflare:
+    """Cloudflare's answers in turn; records what was asked."""
+
+    def __init__(self, *answers):
+        self.answers = list(answers)
+        self.asked = []
+
+    def __call__(self, account, token, payload, timeout):
+        self.asked.append({"account": account, "token": token, "payload": payload})
+        a = self.answers.pop(0)
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+
+def cf_answer(words, text, language="ru"):
+    segment = {"start": words[0][1], "end": words[-1][2], "text": text, "avg_logprob": -0.2, "no_speech_prob": 0.01,
+               "words": [{"word": w, "start": a, "end": b} for w, a, b in words]}
+    body = {"success": True, "result": {"text": text, "transcription_info": {"language": language, "duration": 2.0}, "segments": [segment]}}
+    return 200, {}, json.dumps(body).encode()
+
+
+def test_the_cloudflare_key_is_parsed_and_a_bad_one_refused():
+    assert asr.parse_cloudflare(CLOUDFLARE) == ("0123456789abcdef0123456789abcdef", "cf_secret_token_abcdefghij")
+    for bad in ("", "nocolon", "XYZ:cf_secret_token_abcdefghij", "0123456789abcdef0123456789abcdef:short"):
+        assert asr.parse_cloudflare(bad) is None
+
+
+def test_a_long_groq_limit_sends_the_piece_to_cloudflare(speech):
+    speech[:] = [chunk(0, 2)]
+    slept = []
+    post = FakeGroq((429, {"retry-after": "864"}, b"{}"))
+    cf = FakeCloudflare(cf_answer([("Привет", 0.1, 0.6)], "Привет."))
+    g = groq(post, sleep=slept.append, clock=lambda: 1000.0, backup=CLOUDFLARE, cf_post=cf)
+    segments, language = g.transcribe(tone(3, []), None, "Kryakl")
+    assert slept == [] and language == "ru"
+    assert [w["word"] for s in segments for w in s["words"]] == [" Привет."]
+    payload = cf.asked[0]["payload"]
+    assert payload["initial_prompt"] == "Kryakl." and "language" not in payload and payload["audio"]
+    assert g.stats["cloudflare"] == 1
+
+
+def test_a_short_groq_limit_is_still_waited_for(speech):
+    speech[:] = [chunk(0, 2)]
+    slept = []
+    post = FakeGroq((429, {"retry-after": "7"}, b"{}"), answer([("Hello", 0.1, 0.5)], "Hello."))
+    cf = FakeCloudflare()
+    g = groq(post, sleep=slept.append, clock=lambda: 1000.0, backup=CLOUDFLARE, cf_post=cf)
+    g.transcribe(tone(3, []), None, "")
+    assert slept == [7.0] and cf.asked == []
+
+
+def test_cloudflare_out_for_the_day_falls_back_to_waiting_for_groq(speech):
+    speech[:] = [chunk(0, 2)]
+    slept = []
+    post = FakeGroq((429, {"retry-after": "864"}, b"{}"), answer([("Hello", 0.1, 0.5)], "Hello."))
+    cf = FakeCloudflare((429, {}, b'{"errors":[{"code":4006,"message":"you have used up your daily free allocation of 10,000 neurons"}]}'))
+    g = groq(post, sleep=slept.append, clock=lambda: 1000.0, backup=CLOUDFLARE, cf_post=cf)
+    segments, _ = g.transcribe(tone(3, []), None, "")
+    assert slept == [864.0] and segments[0]["text"] == "Hello."
+    assert g._backup_out == asr.next_utc_day(1000.0)
+
+
+def test_only_a_cloudflare_key_sends_everything_there(speech):
+    speech[:] = [chunk(0, 2)]
+    cf = FakeCloudflare(cf_answer([("Hello", 0.1, 0.5)], "Hello.", "en"))
+    g = asr.GroqWhisper("", backup=CLOUDFLARE, cf_post=cf, encode=lambda s: (b"x" * 10, "piece.flac", "audio/flac"))
+    segments, language = g.transcribe(tone(3, []), "en", "")
+    assert language == "en" and segments[0]["text"] == "Hello." and cf.asked[0]["payload"]["language"] == "en"
+
+
+def test_a_long_piece_goes_to_cloudflare_in_parts_with_their_times(speech, monkeypatch):
+    monkeypatch.setattr(asr, "CF_PART", 20.0)
+    speech[:] = [chunk(0, 50)]
+    cf = FakeCloudflare(*(cf_answer([("слово", 1.0, 1.5)], "слово") for _ in range(6)))
+    g = asr.GroqWhisper("", backup=CLOUDFLARE, cf_post=cf, encode=lambda s: (b"x" * 10, "piece.flac", "audio/flac"))
+    segments, _ = g.transcribe(tone(51, []), None, "")
+    starts = [w["start"] for s in segments for w in s["words"]]
+    # Each part at most 20 s, cut in its last 10: three to five parts, each word at its part's place in the recording.
+    assert 3 <= len(cf.asked) <= 5 and len(starts) == len(cf.asked)
+    assert starts[0] == 1.0 and all(9.9 <= b - a <= 20.1 for a, b in zip(starts, starts[1:])), starts
+
+
+def test_the_cloudflare_token_never_reaches_the_log(speech, caplog):
+    speech[:] = [chunk(0, 2)]
+    cf = FakeCloudflare((403, {}, b"{}"))
+    post = FakeGroq((429, {"retry-after": "864"}, b"{}"), answer([("Hi", 0.1, 0.5)], "Hi."))
+    groq(post, sleep=lambda s: None, clock=lambda: 1000.0, backup=CLOUDFLARE, cf_post=cf).transcribe(tone(3, []), None, "")
+    assert "cf_secret_token" not in caplog.text

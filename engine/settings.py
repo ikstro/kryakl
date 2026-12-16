@@ -103,7 +103,7 @@ def defaults() -> dict:
 
 # Keys the engine holds in memory only (2026-11-23): given by Kryakl in the environment at the start or in
 # PUT /settings `secrets`, never written to speech.json or a log. An empty variable is none given.
-SECRETS = {"hfToken": "KRYA_HF_TOKEN", "groqKey": "KRYA_GROQ_KEY"}
+SECRETS = {"hfToken": "KRYA_HF_TOKEN", "groqKey": "KRYA_GROQ_KEY", "cloudflareKey": "KRYA_CLOUDFLARE_KEY"}
 
 
 def adopt_altype(file: Path = SETTINGS_FILE, old: Path = ALTYPE_SETTINGS) -> None:
@@ -416,7 +416,7 @@ class Settings:
             return self._secrets.get(name, "")
 
     def set_secrets(self, raw) -> set[str]:
-        """Keys from PUT /settings `secrets` ({hfToken?, groqKey?}, '' removes one), held in memory only;
+        """Keys from PUT /settings `secrets` ({hfToken?, groqKey?, cloudflareKey?}, '' removes one), held in memory only;
         the names given. A Hugging Face key saved in the file before goes from it."""
         given: set[str] = set()
         with self._lock:

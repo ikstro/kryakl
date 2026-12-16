@@ -12,9 +12,10 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
-export type KeyService = 'groq' | 'huggingface'
+/** `cloudflare`: the account's id and an API token, kept together as "<account>:<token>" (cloudflare.ts). */
+export type KeyService = 'groq' | 'huggingface' | 'cloudflare'
 
-export const KEY_SERVICES: readonly KeyService[] = ['groq', 'huggingface']
+export const KEY_SERVICES: readonly KeyService[] = ['groq', 'huggingface', 'cloudflare']
 
 /** What Windows does for the store; safeStorage in the app, a stand-in in tests. */
 export type Protect = {
@@ -32,6 +33,7 @@ export type KeyView = { set: boolean; tail?: string; check?: KeyCheck }
 const SHAPES: Record<KeyService, RegExp> = {
   groq: /^gsk_[A-Za-z0-9]{8,190}$/,
   huggingface: /^hf_[A-Za-z0-9]{8,190}$/,
+  cloudflare: /^[a-f0-9]{32}:[A-Za-z0-9_-]{20,200}$/,
 }
 
 /** Whether `key` looks like a key of `service`; whether the service takes it is asked live. */

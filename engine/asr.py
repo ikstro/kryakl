@@ -581,6 +581,80 @@ LANGUAGE_NAMES = {
 }
 
 
+# Cloudflare Workers AI, Groq's backup (2026-12-16): the same Whisper (large-v3 turbo) by the person's own
+# account, asked for a piece when Groq's limit is out for longer than GROQ_HAND_OVER, or for every piece when
+# only Cloudflare's key is given. Its free day (10,000 neurons, 46.63 a minute of sound, about 214 minutes) is
+# reset at 00:00 UTC. The audio goes base64 in JSON, so a piece is sent in parts of at most CF_PART seconds.
+CF_MODEL = "@cf/openai/whisper-large-v3-turbo"
+CF_URL = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/" + CF_MODEL
+CF_PART = 120.0             # seconds of speech one request to Cloudflare carries at most
+CF_TIMEOUT = 120            # seconds for one request
+GROQ_HAND_OVER = 60.0       # a Groq limit longer than this sends the piece to Cloudflare instead of waiting
+
+
+class CloudflareOut(Exception):
+    """Cloudflare could not take the piece (its day out, the token refused, no answer): Groq is waited for."""
+
+
+def parse_cloudflare(value: str) -> tuple[str, str] | None:
+    """Cloudflare's key as Kryakl keeps it, "<account id>:<token>"; None when it is not that."""
+    import re
+
+    account, _, token = (value or "").strip().partition(":")
+    if re.fullmatch(r"[a-f0-9]{32}", account) and re.fullmatch(r"[A-Za-z0-9_-]{20,200}", token):
+        return account, token
+    return None
+
+
+def cloudflare_post(account: str, token: str, payload: dict, timeout: float = CF_TIMEOUT) -> tuple[int, dict, bytes]:
+    """One JSON POST to Cloudflare's Whisper: (status, headers in lower case, body). A network error raises
+    OSError. The token goes in the header alone."""
+    import urllib.error
+    import urllib.request
+
+    request = urllib.request.Request(CF_URL.format(account=account), data=json.dumps(payload).encode(), method="POST", headers={
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "User-Agent": "Kryakl",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as answer:
+            return answer.status, {k.lower(): v for k, v in answer.headers.items()}, answer.read()
+    except urllib.error.HTTPError as error:
+        try:
+            content = error.read()
+        except OSError:
+            content = b""
+        return error.code, {k.lower(): v for k, v in (error.headers or {}).items()}, content
+
+
+def next_utc_day(now: float) -> float:
+    """The epoch second of the next 00:00 UTC, when Cloudflare's free day starts again."""
+    import datetime as _dt
+
+    day = _dt.datetime.fromtimestamp(now, _dt.timezone.utc).date() + _dt.timedelta(days=1)
+    return _dt.datetime(day.year, day.month, day.day, tzinfo=_dt.timezone.utc).timestamp()
+
+
+def cloudflare_answer(result: dict, offset: float) -> dict:
+    """Cloudflare's Whisper result as Groq's verbose_json, its times moved by `offset` seconds: segments_of reads it."""
+    info = result.get("transcription_info") or {}
+    segments, words = [], []
+    for s in result.get("segments") or []:
+        if not isinstance(s, dict):
+            continue
+        segments.append({
+            "start": float(s.get("start") or 0.0) + offset, "end": float(s.get("end") or 0.0) + offset,
+            "text": str(s.get("text") or ""),
+            "no_speech_prob": float(s.get("no_speech_prob") or 0.0), "avg_logprob": float(s.get("avg_logprob") or 0.0),
+        })
+        for w in s.get("words") or []:
+            if isinstance(w, dict) and "start" in w and "end" in w:
+                words.append({"word": str(w.get("word", "")), "start": float(w["start"]) + offset, "end": float(w["end"]) + offset})
+    return {"text": str(result.get("text") or ""), "language": info.get("language"), "duration": float(info.get("duration") or 0.0),
+            "segments": segments, "words": words}
+
+
 class GroqRejected(Exception):
     """Groq did not accept the key (401, 403): the job fails, nothing local is tried."""
 
@@ -795,21 +869,85 @@ class GroqWhisper:
     device = "groq"
     compute = None
 
-    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None):
+    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = "", cf_post=None):
         import time as _time
 
         self._key = key
         self._post = post
+        # Cloudflare, Groq's backup: its account and token, and until when its free day is out.
+        self._backup = parse_cloudflare(backup)
+        self._cf_post = cf_post
+        self._backup_out = 0.0
         self._sleep = sleep or _time.sleep
         self._clock = clock or _time.time
         self.on_wait = on_wait
         self._encode = encode
         # For speech.log's one line a job: never the words, never the key.
-        self.stats = {"pieces": 0, "sent": 0.0, "waited": 0.0, "requests": 0}
+        self.stats = {"pieces": 0, "sent": 0.0, "waited": 0.0, "requests": 0, "cloudflare": 0}
 
     def summary(self) -> str:
         s = self.stats
-        return f"{s['pieces']} piece(s), {s['sent']:.0f} s of speech sent, {s['requests']} request(s), {s['waited']:.0f} s waited for Groq's limits"
+        return (f"{s['pieces']} piece(s), {s['sent']:.0f} s of speech sent, {s['requests']} request(s), "
+                f"{s['cloudflare']} of them to Cloudflare, {s['waited']:.0f} s waited for the limits")
+
+    def _cloudflare(self, piece: Piece, language: str | None, prompt: str) -> dict:
+        """The piece recognized by Cloudflare, in parts of at most CF_PART seconds, as one Groq-like answer.
+        Raises CloudflareOut when it cannot (its day is then out until 00:00 UTC, or the token refused)."""
+        import base64
+
+        if not self._backup or self._clock() < self._backup_out:
+            raise CloudflareOut("no Cloudflare just now")
+        account, token = self._backup
+        post = self._cf_post or cloudflare_post
+        samples, step = piece.samples, int(CF_PART * RATE)
+        parts, a = [], 0
+        while a < len(samples):
+            b = len(samples) if len(samples) - a <= step else _quietest(samples, a + step - 10 * RATE, a + step)
+            parts.append((a, b))
+            a = b
+        merged = {"text": "", "language": None, "duration": 0.0, "segments": [], "words": []}
+        for a, b in parts:
+            data, _, _ = self._file(samples[a:b])
+            payload = {"audio": base64.b64encode(data).decode("ascii"), "condition_on_previous_text": False}
+            if language:
+                payload["language"] = language
+            if prompt:
+                payload["initial_prompt"] = prompt
+            answer = None
+            for attempt in range(2):
+                self.stats["requests"] += 1
+                self.stats["cloudflare"] += 1
+                try:
+                    status, _, body = post(account, token, payload, CF_TIMEOUT)
+                except OSError as error:
+                    status, body = 0, _hide(f"{type(error).__name__}", token).encode()
+                if status == 200:
+                    try:
+                        answer = cloudflare_answer(json.loads(body).get("result") or {}, a / RATE)
+                    except (ValueError, AttributeError):
+                        raise CloudflareOut("Cloudflare's answer could not be read") from None
+                    break
+                text = body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body)
+                if status == 429 or "4006" in text or "daily free allocation" in text:
+                    self._backup_out = next_utc_day(self._clock()) if ("4006" in text or "daily" in text) else self._clock() + 60
+                    log.info("cloudflare: no room (HTTP %s), Groq is waited for", status)
+                    raise CloudflareOut("Cloudflare's free day is out")
+                if status in (401, 403):
+                    self._backup_out = self._clock() + 3600
+                    log.warning("cloudflare: the token was refused")
+                    raise CloudflareOut("Cloudflare refused the token")
+                if status and status < 500:
+                    raise CloudflareOut(f"Cloudflare refused a piece (HTTP {status})")
+                if attempt == 0:
+                    self._sleep(GROQ_RETRIES[0])
+            if answer is None:
+                raise CloudflareOut("no answer from Cloudflare")
+            merged["text"] = (merged["text"] + " " + answer["text"]).strip()
+            merged["language"] = merged["language"] or answer["language"]
+            merged["duration"] += answer["duration"]
+            merged["segments"] += answer["segments"]
+            merged["words"] += answer["words"]
+        return merged
 
     def _file(self, samples: np.ndarray) -> tuple[bytes, str, str]:
         """The piece as FLAC (WAV should PyAV fail), within Groq's size."""
@@ -842,6 +980,15 @@ class GroqWhisper:
             fields.append(("language", language))
         if prompt:
             fields.append(("prompt", prompt))
+        if not self._key:
+            # Cloudflare alone: its day out, the piece waits for the next one.
+            while True:
+                try:
+                    return self._cloudflare(piece, language, prompt)
+                except CloudflareOut:
+                    if self._clock() >= self._backup_out:
+                        raise GroqUnreachable("No connection to Cloudflare.") from None
+                    self._wait(self._backup_out - self._clock())
         data, filename, mime = self._file(piece.samples)
         post = self._post or groq_post
         failures = 0
@@ -862,6 +1009,13 @@ class GroqWhisper:
                 raise GroqRejected("Groq did not accept the saved key.")
             if status == 429:
                 wait = _retry_after(headers.get("retry-after"))
+                if wait > GROQ_HAND_OVER and self._backup:
+                    try:
+                        answer = self._cloudflare(piece, language, prompt)
+                        log.info("groq: the limit is reached for %.0f s, the piece went to Cloudflare", wait)
+                        return answer
+                    except CloudflareOut:
+                        pass
                 log.info("groq: the limit is reached, waiting %.0f s", wait)
                 self._wait(wait)
                 continue
