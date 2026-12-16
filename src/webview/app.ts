@@ -918,8 +918,8 @@ const SUBS: Record<SubId, Sub> = {
   meet: { title: () => t('meet.title'), body: meetPage },
   // The Hugging Face key lives where it is needed, once, to download the voices' model (2026-11-23, the owner).
   speakers: { title: () => t('page.speakers'), body: v => [...speakerRows(v), ...(hasPart(v, 'speakers') ? hfSection(v) : [])], valid: installed },
-  // Where the models run: Groq by the person's own key (2026-11-23, the owner: it belongs to Models, not to Settings).
-  groq: { title: () => 'Groq', body: v => groqPage(v, renderBody) },
+  // Where the models run: Groq, then DeepInfra, by the person's own keys (2026-11-23, the owner: it belongs to Models, not to Settings; 2026-12-16: "Cloud models", Groq and DeepInfra apart).
+  groq: { title: () => t('models.cloud'), body: v => groqPage(v, renderBody) },
   fixing: { title: () => t('page.fixing'), body: fixingPage },
   program: { title: () => programOpen, body: programPage, valid: () => !!programOpen },
   languages: { title: () => t('page.languages'), body: languagesPage },

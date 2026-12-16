@@ -28,7 +28,7 @@ export type DictateAsk = {
   signal?: AbortSignal
 }
 
-export type Dictated = { text: string; language: string; cut: string[]; asked: number }
+export type Dictated = { text: string; language: string; cut: string[]; asked: number; by?: string }
 
 const segmentsOf = (heard: Heard): HeardSegment[] => heard.segments.map(s => ({ start: s.start, end: s.end, text: s.text, avgLogprob: s.avgLogprob, noSpeech: s.noSpeech }))
 
@@ -55,5 +55,5 @@ export async function dictateByGroq(groq: Groq, ask: DictateAsk): Promise<Dictat
     heard = await hear(own)
   }
   const clean = cleanDictated(heard.text, { segments: segmentsOf(heard), seconds: heard.seconds })
-  return { text: correct(clean.text, ask.vocabulary, ask.ordinary).trim(), language: heard.language && ask.expected.includes(heard.language) ? heard.language : '', cut: clean.cut, asked }
+  return { text: correct(clean.text, ask.vocabulary, ask.ordinary).trim(), language: heard.language && ask.expected.includes(heard.language) ? heard.language : '', cut: clean.cut, asked, by: heard.by }
 }

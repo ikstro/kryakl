@@ -7,6 +7,7 @@
 import { t, type Key } from '../i18n'
 import { engineMessage } from '../i18n/engine'
 import type { DictationMode, ToView, TutorHost } from '../protocol'
+import { draftTail } from '../drafttail'
 import { el } from './dom'
 import { GROQ_SPEECH, speechModelName } from '../remote/plan'
 import { lucide } from './lucide'
@@ -47,6 +48,9 @@ let sounds = false
 let remote = false
 /** A phrase heard by Groq that the engine here previews while it is spoken: its words, not Groq's pieces, are shown meanwhile. */
 let preview = false
+/** While such a phrase is spoken: the preview's words, and Groq's text so far, which is what will be typed. */
+let previewText = ''
+let groqText = ''
 
 /** Dictation's two sounds: recording began, the text is typed. Made once, so the second play does not load again. */
 const SOUNDS = { start: new Audio('dictation-start.wav'), done: new Audio('dictation-done.wav') }
@@ -108,7 +112,12 @@ function onStatus(status: StreamStatus): void {
   if (fetching) time.textContent = t('dict.gettingModel', { pct: Math.round((model?.progress ?? 0) * 100) })
   time.classList.toggle('fetch', fetching)
   const text = status.heard.trim()
-  if (text && text !== said) {
+  if (remote && preview && recorder) {
+    if (text && text !== previewText) {
+      previewText = text
+      drawHeard(words)
+    }
+  } else if (text && text !== said) {
     said = text
     words.textContent = text
     words.classList.remove('waiting')
@@ -121,8 +130,16 @@ function onStatus(status: StreamStatus): void {
 /** Groq's text so far: in the panel while it records, and in the busy panel after the key while the last pieces come. */
 function heardByGroq(heard: string, pending: number): void {
   if (!remote) return
-  // While it records, this computer's preview is what shows; Groq's text takes over after the key.
-  if (recorder) return preview ? undefined : onStatus({ heard, pending })
+  // While it records, Groq's text so far shows as it is, and the preview's words past it as a draft.
+  if (recorder && preview) {
+    const text = heard.trim()
+    if (text && text !== groqText && words) {
+      groqText = text
+      drawHeard(words)
+    }
+    return
+  }
+  if (recorder) return onStatus({ heard, pending })
   const text = heard.trim()
   if (!text || !root.classList.contains('busy')) return
   said = text
@@ -130,6 +147,19 @@ function heardByGroq(heard: string, pending: number): void {
   if (shown) shown.textContent = text
   else root.prepend(wordsOf(text))
   toEnd(root.querySelector<HTMLElement>('.words')!)
+}
+
+/**
+ * A phrase going to Groq, with this computer's preview: Groq's text (what is typed) in the text's colour, the
+ * preview's words past it muted, as a draft; the whole preview muted until Groq's first piece.
+ */
+function drawHeard(into: HTMLElement): void {
+  const tail = draftTail(groqText, previewText)
+  said = [groqText, tail].filter(Boolean).join(' ')
+  if (!said) return
+  into.replaceChildren(...(groqText ? [groqText] : []), ...(groqText && tail ? [' '] : []), ...(tail ? [el('span', { class: 'draft' }, tail)] : []))
+  into.classList.remove('waiting')
+  toEnd(into)
 }
 
 /** The wave of the last three seconds of sound (wave.ts). */
@@ -181,6 +211,7 @@ async function start(next: DictationMode, session?: string, expected: string[] =
   sounds = sound
   remote = byGroq
   preview = byGroq && !!session
+  previewText = groqText = ''
   recorder =
     mode === 'note'
       ? new ChunkRecorder(host.call, { source: 'note', slice: 2000 })
@@ -216,7 +247,10 @@ async function stop(): Promise<void> {
   recorder = undefined
   if (!r) return
   const behind = dot?.classList.contains('behind')
-  show('busy', said ? wordsOf(said) : null, el('span', { class: 'spin' }), el('span', { class: 'what' }, mode === 'note' ? t('dict.savingNote') : behind ? t('dict.catchingUp') : mode === 'check' ? t('common.checking') : t('dict.typing')))
+  // Groq's text and the draft past it stay apart until Groq's whole text replaces them (heardByGroq).
+  const shown = said ? wordsOf(said) : null
+  if (shown && remote && preview) drawHeard(shown)
+  show('busy', shown, el('span', { class: 'spin' }), el('span', { class: 'what' }, mode === 'note' ? t('dict.savingNote') : behind ? t('dict.catchingUp') : mode === 'check' ? t('common.checking') : t('dict.typing')))
   busy = r
   try {
     if (r instanceof ChunkRecorder) host.post({ type: 'dictationNote', id: await r.finish() })

@@ -511,6 +511,56 @@ describe('a phrase heard by Groq while it is spoken', () => {
     windows.length = 0
   })
 
+  it('goes to this computer from the start while Groq\'s limit is out, and says so once', async () => {
+    const calls: [string, string, unknown][] = []
+    const call = vi.fn(async (method: string, route: string, body?: unknown) => (calls.push([method, route, body]), { ok: true, data: { id: 'here' } }))
+    const stream = vi.fn()
+    const d = new Dictation({
+      page: 'dictation.html',
+      preload: 'preload.js',
+      query: () => ({}),
+      speech: { installed: true, ready: true, previewModel: 'parakeet-tdt-0.6b-v3', call },
+      remote: { on: () => true, waits: () => 864_000, hear: vi.fn(), stream },
+      paste: async () => undefined,
+      editing: () => false,
+      polish: (text: string) => text,
+      space: () => true,
+      sound: () => false,
+      capturing: () => false,
+      languageOf: () => 'ru',
+      expected: () => ['ru', 'en'],
+      warm: vi.fn(async () => {}),
+      offset: () => ({ dx: 0, dy: 0 }),
+      panel: () => true,
+      trayPoint: () => ({ x: 1900, y: 1060 }),
+      log: { add: vi.fn() },
+      logged: vi.fn(),
+      onChange: vi.fn(),
+      moved: vi.fn(),
+    } as unknown as DictationOptions)
+    const notes: (string | undefined)[] = []
+    for (let i = 0; i < 2; i++) {
+      d.press('type', 'Control+Alt+D')
+      await settle()
+      const badge = windows[windows.length - 1]!
+      d.onMessage({ type: 'dictationReady' })
+      const views = () => (badge as unknown as { webContents: { send: { mock: { calls: [string, ToView][] } } } }).webContents.send.mock.calls.map(c => c[1])
+      // The engine's own session, no preview and nothing for Groq.
+      expect(views().filter(m => m.type === 'dictation').pop()).toMatchObject({ command: 'start', session: 'here' })
+      expect(views().filter(m => m.type === 'dictation').pop()).not.toHaveProperty('remote')
+      d.press('type', 'Control+Alt+D')
+      d.onMessage({ type: 'dictationText', mode: 'type', text: 'привет', language: 'ru', sure: 1 })
+      await settle()
+      const done = views().filter(m => m.type === 'dictationDone').pop() as { note?: string } | undefined
+      notes.push(i === 0 ? done?.note : views().filter(m => m.type === 'dictationDone').length > 1 ? 'again' : undefined)
+    }
+    expect(stream).not.toHaveBeenCalled()
+    expect(calls.every(c => (c[2] as { device?: string } | undefined)?.device === undefined)).toBe(true)
+    expect(notes[0]).toMatch(/Groq/)
+    expect(notes[1]).toBeUndefined()
+    windows.length = 0
+  })
+
   it('types nothing once Esc dropped it', async () => {
     let answer: (value: { text: string; language: string }) => void = () => undefined
     const { d, stream, typed } = streaming(() => new Promise(resolve => (answer = resolve)))

@@ -155,10 +155,27 @@ def phantoms(text: str, sound: Sound, dictation: bool) -> list[tuple[int, int]]:
             if not (whole and (dictation or sound.weak)):
                 break
         else:
+            # A sign-off glued to the last words with no full stop between, "…проанализирую почему Продолжение
+            # следует..." (2026-12-16): only in dictation, only from a word that opens with a capital.
+            tail = _sign_off_tail(last) if dictation else -1
+            if tail > 0:
+                cut.append((a + tail, b))
             break
         cut.append((a, b))
         sentences.pop()
+    if dictation:
+        # A sign-off in the middle, where the person only paused (2026-12-16): a sentence of nothing else goes.
+        cut += [(a, b) for a, b in sentences if _is(SIGN_OFFS, text[a:b])]
     return _merge(cut)
+
+
+def _sign_off_tail(sentence: str) -> int:
+    """Where a sign-off opens inside the end of a sentence (a capital after a word), else -1."""
+    for m in re.finditer(r"[\w,]\s+(?=[^\W\d_])", sentence):
+        at = m.end()
+        if sentence[at].isupper() and _is(SIGN_OFFS, sentence[at:]):
+            return at
+    return -1
 
 
 def _without(text: str, spans: list[tuple[int, int]]) -> str:

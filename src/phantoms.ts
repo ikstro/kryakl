@@ -96,6 +96,12 @@ const is = (patterns: RegExp[], sentence: string): boolean => {
   return patterns.some((p) => p.test(s))
 }
 
+/** Where a sign-off opens inside the end of a sentence (a word with a capital after a word), else -1. */
+function signOffTail(sentence: string): number {
+  for (const m of sentence.matchAll(/(?<=[\p{L}\p{N},]\s+)\p{Lu}/gu)) if (is(SIGN_OFFS, sentence.slice(m.index!))) return m.index!
+  return -1
+}
+
 function merge(spans: Span[]): Span[] {
   const out: Span[] = []
   for (const [a, b] of [...spans].sort((x, y) => x[0] - y[0] || x[1] - y[1])) {
@@ -135,12 +141,41 @@ function phantoms(text: string, sound: Sound, dictation: boolean): { spans: Span
     } else if (is(MURMURS, last)) {
       if (!(alone && (dictation || weak(sound)))) break
       label = 'murmur'
-    } else break
+    } else {
+      // A sign-off glued to the person's last words with no full stop between, "…проанализирую почему Продолжение
+      // следует..." (2026-12-16, a phrase dictated by Groq): only in dictation, only from a word that opens with a capital.
+      const tail = dictation ? signOffTail(last) : -1
+      if (tail > 0) {
+        cut = [...cut, [a + tail, b]]
+        labels.push('sign-off')
+      }
+      break
+    }
     cut = [...cut, [a, b]]
     labels.push(label)
     sentences.pop()
   }
   return { spans: merge(cut), labels }
+}
+
+/**
+ * A sign-off in the middle of a dictated phrase, where the person only paused ("…это? Продолжение следует... Нам
+ * в минус", 2026-12-16, DeepInfra): a sentence that is nothing but a video's sign-off goes wherever it stands.
+ * Said inside a sentence of the person's own ("продолжение следует читать во второй главе") it is no whole
+ * sign-off and stays.
+ */
+function middleSignOffs(text: string, found: { spans: Span[]; labels: string[] }): { spans: Span[]; labels: string[] } {
+  const spans = [...found.spans]
+  const labels = [...found.labels]
+  const inside = (a: number, b: number): boolean => found.spans.some(([x, y]) => x <= a && b <= y)
+  for (const m of text.matchAll(SENTENCE)) {
+    const span: Span = [m.index!, m.index! + m[0].length]
+    if (!inside(...span) && is(SIGN_OFFS, m[0])) {
+      spans.push(span)
+      labels.push('sign-off')
+    }
+  }
+  return { spans: merge(spans), labels }
 }
 
 function stripChars(s: string, chars: string): string {
@@ -176,7 +211,8 @@ export function cleanDictated(text: string, o: { segments?: readonly HeardSegmen
         endWeak: segments.length > 1 && weak({ noSpeech: segments.at(-1)!.noSpeech, logprob: segments.at(-1)!.avgLogprob }),
       }
     : { seconds: o.seconds, noSpeech: 0, logprob: 0 }
-  const { spans, labels } = phantoms(text, sound, true)
+  const found = phantoms(text, sound, true)
+  const { spans, labels } = middleSignOffs(text, found)
   const cleaned = spans.length ? without(text, spans) : text
   const mended = mend(cleaned)
   return { text: mended.text, cut: [...labels, ...mended.labels] }

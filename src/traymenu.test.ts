@@ -149,14 +149,14 @@ describe('the tray menu', () => {
 
 describe('Groq in the tray menu', () => {
   const usage: UsageView[] = [
-    { model: 'whisper-large-v3', day: spent(120, 840), hour: none },
-    { model: 'openai/gpt-oss-120b', day: spent(250, 0, 30_000), hour: none, left: 700, limit: 1000 },
+    { model: 'whisper-large-v3', day: spent(12, 840), hour: none },
+    { model: 'openai/gpt-oss-120b', day: spent(25, 0, 30_000), hour: none, left: 70, limit: 100 },
     { model: 'qwen/qwen3.8-27b', day: none, hour: none },
   ]
 
   test('the busiest model\'s share of its free day: requests, sound or words, counted here', () => {
-    expect(dayShare(usage[0] as UsageView)).toBeCloseTo(0.06)
-    // 250 of 1000 counted here; what Groq's headers say is left is shown, never counted.
+    expect(dayShare(usage[0] as UsageView)).toBeCloseTo(0.12)
+    // 25 of 100 counted here; what Groq's headers say is left is shown, never counted.
     expect(dayShare(usage[1] as UsageView)).toBeCloseTo(0.25)
     expect(dayPercent(usage)).toBe(25)
     expect(dayPercent([{ model: 'whisper-large-v3', day: spent(1), hour: none }])).toBe(1)
@@ -164,9 +164,9 @@ describe('Groq in the tray menu', () => {
   })
 
   test('a header saying nothing is left makes no 100 %; a refusal does', () => {
-    // 2026-12-15: 167 phrases of 2,000, Groq taking every one, and the tray said 100 %.
-    const day = spent(167, 1858)
-    expect(dayPercent([{ model: 'whisper-large-v3', day, hour: none, left: 0, limit: 2000 }])).toBe(8)
+    // 2026-12-15: the headers said nothing left while Groq went on taking phrases, and the tray said 100 %.
+    const day = spent(60, 700)
+    expect(dayPercent([{ model: 'whisper-large-v3', day, hour: none, left: 0, limit: 100 }])).toBe(60)
     expect(dayPercent([{ model: 'whisper-large-v3', day, hour: none, out: true }])).toBe(100)
   })
 
@@ -178,15 +178,24 @@ describe('Groq in the tray menu', () => {
     expect(labels(items).indexOf(groq.label)).toBe(labels(items).indexOf('Dictated phrases') + 1)
     const rows = submenu(groq)
     expect(labels(rows)).toEqual([
-      `Dictation: requests: 120 of ${numberText(2000)} · sound: 14 min of 8 h 0 min`,
-      `Translation and checking: requests: 250 of ${numberText(1000)} · words: 30K of 200K tokens`,
-      '    Groq says 700 requests are left today, use outside Kryakl included',
+      `Dictation: requests: 12 of ${numberText(100)} · sound: 14 min of 2 h 0 min`,
+      `Translation and checking: requests: 25 of ${numberText(100)} · words: 30K of 200K tokens`,
+      '    Groq says 70 requests are left today, use outside Kryakl included',
       '—',
       'Groq settings…',
     ])
     click(rows[0] as MenuItemConstructorOptions)
     click(rows[4] as MenuItemConstructorOptions)
     expect(act.command.mock.calls).toEqual([['groq'], ['groq']])
+  })
+
+  test('dictation out for its limit: the head says when it is back, and so does its line', () => {
+    setUiLanguage('en')
+    const back = new Date()
+    back.setHours(23, 50, 0, 0)
+    const out = [{ model: 'whisper-large-v3', day: { requests: 100, seconds: 1240, tokens: 0 }, hour: { requests: 0, seconds: 0, tokens: 0 }, out: true, until: back.getTime() }]
+    const groq = item(trayMenuTemplate(view({ groq: out }), actions()), 'Groq: the free limit for dictation is used up, back at 23:50')
+    expect(labels(submenu(groq))[0]).toBe(`Dictation: limit used up, back at 23:50 · requests: 100 of ${numberText(100)}`)
   })
 
   test('nothing used yet says so', () => {

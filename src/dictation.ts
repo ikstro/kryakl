@@ -25,7 +25,7 @@ import type { Capture } from './dictcapture'
 import type { DictationLog } from './dictationlog'
 import { calmWhenHidden } from './calm'
 import { frameWindow } from './dwm'
-import { t } from './i18n'
+import { formatDate, t } from './i18n'
 import { log } from './log'
 import { badgeOffset, flightPoint, placeBadge, type Rect } from './placement'
 import type { DictationMode, ToHost, ToView } from './protocol'
@@ -65,6 +65,8 @@ export type DictationOptions = {
    */
   remote?: {
     on: () => boolean
+    /** How long (ms) until Groq takes a dictated phrase again, 0 when it does now: its free limit said so (a 429's retry-after). */
+    waits?: () => number
     hear: (audio: Uint8Array, mime: string, seconds: number, expected: string[], signal: AbortSignal) => Promise<{ text: string; language: string }>
     /** The phrase heard while it is spoken, piece by piece at its pauses (remote/dictstream.ts); `onText`, the text so far and the speech still waiting. */
     stream: (expected: string[], onText: (text: string, pending: number) => void) => RemoteStream
@@ -178,6 +180,13 @@ export class Dictation {
   /** This phrase going to Groq while it is spoken, and its whole sound as recorded (for the engine here, should Groq fail). */
   private stream: RemoteStream | undefined
   private pcm: Uint8Array[] = []
+  /**
+   * Groq's free limit is out for now and the engine here hears the phrases meanwhile, from their start (2026-12-15:
+   * Groq takes 100 phrases a day; past them, each phrase was sent, refused, heard here again and held 3 s on the screen
+   * by "Groq did not answer"). Said once a spell (`toldRest`), with when Groq is asked again; a phrase Groq took ends it.
+   */
+  private resting = false
+  private toldRest = false
   /** This phrase's sound is kept for a report: Groq's phrase is held here, not handed over by the badge. */
   private keeping = false
   /** The engine's session showing a phrase going to Groq while it is spoken: thrown away at the key, never finished. */
@@ -199,7 +208,10 @@ export class Dictation {
 
   private async start(mode: DictationMode, key: string): Promise<void> {
     // Groq hears it: no engine here is needed; the badge sends the sound here as it records, heard piece by piece at its pauses.
-    const remote = mode !== 'note' && this.remoteOn
+    const wait = mode !== 'note' && this.remoteOn ? (this.o.remote?.waits?.() ?? 0) : 0
+    // Groq's limit out, and the engine here running: the phrase is this computer's from its start, its words as typed.
+    this.resting = wait > 0 && this.o.speech.installed && this.o.speech.ready
+    const remote = mode !== 'note' && this.remoteOn && !this.resting
     if (!remote) {
       if (!this.o.speech.installed) return this.o.needsEngine()
       if (!this.o.speech.ready) {
@@ -253,7 +265,7 @@ export class Dictation {
     this.height = this.asked = BADGE.min
     this.tucked = !this.o.panel()
     if (this.tucked) log('badge: not shown, as the setting says')
-    else this.present(badge, remote ? `by Groq, preview ${session ? 'yes' : 'no'}` : `session ${session ? 'yes' : 'no'}`)
+    else this.present(badge, remote ? `by Groq, preview ${session ? 'yes' : 'no'}` : `session ${session ? 'yes' : 'no'}${this.resting ? ', here while Groq\'s limit is out' : ''}`)
     // Kept for a report only when the person turned that on, and only a phrase that is typed (never a note or practice).
     const keep = (!!session || remote) && (mode === 'type' || mode === 'english') && this.o.capturing()
     this.keeping = keep
@@ -430,7 +442,14 @@ export class Dictation {
   private async remoteFailed(mode: DictationMode, error: unknown, audio: Uint8Array, format: 'webm' | 'pcm16', seconds: number): Promise<void> {
     const why = isRemoteError(error) ? t(`remote.${error.fault}`) : error instanceof Error ? error.message : String(error)
     log(`dictation: Groq did not hear the phrase (${isRemoteError(error) ? error.fault : error instanceof Error ? error.name : 'error'})`)
-    if (this.o.speech.installed && this.o.speech.ready) return this.hearHere(mode, audio, t('dict.remoteHere'), format)
+    if (this.o.speech.installed && this.o.speech.ready) {
+      // The limit: the next phrases go to this computer from their start (`resting`), and this one says it for them.
+      if (isRemoteError(error) && error.fault === 'limit' && (this.o.remote?.waits?.() ?? 0) > 0) {
+        this.toldRest = true
+        return this.hearHere(mode, audio, this.restsUntil(), format)
+      }
+      return this.hearHere(mode, audio, t('dict.remoteHere'), format)
+    }
     this.unsent = format === 'pcm16' ? { mode, audio: new Uint8Array(wavOf(audio)), mime: 'audio/wav', seconds } : { mode, audio, mime: 'audio/webm', seconds }
     return this.fail(`${why} ${t('dict.remoteAgain')}`)
   }
@@ -462,6 +481,14 @@ export class Dictation {
     const expected = this.expected(mode).map(encodeURIComponent).join(',')
     // strict: a phrase is never taken for a language the person does not use.
     const r = await this.o.speech.call<{ text: string; language: string; sure?: number }>('POST', `/dictate?language=auto&expected=${expected}&strict=1${format === 'pcm16' ? '&format=pcm16' : ''}`, audio)
+    // Groq's phrase that this computer could not hear either (2026-12-16: Groq's limit was out and the engine here heard nothing, so the phrase was lost): its sound waits for the again key.
+    if (note !== undefined && this.byRemote && (!r.ok || !r.data.text.trim())) {
+      log(`dictation: this computer did not hear Groq's phrase either (${r.ok ? 'nothing heard' : 'an error'}): kept for the again key`)
+      if (this.state !== 'working') return
+      const seconds = format === 'pcm16' ? audio.byteLength / PCM_BYTES_S : (Date.now() - this.began) / 1000
+      this.unsent = format === 'pcm16' ? { mode, audio: new Uint8Array(wavOf(audio)), mime: 'audio/wav', seconds } : { mode, audio, mime: 'audio/webm', seconds }
+      return this.fail(`${r.ok ? t('dict.nothingHere') : r.error} ${t('dict.remoteAgain')}`)
+    }
     if (!r.ok) return this.fail(r.error)
     // An engine before 0.2 says nothing of how sure it is: its language is taken as it is.
     await this.typeHeard(mode, r.data.text, r.data.language, r.data.sure ?? 1, note)
@@ -476,7 +503,7 @@ export class Dictation {
   private async typeHeard(mode: DictationMode, heard: string, language: string, sure: number, said?: string): Promise<void> {
     if (this.state !== 'working') return
     let text = heard.trim()
-    let note: string | undefined = said
+    let note: string | undefined = said ?? this.restNote()
     this.hearing = { heard, language, sure }
     if (!text) return this.fail('Nothing was heard')
     if (mode === 'check') {
@@ -523,6 +550,24 @@ export class Dictation {
     this.o.log.add(mode === 'english' ? { mode, text, heard } : { mode: 'type', text, ...(reworded ? { heard } : {}) })
     this.o.logged()
     this.keep(mode, text, note ? { note } : {})
+  }
+
+  /** Said once when phrases start going to this computer for Groq's limit: when Groq is asked again. */
+  private restNote(): string | undefined {
+    if (!this.resting) {
+      // Groq took this phrase: the next spell is said again.
+      if (this.byRemote) this.toldRest = false
+      return undefined
+    }
+    if (this.toldRest) return undefined
+    this.toldRest = true
+    return this.restsUntil()
+  }
+
+  /** "Groq's free limit is out for now: this computer types until 14:20" (Groq's own wait). */
+  private restsUntil(): string {
+    const at = new Date(Date.now() + (this.o.remote?.waits?.() ?? 0))
+    return t('dict.groqRests', { time: formatDate(at, { hour: '2-digit', minute: '2-digit' }) })
   }
 
   /** The sound that says the text is typed (or the note saved), for a person not looking at the screen. */

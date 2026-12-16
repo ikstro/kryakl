@@ -557,6 +557,11 @@ def recognizer(name: str):
 
 GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 GROQ_MODEL = "whisper-large-v3-turbo"
+# DeepInfra, Groq's paid backup (2026-12-16): the same Whisper turbo by the person's own key, OpenAI's API, paid
+# by the minute with no day's limit. A piece goes there when Groq's limit is out for longer than GROQ_HAND_OVER.
+DEEPINFRA_URL = "https://api.deepinfra.com/v1/openai/audio/transcriptions"
+DEEPINFRA_MODEL = "openai/whisper-large-v3-turbo"
+GROQ_HAND_OVER = 60.0       # a Groq limit longer than this sends the piece to DeepInfra instead of waiting
 GROQ_PIECE = 600.0          # seconds of speech a request at most
 GROQ_FILE_MOST = 24 << 20   # bytes a file at most (Groq's limit is 25 MB)
 GROQ_PROMPT_TOKENS = 224    # Whisper's prompt, as Groq counts it
@@ -590,7 +595,7 @@ class GroqUnreachable(Exception):
     jobs.py recognizes the whole job here instead, when the local model is downloaded."""
 
 
-def groq_post(key: str, fields: list[tuple[str, str]], audio_bytes: bytes, filename: str, mime: str, timeout: float = GROQ_TIMEOUT) -> tuple[int, dict, bytes]:
+def groq_post(key: str, fields: list[tuple[str, str]], audio_bytes: bytes, filename: str, mime: str, timeout: float = GROQ_TIMEOUT, url: str = GROQ_URL) -> tuple[int, dict, bytes]:
     """One multipart POST to Groq's transcriptions: (status, headers in lower case, body). A network
     error raises OSError. The key goes in the header alone, never into the address or an error's text."""
     import urllib.error
@@ -603,7 +608,7 @@ def groq_post(key: str, fields: list[tuple[str, str]], audio_bytes: bytes, filen
         body += value.encode("utf-8") + b"\r\n"
     body += f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n'.encode()
     body += audio_bytes + b"\r\n" + f"--{boundary}--\r\n".encode()
-    request = urllib.request.Request(GROQ_URL, data=bytes(body), method="POST", headers={
+    request = urllib.request.Request(url, data=bytes(body), method="POST", headers={
         "Authorization": f"Bearer {key}",
         "Content-Type": f"multipart/form-data; boundary={boundary}",
         "User-Agent": "Kryakl",
@@ -795,21 +800,60 @@ class GroqWhisper:
     device = "groq"
     compute = None
 
-    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None):
+    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = ""):
         import time as _time
 
         self._key = key
         self._post = post
+        # DeepInfra's key, Groq's backup ('' none), and until when it is not asked (a refusal).
+        self._backup = (backup or "").strip()
+        self._backup_off = 0.0
         self._sleep = sleep or _time.sleep
         self._clock = clock or _time.time
         self.on_wait = on_wait
         self._encode = encode
         # For speech.log's one line a job: never the words, never the key.
-        self.stats = {"pieces": 0, "sent": 0.0, "waited": 0.0, "requests": 0}
+        self.stats = {"pieces": 0, "sent": 0.0, "waited": 0.0, "requests": 0, "deepinfra": 0}
 
     def summary(self) -> str:
         s = self.stats
-        return f"{s['pieces']} piece(s), {s['sent']:.0f} s of speech sent, {s['requests']} request(s), {s['waited']:.0f} s waited for Groq's limits"
+        return (f"{s['pieces']} piece(s), {s['sent']:.0f} s of speech sent, {s['requests']} request(s), "
+                f"{s['deepinfra']} of them to DeepInfra, {s['waited']:.0f} s waited for Groq's limits")
+
+    def _deepinfra(self, fields: list[tuple[str, str]], data: bytes, filename: str, mime: str) -> dict | None:
+        """The piece recognized by DeepInfra (the same fields, its own model); None when it cannot take it just now
+        (no key, refused, no answer), and Groq is waited for instead."""
+        if not self._backup or self._clock() < self._backup_off:
+            return None
+        post = self._post or groq_post
+        asked = [(k, DEEPINFRA_MODEL if k == "model" else v) for k, v in fields]
+        for attempt in range(2):
+            self.stats["requests"] += 1
+            self.stats["deepinfra"] += 1
+            try:
+                status, _, body = post(self._backup, asked, data, filename, mime, GROQ_TIMEOUT, DEEPINFRA_URL)
+            except OSError as error:
+                status, body = 0, _hide(type(error).__name__, self._backup).encode()
+            if status == 200:
+                try:
+                    return json.loads(body)
+                except ValueError:
+                    return None
+            if status in (401, 402, 403):
+                # The key refused or the account's money spent: not asked again for an hour.
+                self._backup_off = self._clock() + 3600
+                log.warning("deepinfra: refused (HTTP %s), Groq is waited for", status)
+                return None
+            if status == 429:
+                self._backup_off = self._clock() + 60
+                return None
+            if status and status < 500:
+                log.warning("deepinfra: a piece refused (HTTP %s)", status)
+                return None
+            if attempt == 0:
+                self._sleep(GROQ_RETRIES[0])
+        log.info("deepinfra: no answer, Groq is waited for")
+        return None
 
     def _file(self, samples: np.ndarray) -> tuple[bytes, str, str]:
         """The piece as FLAC (WAV should PyAV fail), within Groq's size."""
@@ -862,6 +906,11 @@ class GroqWhisper:
                 raise GroqRejected("Groq did not accept the saved key.")
             if status == 429:
                 wait = _retry_after(headers.get("retry-after"))
+                if wait > GROQ_HAND_OVER and self._backup:
+                    answer = self._deepinfra(fields, data, filename, mime)
+                    if answer is not None:
+                        log.info("groq: the limit is reached for %.0f s, the piece went to DeepInfra", wait)
+                        return answer
                 log.info("groq: the limit is reached, waiting %.0f s", wait)
                 self._wait(wait)
                 continue

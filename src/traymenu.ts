@@ -10,7 +10,7 @@ import { hotkeyLabel, isAccelerator } from './hotkey'
 import { t } from './i18n'
 import type { Settings } from './settings'
 import type { TrayCommand, TrayView } from './protocol'
-import { dayPercent, usageLines } from './remote/usagetext'
+import { backAt, dayPercent, usageLines } from './remote/usagetext'
 
 /** What the menu's items do, in main. */
 export type TrayMenuActions = {
@@ -119,8 +119,10 @@ function groqMenu(usage: NonNullable<TrayView['groq']>, act: TrayMenuActions): M
   const rows: MenuItemConstructorOptions[] = lines.length
     ? lines.flatMap(u => [{ label: plain(`${u.job}: ${u.line}`), click: open }, ...(u.left ? [{ label: plain(`    ${u.left}`), click: open }] : [])])
     : [{ label: t('apikeys.usageNone'), enabled: false }]
+  // Dictation's model out: when it is back is the head itself, as that is what a person waits on.
+  const dictating = usage.find(u => u.model === 'whisper-large-v3' && u.out && u.until)
   return {
-    label: percent ? t('tray.groqToday', { n: percent }) : t('tray.groqUnused'),
+    label: dictating?.until ? t('tray.groqOut', { time: backAt(dictating.until) }) : percent ? t('tray.groqToday', { n: percent }) : t('tray.groqUnused'),
     submenu: [...rows, { type: 'separator' }, { label: t('tray.groqSettings'), click: open }],
   }
 }
