@@ -1021,7 +1021,7 @@ export const en = {
   'apikeys.groqWhat': 'With your own Groq key, Groq’s servers can do what this computer’s models do: quicker, and with no download or graphics card. You choose what goes there; the rest stays here.',
   'apikeys.price': 'Groq has a free plan, enough for a working day. While no card is linked to your Groq account, nothing is charged: past the limit Groq only pauses until it lifts, and Kryakl uses this computer’s models meanwhile. If you move to a paid Groq plan, Groq bills what you use.',
   'apikeys.paidLink': 'Open Groq’s billing',
-  'apikeys.paid': 'Need more than the free limit (about a hundred phrases a day)? In Groq, open Settings › Billing and add a card: that is the paid Developer plan. Its limits are many times higher, and you pay only for what you use: dictation about $0.11 for an hour of sound (a phrase is counted as 10 s at least), so a day of 200 phrases costs a few cents.',
+  'apikeys.paid': 'Need more than the free limit (about a hundred phrases a day)? In Groq, open Settings › Billing and pick the paid Developer plan, when Groq offers it (in December 2026 Groq paused new upgrades for high demand). Its limits are many times higher, and you pay only for what you use: dictation about $0.11 for an hour of sound (a phrase is counted as 10 s at least), so a day of 200 phrases costs a few cents.',
   'apikeys.noEncryption': 'Windows offers no encryption for this account here, so no key can be saved.',
   'apikeys.groqKey': 'Groq key',
   'apikeys.saved': 'Saved · …{tail}',
