@@ -134,8 +134,8 @@ export function groqPage(v: AppView, again: () => void): HTMLElement[] {
   redraw = again
   const s = v.settings
   const all = s.remote.dictate && s.remote.transcribe && s.remote.llm
-  // The page is titled Groq already: no heading of its own.
-  const out: HTMLElement[] = [el('p', { class: 'para' }, t('apikeys.groqWhat')), aside('info', t('apikeys.price'))]
+  // The page is Cloud models (2026-12-16, the owner): Groq and DeepInfra each under a heading of its own.
+  const out: HTMLElement[] = [grp(t('apikeys.groqHead')), el('p', { class: 'para' }, t('apikeys.groqWhat')), aside('info', t('apikeys.price'))]
   if (!v.keys.usable) out.push(warn(t('apikeys.noEncryption')))
   out.push(...groqKeyRow(v))
   if (v.keys.groq.set) {
