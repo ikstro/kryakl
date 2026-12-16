@@ -150,13 +150,13 @@ describe('the tray menu', () => {
 describe('Groq in the tray menu', () => {
   const usage: UsageView[] = [
     { model: 'whisper-large-v3', day: spent(12, 840), hour: none },
-    { model: 'openai/gpt-oss-120b', day: spent(250, 0, 30_000), hour: none, left: 700, limit: 1000 },
+    { model: 'openai/gpt-oss-120b', day: spent(25, 0, 30_000), hour: none, left: 70, limit: 100 },
     { model: 'qwen/qwen3.8-27b', day: none, hour: none },
   ]
 
   test('the busiest model\'s share of its free day: requests, sound or words, counted here', () => {
     expect(dayShare(usage[0] as UsageView)).toBeCloseTo(0.12)
-    // 250 of 1000 counted here; what Groq's headers say is left is shown, never counted.
+    // 25 of 100 counted here; what Groq's headers say is left is shown, never counted.
     expect(dayShare(usage[1] as UsageView)).toBeCloseTo(0.25)
     expect(dayPercent(usage)).toBe(25)
     expect(dayPercent([{ model: 'whisper-large-v3', day: spent(1), hour: none }])).toBe(1)
@@ -179,8 +179,8 @@ describe('Groq in the tray menu', () => {
     const rows = submenu(groq)
     expect(labels(rows)).toEqual([
       `Dictation: requests: 12 of ${numberText(100)} · sound: 14 min of 2 h 0 min`,
-      `Translation and checking: requests: 250 of ${numberText(1000)} · words: 30K of 200K tokens`,
-      '    Groq says 700 requests are left today, use outside Kryakl included',
+      `Translation and checking: requests: 25 of ${numberText(100)} · words: 30K of 200K tokens`,
+      '    Groq says 70 requests are left today, use outside Kryakl included',
       '—',
       'Groq settings…',
     ])
