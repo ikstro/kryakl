@@ -18,12 +18,6 @@ const FRAME_S = FRAME / RATE
 export const PAUSE_S = 0.6
 /** …once the piece holds this much speech. */
 export const LEAST_SPEECH_S = 6
-/**
- * A piece's least speech when Cloudflare hears it (2026-12-16): it bills the sound as it is, with no 10 s
- * floor, and answered a phrase 1.2–6.7 s after the key where Groq took 0.4–0.7 s; shorter pieces are heard
- * while the person speaks, so only a short tail is left at the key.
- */
-export const CLOUDFLARE_LEAST_SPEECH_S = 3
 /** A piece with no such pause is cut at this length, at its quietest frame. */
 export const LONGEST_S = 20
 /** A tail after a piece with less speech than this is not sent: a breath or a click, over which Whisper writes "Спасибо." (2026-11-23). */
@@ -39,6 +33,7 @@ export const RELATIVE_DB = 22
 const DECAY_DB_S = 1
 
 const PAUSE_FRAMES = Math.round(PAUSE_S / FRAME_S)
+const LEAST_FRAMES = Math.round(LEAST_SPEECH_S / FRAME_S)
 const LONGEST_FRAMES = Math.round(LONGEST_S / FRAME_S)
 const MARGIN_FRAMES = Math.round(MARGIN_S / FRAME_S)
 
@@ -69,12 +64,6 @@ export class Pieces {
   private level = FLOOR_DB
   /** Pieces handed out so far. */
   handed = 0
-  private readonly least: number
-
-  /** `leastSpeech`: the seconds of speech a piece holds before a pause may end it. */
-  constructor(leastSpeech = LEAST_SPEECH_S) {
-    this.least = Math.round(leastSpeech / FRAME_S)
-  }
 
   /** More sound; the pieces it completes, in order. */
   push(samples: Int16Array): Piece[] {
@@ -131,7 +120,7 @@ export class Pieces {
     if (first < 0) return undefined
     let quiet = 0
     while (quiet < frames && !this.on(frames - 1 - quiet)) quiet++
-    if (quiet >= PAUSE_FRAMES && this.speechIn(0, frames) >= this.least) return this.split(frames - quiet + Math.floor(quiet / 2))
+    if (quiet >= PAUSE_FRAMES && this.speechIn(0, frames) >= LEAST_FRAMES) return this.split(frames - quiet + Math.floor(quiet / 2))
     if (frames - first >= LONGEST_FRAMES) {
       // No pause: the quietest frame of its second half, the latest of equals, so the piece is as long as it can be.
       let at = frames - 1

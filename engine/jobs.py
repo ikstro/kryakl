@@ -235,13 +235,11 @@ class Worker:
         return device, entry
 
     def remote(self, on_wait: Callable[[float | None], None] | None = None) -> asr.GroqWhisper | None:
-        """Groq's Whisper for a recording's words with Cloudflare's: Cloudflare first and Groq once its day is out, or the
-        other way round (`cloudFirst`), or either alone with only its key; when the person turned it on and Kryakl gave a key; else None."""
+        """Groq's Whisper for a recording's words, when the person turned it on and Kryakl gave the key; else None."""
         key = self.settings.secret("groqKey")
-        backup = self.settings.secret("cloudflareKey")
-        if not (self.settings["remoteTranscribe"] and (key or asr.parse_cloudflare(backup))):
+        if not (self.settings["remoteTranscribe"] and key):
             return None
-        return asr.GroqWhisper(key, on_wait=on_wait, backup=backup, cloud_first=bool(self.settings["cloudFirst"]))
+        return asr.GroqWhisper(key, on_wait=on_wait)
 
     def words_model(self) -> Transcriber:
         self._load(self.transcriber, "transcripts")

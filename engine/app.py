@@ -33,7 +33,7 @@ What other apps may use, and keep using:
   GET  /transcripts/<id>/file?format= the transcript as txt, md, srt, vtt, docx or json (bytes)
 
 Kryakl alone uses: PUT /settings {plan, vocabulary: [{word, heard}], remoteTranscribe,
-secrets: {hfToken?, groqKey?, cloudflareKey?}} (which model runs where, made from this computer's
+secrets: {hfToken?, groqKey?}} (which model runs where, made from this computer's
 measurements; the words to spell right and what they are heard as; a recording's words
 from Groq's Whisper; the keys, held in memory only, '' removes one, as KRYA_HF_TOKEN and
 KRYA_GROQ_KEY at the start), POST /calibrate (the speed test), POST /models/<name>/download,
@@ -537,13 +537,12 @@ def public_settings() -> dict:
     s = settings.get()
     s["hasToken"] = bool(s.pop("hfToken"))
     s["hasGroqKey"] = bool(settings.secret("groqKey"))
-    s["hasCloudflareKey"] = bool(settings.secret("cloudflareKey"))
     return s
 
 
 def remote_transcribe() -> bool:
-    """A recording's words come from Groq (or Cloudflare, its backup): the person turned it on and Kryakl gave a key."""
-    return bool(settings["remoteTranscribe"] and (settings.secret("groqKey") or asr.parse_cloudflare(settings.secret("cloudflareKey"))))
+    """A recording's words come from Groq: the person turned it on and Kryakl gave the key."""
+    return bool(settings["remoteTranscribe"] and settings.secret("groqKey"))
 
 
 @app.get("/settings")
@@ -556,7 +555,7 @@ def put_settings(changes: dict = Body(...)):
     """A new Hugging Face token is checked, and the speakers' model downloaded, right away.
 
     A plan from another computer (its fingerprint) starts the speed numbers again."""
-    # The keys (hfToken, groqKey, cloudflareKey) are held in memory only: never saved, never logged.
+    # The keys (hfToken, groqKey) are held in memory only: never saved, never logged.
     given = settings.set_secrets(changes.get("secrets"))
     changes = {k: v for k, v in changes.items() if k not in ("bench", "secrets")}
     plan = changes.get("plan")

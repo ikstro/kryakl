@@ -14,7 +14,7 @@ import { cost, recommend, recommendedChoice, sizeText, speakersWhere, type Advic
 import { minutes, seconds } from '../speechplan'
 import { el } from './dom'
 import { lucide, type LucideName } from './lucide'
-import { groqKeyRows, remoteKey } from './keys'
+import { groqKeyRows } from './keys'
 import { installed, running } from './speech'
 import { aside, bad, bar, btn, card, chip, grp, ib, linkBtn, radioRow, recommended, seg, select, toggleCard, twoNames, uiLanguageCard } from './ui'
 
@@ -70,7 +70,7 @@ export function setupNodes(v: AppView, h: SetupHooks): HTMLElement[] {
     go(4)
   }
   // Groq picked goes on only with its key saved; else the person picks this computer.
-  const room = step === 3 ? cost(c, v).fits : step === 2 ? !c.groq || remoteKey(v) : true
+  const room = step === 3 ? cost(c, v).fits : step === 2 ? !c.groq || v.keys.groq.set : true
   const next =
     step === 3
       ? btn([lucide('download', 's'), t('setup.download')], download, 'primary')
@@ -199,7 +199,7 @@ function whereStep(v: AppView, h: SetupHooks, c: Choice, r: ReturnType<typeof re
     radioRow(label(t('setup.runHere'), known && !r.groq.on), [t('setup.runHereNote'), known && !r.groq.on ? r.groq.why : null], !c.groq, pick(false)),
     radioRow(label(t('setup.runGroq'), r.groq.on), [t('setup.runGroqNote'), r.groq.on ? r.groq.why : null], c.groq, pick(true)),
     ...(c.groq ? groqKeyRows(v, h.redraw) : []),
-    c.groq && !remoteKey(v) ? aside('info', t('setup.groqNeedsKey')) : null,
+    c.groq && !v.keys.groq.set ? aside('info', t('setup.groqNeedsKey')) : null,
   ].filter((n): n is HTMLElement => n !== null)
 }
 
@@ -339,7 +339,7 @@ function start(v: AppView, h: SetupHooks, c: Choice): void {
     speakersDevice: speakersWhere(c, v) === v.speech.plan.speakers.advised ? 'auto' : speakersWhere(c, v),
   })
   // Groq for everything at once: dictation, recordings and the language model (main turns accurate translation on).
-  if (c.groq && remoteKey(v)) h.post({ type: 'useGroq', on: true })
+  if (c.groq && v.keys.groq.set) h.post({ type: 'useGroq', on: true })
   const t = v.translatorState.status
   if (t === 'absent' || t === 'failed') h.post({ type: 'prepareTranslator' })
   const d = v.dictionary.status

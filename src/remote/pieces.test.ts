@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CLOUDFLARE_LEAST_SPEECH_S, FRAME, frameDb, LONGEST_S, MARGIN_S, Pieces, RATE, type Piece } from './pieces'
+import { FRAME, frameDb, LONGEST_S, MARGIN_S, Pieces, RATE, type Piece } from './pieces'
 
 type Part = { speech?: number; silence?: number; level?: number; noise?: number }
 
@@ -23,8 +23,8 @@ function phrase(parts: Part[]): Int16Array {
 }
 
 /** Fed as the badge sends it, a quarter of a second at a time. */
-function feed(sound: Int16Array, least?: number): { pieces: Piece[]; tail: Piece | undefined } {
-  const p = new Pieces(least)
+function feed(sound: Int16Array): { pieces: Piece[]; tail: Piece | undefined } {
+  const p = new Pieces()
   const pieces: Piece[] = []
   for (let i = 0; i < sound.length; i += 4000) pieces.push(...p.push(sound.subarray(i, i + 4000)))
   return { pieces, tail: p.end() }
@@ -48,12 +48,6 @@ describe('a phrase cut into pieces for Groq', () => {
     expect(tail!.start).toBeLessThanOrEqual(1)
     expect(end(tail!)).toBeGreaterThanOrEqual(6.3)
     expect(end(tail!)).toBeLessThan(6.3 + MARGIN_S + 0.05)
-  })
-
-  it('for Cloudflare, cuts at a pause once a piece holds 3 s of speech: no 10 s floor to pay for', () => {
-    const { pieces, tail } = feed(phrase([{ speech: 4 }, { silence: 0.8 }, { speech: 3 }, { silence: 0.8 }, { speech: 2 }]), CLOUDFLARE_LEAST_SPEECH_S)
-    expect(pieces.map(p => Math.round(p.speech))).toEqual([4, 3])
-    expect(tail!.speech).toBeCloseTo(2, 0)
   })
 
   it('cuts at the first pause once a piece holds 6 s of speech, not before', () => {

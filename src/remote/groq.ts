@@ -19,14 +19,12 @@
 // the job (`CHAT_MODELS`): the three have their limits apart.
 
 import { LLM_LANGUAGES } from '../llmfiles'
-import type { Cloudflare } from './cloudflare'
 import { billedSeconds, type Usage } from './usage'
 
 export const GROQ_HOST = 'api.groq.com'
 const BASE = `https://${GROQ_HOST}/openai/v1`
 
 export { GROQ_FREE, GROQ_MODELS, GROQ_SPEECH } from './plan'
-import { GROQ_SPEECH } from './plan'
 
 export type RemoteJob = 'translate' | 'check' | 'talk' | 'edit'
 
@@ -68,8 +66,6 @@ export const MAX_AUDIO_BYTES = 25 * 1024 * 1024
 export const PROMPT_TOKENS = 224
 /** A limit that lifts this soon is waited for; a longer one moves the job on (the next model, or this computer). */
 const SHORT_WAIT_S = 12
-/** Groq first for these while its day lasts, whichever cloud goes first: a person waits on each phrase (2026-12-16). */
-const QUICK_FIRST: readonly string[] = [GROQ_SPEECH.dictation]
 
 export type RemoteFault = 'key' | 'limit' | 'offline' | 'timeout' | 'server' | 'nokey' | 'format'
 
@@ -108,8 +104,7 @@ export type RemoteChat = {
 
 export type Segment = { start: number; end: number; text: string; avgLogprob: number; noSpeech: number; compression: number }
 export type Word = { word: string; start: number; end: number }
-/** `by`: who heard it, Groq or its backup Cloudflare. */
-export type Heard = { text: string; language: string; seconds: number; segments: Segment[]; words: Word[]; by?: 'groq' | 'cloudflare' }
+export type Heard = { text: string; language: string; seconds: number; segments: Segment[]; words: Word[] }
 
 export type TranscribeAsk = {
   model: string
@@ -126,18 +121,8 @@ export type TranscribeAsk = {
   timeoutMs?: number
 }
 
-/** What takes over when Groq cannot (cloudflare.ts): the same jobs, asked the same way. */
-export type Backup = Pick<Cloudflare, 'ready' | 'open' | 'waitFor' | 'transcribe' | 'ask' | 'readImage'>
-
 export type GroqOptions = {
   key: () => string | undefined
-  /** Cloudflare, when its key is saved: asked once Groq's limit is out, or alone with no Groq key (2026-12-16). */
-  backup?: Backup
-  /**
-   * Cloudflare asked first, Groq once Cloudflare cannot (2026-12-16, the owner: Groq's free day runs
-   * out fast); false: Groq first, as before. Only matters with both keys.
-   */
-  cloudFirst?: () => boolean
   usage: Usage
   fetch?: typeof fetch
   say?: (message: string) => void
@@ -232,51 +217,13 @@ export class Groq implements RemoteChat {
     this.sleep = o.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
   }
 
-  /** Whether a key is saved, Groq's or the backup's. */
+  /** Whether a key is saved. */
   get ready(): boolean {
-    return !!this.o.key() || !!this.o.backup?.ready
-  }
-
-  /** Whether Groq's own key is saved. */
-  get keyed(): boolean {
     return !!this.o.key()
   }
 
-  /**
-   * Whether the backup takes this job instead of Groq: no Groq key, or `models` all out for longer than a
-   * short wait, while the backup has room. A short limit stays Groq's (send waits for it).
-   */
-  private toBackup(models: readonly string[]): boolean {
-    const backup = this.o.backup
-    if (!backup?.open) return false
-    if (!this.o.key()) return true
-    const groqOut = this.ownWait(models) > SHORT_WAIT_S * 1000
-    // Dictation goes to Groq first while its day lasts, whichever cloud goes first: a person waits for each phrase, and Groq answers in 0.4–0.7 s where Cloudflare took 1.6–3.9 s (2026-12-16).
-    if (models.some(m => QUICK_FIRST.includes(m))) return groqOut
-    return this.o.cloudFirst?.() || groqOut
-  }
-
-  /** Whether Cloudflare takes `models`' next job: a dictation is cut into shorter pieces for it. */
-  backupFirst(models: readonly string[]): boolean {
-    return !!this.o.backup && this.toBackup(models)
-  }
-
-  /** Whether a Groq fault hands the job to the backup: its limit, with the backup's day open. */
-  private handOver(error: unknown): boolean {
-    return isRemoteError(error) && (error.fault === 'limit' || error.fault === 'nokey') && !!this.o.backup?.open
-  }
-
-  /** When the first of `models` is free again (ms from now), 0 when one is free now or the backup takes the job. */
+  /** When the first of `models` is free again (ms from now), 0 when one is free now. */
   waitFor(models: readonly string[]): number {
-    const backup = this.o.backup
-    if (!this.o.key()) return backup?.ready ? backup.waitFor() : 0
-    const own = this.ownWait(models)
-    if (own && backup?.open) return 0
-    return own
-  }
-
-  /** Groq's own wait for the first of `models`, the backup left out. */
-  private ownWait(models: readonly string[]): number {
     const now = this.now()
     let soonest = Infinity
     for (const model of models) {
@@ -285,30 +232,6 @@ export class Groq implements RemoteChat {
       soonest = Math.min(soonest, until - now)
     }
     return Number.isFinite(soonest) ? soonest : 0
-  }
-
-  /**
-   * A job by Groq or by Cloudflare, whichever goes first: Cloudflare when `toBackup` says so, Groq taking
-   * over when it fails and Groq's key is saved; else Groq, Cloudflare taking over when Groq's limit is out.
-   */
-  private async either<T>(models: readonly string[], groq: () => Promise<T>, cloudflare: (b: Backup) => Promise<T>, note: string): Promise<T> {
-    const backup = this.o.backup
-    if (backup && this.toBackup(models)) {
-      try {
-        return await cloudflare(backup)
-      } catch (error) {
-        if (!this.o.key() || !isRemoteError(error)) throw error
-        this.o.say?.(`Cloudflare could not (${error.fault}), Groq takes it`)
-        return groq()
-      }
-    }
-    try {
-      return await groq()
-    } catch (error) {
-      if (!backup || !this.handOver(error)) throw error
-      this.o.say?.(note)
-      return cloudflare(backup)
-    }
   }
 
   /** Asks Groq whether it takes `key`: its model list answers before anything of the person's is sent. */
@@ -324,15 +247,6 @@ export class Groq implements RemoteChat {
 
   /** Speech into text: the words, the language Whisper heard, and each segment with how sure it was. */
   async transcribe(ask: TranscribeAsk): Promise<Heard> {
-    return this.either(
-      [ask.model],
-      () => this.groqTranscribe(ask),
-      async b => ({ ...(await b.transcribe(ask)), by: 'cloudflare' as const }),
-      `${ask.model} out, the phrase goes to Cloudflare`,
-    )
-  }
-
-  private async groqTranscribe(ask: TranscribeAsk): Promise<Heard> {
     if (!ask.audio.byteLength) throw new Error('No sound was recorded.')
     if (ask.audio.byteLength > MAX_AUDIO_BYTES) throw new Error('The recording is too long for one request to Groq.')
     const body = () => {
@@ -365,15 +279,11 @@ export class Groq implements RemoteChat {
     const words: Word[] = Array.isArray(raw?.words)
       ? (raw.words as Record<string, unknown>[]).map(w => ({ word: typeof w.word === 'string' ? w.word : '', start: num(w.start), end: num(w.end) })).filter(w => w.word)
       : []
-    return { text, language: languageCode(raw?.language) || ask.language || '', seconds, segments, words, by: 'groq' }
+    return { text, language: languageCode(raw?.language) || ask.language || '', seconds, segments, words }
   }
 
-  /** A language model's answer for `job`, by the first of its models with room; the backup's once all of Groq's are out. */
+  /** A language model's answer for `job`, by the first of its models with room. */
   async ask(job: RemoteJob, ask: ChatAsk): Promise<ChatAnswer> {
-    return this.either(CHAT_MODELS[job], () => this.groqAsk(job, ask), b => b.ask(job, ask), `${job}: Groq's models out, Cloudflare answers`)
-  }
-
-  private async groqAsk(job: RemoteJob, ask: ChatAsk): Promise<ChatAnswer> {
     const models = CHAT_MODELS[job]
     let last: unknown
     const now = this.now()
@@ -400,10 +310,6 @@ export class Groq implements RemoteChat {
    * caller reads the picture with Windows instead.
    */
   async readImage(ask: { png: Uint8Array; signal?: AbortSignal; timeoutMs?: number }): Promise<{ text: string; cut: boolean }> {
-    return this.either([VISION_MODEL], () => this.groqRead(ask), b => b.readImage(ask), "Groq's vision model out, Cloudflare reads it")
-  }
-
-  private async groqRead(ask: { png: Uint8Array; signal?: AbortSignal; timeoutMs?: number }): Promise<{ text: string; cut: boolean }> {
     const model = VISION_MODEL
     const url = `data:image/png;base64,${Buffer.from(ask.png).toString('base64')}`
     const body = () =>

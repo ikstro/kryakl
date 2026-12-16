@@ -2,7 +2,7 @@
 // what each model does in Kryakl, its requests and its sound or words against
 // the free plan, and how much of the free day the busiest model has spent.
 
-import { numberText, t } from '../i18n'
+import { formatDate, numberText, t } from '../i18n'
 import { GROQ_FREE, isSpeechModel } from './plan'
 import type { UsageView } from './usage'
 
@@ -21,6 +21,13 @@ function duration(seconds: number): string {
   return m >= 60 ? t('apikeys.hours', { h: Math.floor(m / 60), m: m % 60 }) : t('apikeys.minutes', { m })
 }
 
+/** 14:20 today, else "17 December, 14:20". */
+export function backAt(at: number, now = Date.now()): string {
+  const time = { hour: '2-digit', minute: '2-digit' } as const
+  const d = new Date(at)
+  return d.toDateString() === new Date(now).toDateString() ? formatDate(d, time) : formatDate(d, { day: 'numeric', month: 'long', ...time })
+}
+
 /** The models used today, each named by what it does, with "requests: 120 of 2,000 · sound: 14 min of 8 h 0 min" and what Groq said was left. */
 export function usageLines(usage: readonly UsageView[]): { model: string; job: string; line: string; left?: string }[] {
   return usage
@@ -33,7 +40,9 @@ export function usageLines(usage: readonly UsageView[]): { model: string; job: s
         ? t('apikeys.sound', { used: duration(u.day.seconds), of: duration(GROQ_FREE.speech.secondsPerDay) })
         : t('apikeys.tokens', { used: numberText(Math.round(u.day.tokens / 1000)), of: numberText(GROQ_FREE.chat.tokensPerDay / 1000) })
       const left = u.left !== undefined ? t('apikeys.groqLeft', { n: numberText(u.left) }) : undefined
-      return { model: u.model, job: MODEL_JOB[u.model]?.() ?? u.model, line: `${requests} · ${amount}`, left }
+      // Out for its limit: when it takes requests again comes first (2026-12-16, the owner: limits said plainly).
+      const line = u.out && u.until ? `${t('apikeys.outUntil', { time: backAt(u.until) })} · ${requests}` : `${requests} · ${amount}`
+      return { model: u.model, job: MODEL_JOB[u.model]?.() ?? u.model, line, left }
     })
 }
 

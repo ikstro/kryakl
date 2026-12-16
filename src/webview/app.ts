@@ -42,7 +42,7 @@ import { recommend, recommendedModels } from '../setup'
 import { resetSetup, setupNodes } from './setup'
 import { aboutOf, api, computerRows, diarizationOf, engineRows, engineSettings, fault, forgetEngine, gpuRow, hasPart, installed, onRedraw, pickKb, preferRow, running, saveEngine, size as speechSize, speakerRows, speechChoiceRows, testOffer, toast } from './speech'
 import { TOPICS } from '../topics'
-import { groqDictate, groqLlm, groqOn, groqScreen, groqPage, groqValue, hfSection, remoteKey } from './keys'
+import { groqDictate, groqLlm, groqOn, groqScreen, groqPage, groqValue, hfSection } from './keys'
 import { DOWNLOAD_PAGE } from '../newversion'
 import { isBeta, versionText } from '../version'
 import { withMarks } from './marks'
@@ -919,7 +919,7 @@ const SUBS: Record<SubId, Sub> = {
   // The Hugging Face key lives where it is needed, once, to download the voices' model (2026-11-23, the owner).
   speakers: { title: () => t('page.speakers'), body: v => [...speakerRows(v), ...(hasPart(v, 'speakers') ? hfSection(v) : [])], valid: installed },
   // Where the models run: Groq by the person's own key (2026-11-23, the owner: it belongs to Models, not to Settings).
-  groq: { title: () => t('cloud.name'), body: v => groqPage(v, renderBody) },
+  groq: { title: () => 'Groq', body: v => groqPage(v, renderBody) },
   fixing: { title: () => t('page.fixing'), body: fixingPage },
   program: { title: () => programOpen, body: programPage, valid: () => !!programOpen },
   languages: { title: () => t('page.languages'), body: languagesPage },
@@ -1793,7 +1793,7 @@ function translateChoicePage(v: AppView): HTMLElement[] {
 
 /** "By Groq" on an action's choice page, lit while that action goes there; with no key saved it cannot be picked, and a line leads to Models › Groq. */
 function groqChoice(v: AppView, on: boolean, pick: () => void, notes: (string | HTMLElement | null)[]): HTMLElement {
-  const key = remoteKey(v)
+  const key = v.keys.groq.set
   return radioRow(
     el('span', { class: 'groq' }, t('models.groq'), lucide('cloud')),
     [...notes, key ? null : t('models.groqNoKey')],
@@ -2001,13 +2001,13 @@ function stateText(m: { status: string; progress: number; size: number }): strin
 /** A level in a few words, for the lines to Models › Translate: its name, its size, its download. */
 function levelValue(v: AppView): string {
   const level = v.settings.translationLevel
-  if (v.settings.remote.llm && level !== 'fast') return t('cloud.name')
+  if (v.settings.remote.llm && level !== 'fast') return 'Groq'
   return `${levelName(level)}${stateText(v.translation[level])}`
 }
 
 /** The checker in a few words, for the lines to Models › Check my English. */
 function checkValue(v: AppView): string {
-  if (v.settings.remote.llm) return t('cloud.name')
+  if (v.settings.remote.llm) return 'Groq'
   return `${levelName(v.settings.model)}${stateText(v.models[v.settings.model])}`
 }
 
@@ -2309,7 +2309,7 @@ function kbRows(v: AppView): HTMLElement[] {
 
 /** A speech action's model in a few words: Automatic and the one it picked, or the one picked; its download. */
 function speechValue(v: AppView, feature: Feature): string {
-  if (v.settings.remote[feature === 'dictation' ? 'dictate' : 'transcribe']) return t('cloud.name')
+  if (v.settings.remote[feature === 'dictation' ? 'dictate' : 'transcribe']) return 'Groq'
   if (!installed(v)) return t('dictate.needsEngine')
   const p = v.speech.plan[feature]
   const live = v.speech.health?.models[feature]
@@ -3536,7 +3536,7 @@ function aboutPage(v: AppView): HTMLElement[] {
     ),
     toggle(t('settings.versionNotice'), v.settings.versionNotice, versionNotice => save({ versionNotice }), t('settings.versionNoticeNote')),
     row(t('about.license'), [], el('span', { class: 'v' }, t('about.licenseValue'))),
-    row(t('about.offline'), [remoteKey(v) && (v.settings.remote.dictate || v.settings.remote.transcribe || v.settings.remote.llm) ? t('about.offlineGroq') : t('about.offlineNote'), `${t('about.online')} ${t('about.onlineList', { size: v.natural.size })}`]),
+    row(t('about.offline'), [v.keys.groq.set && (v.settings.remote.dictate || v.settings.remote.transcribe || v.settings.remote.llm) ? t('about.offlineGroq') : t('about.offlineNote'), `${t('about.online')} ${t('about.onlineList', { size: v.natural.size })}`]),
     row(t('about.bug'), [isBeta(v.version) ? t('about.bugNote') : null], btn(t('about.report'), () => go('report'))),
     linkChips([
       [t('about.newVersions'), RELEASES],

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { numberText, setUiLanguage } from './i18n'
 import type { TrayView } from './protocol'
-import { cloudDays } from './remote/cloudday'
 import { dayPercent, dayShare } from './remote/usagetext'
 import type { UsageView } from './remote/usage'
 import { menuAccelerator, plain, trayMenuTemplate, type TrayMenuActions } from './traymenu'
@@ -171,41 +170,37 @@ describe('Groq in the tray menu', () => {
     expect(dayPercent([{ model: 'whisper-large-v3', day, hour: none, out: true }])).toBe(100)
   })
 
-  test('both clouds: the one asked first on top, its day or when it is back; Groq per model; every line opens Models › Cloud', () => {
+  test('a line per model used today, what Groq says is left, and its settings; every line opens Models › Groq', () => {
     setUiLanguage('en')
     const act = actions()
-    const now = new Date(2026, 11, 16, 12, 0).getTime()
-    const days = cloudDays({
-      now,
-      cloudFirst: true,
-      cloudflare: { neurons: 300, neuronsPerDay: 10_000, minutes: 6.2, minutesPerDay: 214.4, outFor: 0, resets: new Date(2026, 11, 16, 14, 0).getTime() },
-      groq: { share: 1, out: true, back: new Date(2026, 11, 16, 14, 20).getTime(), phrases: 100, phrasesPerDay: 100 },
-    })
-    const items = trayMenuTemplate(view({ cloud: { days, now, groq: usage } }), act)
-    const cloud = item(items, 'Cloud today: Cloudflare 3 % · Groq ✕')
-    expect(labels(items).indexOf(cloud.label)).toBe(labels(items).indexOf('Dictated phrases') + 1)
-    const rows = submenu(cloud)
+    const items = trayMenuTemplate(view({ groq: usage }), act)
+    const groq = item(items, 'Groq: 25 % of the free limit used in 24 hours')
+    expect(labels(items).indexOf(groq.label)).toBe(labels(items).indexOf('Dictated phrases') + 1)
+    const rows = submenu(groq)
     expect(labels(rows)).toEqual([
-      'Cloudflare, asked first: 3 % of the free day used · 6 of about 214 min of speech · a new day at 14:00',
-      'Groq: free limit used up · back at 14:20',
-      '—',
-      `    Groq · Dictation: requests: 12 of ${numberText(100)} · sound: 14 min of 2 h 0 min`,
-      `    Groq · Translation and checking: requests: 250 of ${numberText(1000)} · words: 30K of 200K tokens`,
+      `Dictation: requests: 12 of ${numberText(100)} · sound: 14 min of 2 h 0 min`,
+      `Translation and checking: requests: 250 of ${numberText(1000)} · words: 30K of 200K tokens`,
       '    Groq says 700 requests are left today, use outside Kryakl included',
       '—',
-      'Cloud settings…',
+      'Groq settings…',
     ])
     click(rows[0] as MenuItemConstructorOptions)
-    click(rows[7] as MenuItemConstructorOptions)
+    click(rows[4] as MenuItemConstructorOptions)
     expect(act.command.mock.calls).toEqual([['groq'], ['groq']])
   })
 
-  test('Groq first, nothing used yet', () => {
+  test('dictation out for its limit: the head says when it is back, and so does its line', () => {
     setUiLanguage('en')
-    const now = Date.now()
-    const days = cloudDays({ now, cloudFirst: false, cloudflare: { neurons: 0, neuronsPerDay: 10_000, minutes: 0, minutesPerDay: 214, outFor: 0, resets: now }, groq: { share: 0, out: false, phrases: 0, phrasesPerDay: 100 } })
-    expect(days.map(d => d.service)).toEqual(['groq', 'cloudflare'])
-    const cloud = item(trayMenuTemplate(view({ cloud: { days, now, groq: [] } }), actions()), 'Cloud today: Groq 0 % · Cloudflare 0 %')
-    expect(labels(submenu(cloud))[0]).toBe(`Groq, asked first: 0 % of the free limit used in 24 hours · 0 of ${numberText(100)} phrases`)
+    const back = new Date()
+    back.setHours(23, 50, 0, 0)
+    const out = [{ model: 'whisper-large-v3', day: { requests: 100, seconds: 1240, tokens: 0 }, hour: { requests: 0, seconds: 0, tokens: 0 }, out: true, until: back.getTime() }]
+    const groq = item(trayMenuTemplate(view({ groq: out }), actions()), 'Groq: the free limit for dictation is used up, back at 23:50')
+    expect(labels(submenu(groq))[0]).toBe(`Dictation: limit used up, back at 23:50 · requests: 100 of ${numberText(100)}`)
+  })
+
+  test('nothing used yet says so', () => {
+    setUiLanguage('en')
+    const groq = item(trayMenuTemplate(view({ groq: [] }), actions()), 'Groq: nothing used in 24 hours')
+    expect(submenu(groq)[0]).toMatchObject({ enabled: false })
   })
 })

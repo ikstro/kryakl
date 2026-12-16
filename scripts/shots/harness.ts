@@ -429,14 +429,6 @@ async function appShots(theme: 'dark' | 'light', narrow = false): Promise<void> 
     await shot(w, tag('settings-end'))
     // Models: this computer and the actions, each action's choice; Use recommended's changes shown before Apply.
     await page('models', ['groq', 'forTranslate', 'forCheck', 'forDictate', 'forTranscribe', 'forVoice'])
-    // Models › Groq's end: Cloudflare, Groq's backup.
-    log.push(`groq end: ${await click(w, '[data-sub="groq"]')}`)
-    await sleep(500)
-    await js(w, `document.querySelector('.pbody')?.scrollTo(0, 1e6)`)
-    await sleep(200)
-    await shot(w, tag('models-groq-end'))
-    await esc(w)
-    await sleep(400)
     log.push(`recommend: ${await click(w, '.pbody .row .btn.primary')}`)
     await sleep(300)
     await shot(w, tag('models-recommend'))

@@ -67,13 +67,9 @@ import { LlamaServer } from './llama'
 import { createLlmFiles, LLM_MODELS, llmPaths, type LlmFiles } from './llmfiles'
 import { createLlmTranslators, ModelSlow, type LlmTranslator, type LlmTranslators } from './llmtranslator'
 import { dictateByGroq } from './remote/dictate'
-import { GroqStream, type Streamed } from './remote/dictstream'
-import { CLOUDFLARE_LEAST_SPEECH_S, LEAST_SPEECH_S } from './remote/pieces'
+import { GroqStream } from './remote/dictstream'
 import { ordinaryWords } from './vocabcorrect'
-import { CF_FREE, CF_MODELS, CF_WHISPER, Cloudflare, nextUtcDay, parseCredential, SPEECH_PER_MINUTE } from './remote/cloudflare'
-import { cloudDays, type CloudDay } from './remote/cloudday'
-import { dayShare } from './remote/usagetext'
-import { Groq, GROQ_FREE, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
+import { Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
 import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyService } from './remote/keys'
 import { createRemoteTranslator } from './remote/llm'
 import { Usage } from './remote/usage'
@@ -263,9 +259,6 @@ const LINKS = new Set([
   'https://console.groq.com/keys',
   'https://console.groq.com/settings/limits',
   'https://groq.com/privacy-policy',
-  'https://dash.cloudflare.com/?to=/:account/ai/workers-ai',
-  'https://dash.cloudflare.com/sign-up/workers-and-pages',
-  'https://developers.cloudflare.com/workers-ai/platform/privacy/',
 ])
 
 /** The settings that are Dictate's keys (and Talk's, which listens as dictation does): registered only once the speech engine is installed. */
@@ -1801,11 +1794,6 @@ function onMessage(message: ToHost, page: Page): void {
       if (message.on && !groqKey()) return
       setRemote({ ...settings.remote, [message.part]: message.on })
       return
-    case 'cloudFirst':
-      saveSettings({ cloudFirst: !!message.on })
-      log(`cloud: ${message.on ? 'Cloudflare' : 'Groq'} first`)
-      remoteChanged()
-      return
     case 'installSpeech':
       speech.install(message.parts, message.models).then(
         () => (registerShortcuts(), applyKeyboard()),
@@ -2124,17 +2112,11 @@ let keys: KeyStore
 /** What was spent on Groq today and this hour, by model, and what Groq says is left. */
 let usage: Usage
 let groq: Groq
-/** Cloudflare Workers AI by the person's own account: what takes over when Groq's limit is out (remote/cloudflare.ts). */
-let cloudflare: Cloudflare
-/** What was spent of Cloudflare's free day (neurons, as Usage's tokens), by model. */
-let cfUsage: Usage
 /** Accurate translation by Groq: a text's sentences in a few requests (remote/llm.ts). */
 let remoteTranslator: LlmTranslator
 
-/** A key for the models outside is saved: Groq's, or Cloudflare's, which takes over when Groq cannot (or does it all alone). */
-/** Who heard a dictated phrase, as kryakl.log names it. */
-const HEARD_BY: Record<Streamed['by'], string> = { groq: 'Groq', cloudflare: 'Cloudflare', both: 'Cloudflare and Groq', '': 'the cloud' }
-const groqKey = (): boolean => !!keys?.has('groq') || !!parseCredential(keys?.get('cloudflare'))
+/** A Groq key is saved. */
+const groqKey = (): boolean => !!keys?.has('groq')
 /** Accurate translation, Check my English, Talk and text editing go to Groq. */
 const remoteLlm = (): boolean => settings.remote.llm && groqKey()
 /** Dictation (typing, in English, practice; not notes) goes to Groq. */
@@ -2164,9 +2146,7 @@ function setUpGroq(): void {
   // The Hugging Face key the engine kept in speech.json: taken into the store; the engine blanks its own copy once it is handed the key (secrets).
   adoptEngineToken()
   usage = new Usage(path.join(userDir(), 'remote.json'))
-  cfUsage = new Usage(path.join(userDir(), 'cloudflare.json'))
-  cloudflare = new Cloudflare({ credential: () => keys.get('cloudflare'), usage: cfUsage, say: message => log(message) })
-  groq = new Groq({ key: () => keys.get('groq'), usage, backup: cloudflare, cloudFirst: () => settings.cloudFirst, say: message => log(`groq: ${message}`) })
+  groq = new Groq({ key: () => keys.get('groq'), usage, say: message => log(`groq: ${message}`) })
   remoteTranslator = createRemoteTranslator(groq)
 }
 
@@ -2179,53 +2159,7 @@ function keysView(): AppView['keys'] {
     const check = keyChecks[service]
     return kept.set && check ? { ...kept, check } : kept
   }
-  return {
-    groq: view('groq'),
-    huggingface: view('huggingface'),
-    cloudflare: view('cloudflare'),
-    usable: !!keys?.usable,
-    usage: usage?.view(GROQ_MODELS) ?? [],
-    cloudDays: cloudNow(),
-    now: Date.now(),
-  }
-}
-
-/**
- * Both clouds' free day (remote/cloudday.ts): Cloudflare's since 00:00 UTC, when its day starts again;
- * Groq's over the last 24 hours, by its busiest model, and its dictation's phrases of the 100 a day.
- */
-function cloudNow(): CloudDay[] {
-  const now = Date.now()
-  const cfSet = !!parseCredential(keys?.get('cloudflare'))
-  const groqSet = !!keys?.has('groq')
-  let cf: Parameters<typeof cloudDays>[0]['cloudflare']
-  if (cfSet && cfUsage) {
-    const resets = nextUtcDay(now)
-    const from = resets - 24 * 3600_000
-    const neurons = CF_MODELS.reduce((sum, model) => sum + cfUsage.since(model, from).tokens, 0)
-    cf = {
-      neurons,
-      neuronsPerDay: CF_FREE.neuronsPerDay,
-      minutes: cfUsage.since(CF_WHISPER, from).seconds / 60,
-      minutesPerDay: CF_FREE.neuronsPerDay / SPEECH_PER_MINUTE,
-      outFor: cloudflare?.waitFor() ?? 0,
-      resets,
-    }
-  }
-  let gq: Parameters<typeof cloudDays>[0]['groq']
-  if (groqSet && usage) {
-    const view = usage.view(GROQ_MODELS)
-    // Out and back by dictation's model, the one a person waits on; the share by the busiest.
-    const dictating = view.find(u => u.model === GROQ_SPEECH.dictation)
-    gq = {
-      share: Math.max(0, ...view.map(dayShare)),
-      out: !!dictating?.out,
-      ...(dictating?.until ? { back: dictating.until } : {}),
-      phrases: dictating?.day.requests ?? 0,
-      phrasesPerDay: GROQ_FREE.speech.perDay,
-    }
-  }
-  return cloudDays({ now, cloudFirst: settings.cloudFirst, ...(cf ? { cloudflare: cf } : {}), ...(gq ? { groq: gq } : {}) })
+  return { groq: view('groq'), huggingface: view('huggingface'), usable: !!keys?.usable, usage: usage?.view(GROQ_MODELS) ?? [] }
 }
 
 /** What Groq's key changes: the dictation keys (they work without the engine then), the engine's secrets, the card. */
@@ -2260,13 +2194,13 @@ async function saveKey(service: KeyService, key: string): Promise<void> {
     postApp()
     return
   }
-  if (service === 'groq' || service === 'cloudflare') {
-    keyChecks[service] = 'checking'
+  if (service === 'groq') {
+    keyChecks.groq = 'checking'
     postApp()
-    const check = service === 'groq' ? await groq.check(value) : await cloudflare.check(value)
-    keyChecks[service] = check
+    const check = await groq.check(value)
+    keyChecks.groq = check
     if (check === 'bad') {
-      log(`keys: ${serviceName(service)} did not accept a key; it was not saved`)
+      log('keys: Groq did not accept a key; it was not saved')
       postApp()
       return
     }
@@ -2279,14 +2213,14 @@ async function saveKey(service: KeyService, key: string): Promise<void> {
     postApp()
     return
   }
-  log(`keys: the ${serviceName(service)} key saved`)
+  log(`keys: the ${service === 'groq' ? 'Groq' : 'Hugging Face'} key saved`)
   remoteChanged()
 }
 
 function removeKey(service: KeyService): void {
   keys.remove(service)
   delete keyChecks[service]
-  log(`keys: the ${serviceName(service)} key removed`)
+  log(`keys: the ${service === 'groq' ? 'Groq' : 'Hugging Face'} key removed`)
   remoteChanged()
 }
 
@@ -2295,13 +2229,11 @@ async function checkKey(service: KeyService): Promise<void> {
   const key = keys.get(service)
   if (!key) return
   if (service === 'huggingface') return speech?.keysChanged()
-  keyChecks[service] = 'checking'
+  keyChecks.groq = 'checking'
   postApp()
-  keyChecks[service] = service === 'groq' ? await groq.check(key) : await cloudflare.check(key)
+  keyChecks.groq = await groq.check(key)
   postApp()
 }
-
-const serviceName = (service: KeyService) => (service === 'groq' ? 'Groq' : service === 'cloudflare' ? 'Cloudflare' : 'Hugging Face')
 
 /** speech.json's `hfToken`, read once into the store: the file itself is the engine's, which blanks it (writing it here could race the engine's own save). */
 function adoptEngineToken(): void {
@@ -2955,7 +2887,7 @@ let checkAsked = 0
  * dictated, to paste the text set right back into, `after` it.
  */
 function checkWindow(text: string, at: Point, window?: bigint, via?: string, field?: unknown, after?: string): void {
-  const id = openCard('check', { status: 'check', text, result: { status: 'none' }, model: remoteLlm() ? t('cloud.name') : levelName(settings.model), canPaste: !!window }, at, via)
+  const id = openCard('check', { status: 'check', text, result: { status: 'none' }, model: remoteLlm() ? 'Groq' : levelName(settings.model), canPaste: !!window }, at, via)
   releaseField(pasteTarget?.field)
   pasteTarget = window ? { id, window, field, ...(after ? { after } : {}) } : undefined
   if (!window) releaseField(field)
@@ -3097,7 +3029,7 @@ function talkWindowView(): TalkWindowView {
     native: s.native,
     natural: naturalState().status,
     engine: !installed ? 'absent' : view?.service === 'ready' ? 'ready' : 'starting',
-    model: remote ? { name: t('cloud.name'), full: t('cloud.name'), ...llmFiles.state(s.model), status: 'ready', progress: 1 } : { name: levelName(s.model), full: LLM_MODELS[s.model].name, ...llmFiles.state(s.model) },
+    model: remote ? { name: 'Groq', full: 'Groq', ...llmFiles.state(s.model), status: 'ready', progress: 1 } : { name: levelName(s.model), full: LLM_MODELS[s.model].name, ...llmFiles.state(s.model) },
     needsCard: !remote && probed && fit.accurate.where !== 'card',
     slow: !remote && probed && fit[s.model].where !== 'card',
     ...(busy ? { busy } : {}),
@@ -4083,7 +4015,7 @@ function trayView(): TrayView {
     shots: shotsEditor?.count ?? 0,
     phrases: (dictationLog?.list(TRAY_PHRASES) ?? []).map(e => ({ at: e.at, text: e.text })),
     newVersion: newVersion(),
-    cloud: groqKey() && Object.values(settings.remote).some(Boolean) ? { days: cloudNow(), now: Date.now(), groq: keys?.has('groq') ? (usage?.view(GROQ_MODELS) ?? []) : [] } : undefined,
+    groq: groqKey() && Object.values(settings.remote).some(Boolean) ? (usage?.view(GROQ_MODELS) ?? []) : undefined,
   }
 }
 
@@ -4409,11 +4341,7 @@ function setUpSpeechEngine(): void {
     ...(TEST_HOME ? { testHome: TEST_HOME } : {}),
     settings: () => settings,
     // Groq's key goes to the engine only while recordings go to Groq.
-    secrets: () => ({
-      hfToken: keys?.get('huggingface') ?? '',
-      groqKey: remoteTranscribe() ? (keys.get('groq') ?? '') : '',
-      cloudflareKey: remoteTranscribe() ? (keys.get('cloudflare') ?? '') : '',
-    }),
+    secrets: () => ({ hfToken: keys?.get('huggingface') ?? '', groqKey: remoteTranscribe() ? (keys.get('groq') ?? '') : '' }),
     remoteTranscribe,
     remoteDictate,
     onChange: () => {
@@ -4469,9 +4397,7 @@ function setUpSpeechEngine(): void {
       },
       stream: (expected, onText) => {
         const began = Date.now()
-        // Cloudflare bills sound as it is: shorter pieces, heard while the person speaks.
-        const leastSpeech = groq.backupFirst([GROQ_SPEECH.dictation]) ? CLOUDFLARE_LEAST_SPEECH_S : LEAST_SPEECH_S
-        const stream = new GroqStream(groq, { expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), onText, leastSpeech })
+        const stream = new GroqStream(groq, { expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), onText })
         return {
           push: pcm => stream.push(pcm),
           cancel: () => stream.cancel(),
@@ -4480,7 +4406,7 @@ function setUpSpeechEngine(): void {
             try {
               const out = await stream.finish()
               // Never the words: the sound's length, the pieces, the wait after the key, what was cut.
-              log(`dictation: ${((key - began) / 1000).toFixed(1)} s of sound by ${HEARD_BY[out.by]} in ${out.pieces} piece(s), ${((Date.now() - key) / 1000).toFixed(1)} s after the key${out.asked > out.pieces ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
+              log(`dictation: ${((key - began) / 1000).toFixed(1)} s of sound by Groq in ${out.pieces} piece(s), ${((Date.now() - key) / 1000).toFixed(1)} s after the key${out.asked > out.pieces ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
               postApp()
               return { text: out.text, language: out.language }
             } catch (error) {
@@ -4956,7 +4882,6 @@ if (!theOnlyOne) {
     const steps: [string, () => void][] = [
       ['shortcuts', () => globalShortcut.unregisterAll()],
       ['groq usage', () => usage?.flush()],
-      ['cloudflare usage', () => cfUsage?.flush()],
       ['speech', () => speech?.dispose()],
       ['dictation', () => dictation?.dispose()],
       ['clipboard', () => stopWatching?.()],

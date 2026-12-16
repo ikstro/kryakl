@@ -29,11 +29,9 @@ export type StreamAsk = {
   ordinary?: ReadonlySet<string>
   /** The text heard so far, and the seconds of speech still waiting to be heard. */
   onText?: (text: string, pending: number) => void
-  /** The seconds of speech a piece holds before a pause ends it (`LEAST_SPEECH_S` by default; shorter for Cloudflare). */
-  leastSpeech?: number
 }
 
-export type Streamed = { text: string; language: string; cut: string[]; asked: number; pieces: number; by: 'groq' | 'cloudflare' | 'both' | '' }
+export type Streamed = { text: string; language: string; cut: string[]; asked: number; pieces: number }
 
 /** The prompt of a piece: the names, then as much of the text before it as Groq's limit leaves room for. */
 export function piecePrompt(names: string, before: string, most = PROMPT_TOKENS): string {
@@ -45,9 +43,7 @@ export function piecePrompt(names: string, before: string, most = PROMPT_TOKENS)
 const segmentsOf = (heard: Heard): HeardSegment[] => heard.segments.map(s => ({ start: s.start, end: s.end, text: s.text, avgLogprob: s.avgLogprob, noSpeech: s.noSpeech }))
 
 export class GroqStream {
-  private readonly pieces: Pieces
-  /** Who heard the pieces, for the log. */
-  private readonly heardBy = new Set<string>()
+  private readonly pieces = new Pieces()
   private readonly stop = new AbortController()
   private readonly names: string
   private readonly own: string
@@ -68,7 +64,6 @@ export class GroqStream {
     private readonly groq: Hears,
     private readonly ask: StreamAsk,
   ) {
-    this.pieces = new Pieces(ask.leastSpeech)
     this.names = namesPrompt(ask.vocabulary.map(entry => entry.word))
     this.own = ask.expected[0] ?? ''
     this.only = ask.expected.length === 1 ? this.own : undefined
@@ -94,8 +89,7 @@ export class GroqStream {
     await this.chain
     if (this.cancelled) throw new DOMException('Dictation cancelled', 'AbortError')
     if (this.failure) throw this.failure
-    const by = this.heardBy.size > 1 ? 'both' : ((this.heardBy.values().next().value ?? '') as Streamed['by'])
-    return { text: this.text(), language: this.spoken, cut: this.cut, asked: this.asked, pieces: this.sent, by }
+    return { text: this.text(), language: this.spoken, cut: this.cut, asked: this.asked, pieces: this.sent }
   }
 
   /** Esc: the piece under way is dropped, and none is sent after it. */
@@ -141,7 +135,6 @@ export class GroqStream {
     const settled = this.language ?? this.only
     let heard = await send(settled)
     this.sent++
-    this.heardBy.add(heard.by ?? 'groq')
     if (!settled) {
       // The first piece settles the language; heard as one the person does not use, it is asked again in their own.
       if (this.own && heard.language && !this.ask.expected.includes(heard.language)) heard = await send(this.own)

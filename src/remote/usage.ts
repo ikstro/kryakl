@@ -85,11 +85,6 @@ export class Usage {
     return sum
   }
 
-  /** Spent on `model` since `from` (ms since the epoch): Cloudflare's day starts at 00:00 UTC, not 24 hours back. */
-  since(model: string, from: number): Spent {
-    return this.last(model, Math.max(0, this.now() - from))
-  }
-
   view(models: readonly string[]): UsageView[] {
     return models.map(model => {
       const said = this.said.get(model)

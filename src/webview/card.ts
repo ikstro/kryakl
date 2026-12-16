@@ -422,7 +422,7 @@ function translating(): string {
 
 /** The level as the card names it: Groq when the person's own key runs it, else its name. */
 function levelLabel(level: TranslationLevel): string {
-  return level !== 'fast' && state.card?.remote ? t('cloud.name') : levelName(level)
+  return level !== 'fast' && state.card?.remote ? 'Groq' : levelName(level)
 }
 
 /** 1.4 of 84 MB; 1.2 of 2.5 GB. */

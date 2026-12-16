@@ -8,7 +8,6 @@ import type { WordTime } from './kokoro'
 import type { Gloss } from './lemma'
 import type { NaturalState } from './natural'
 import type { KeyService, KeyView } from './remote/keys'
-import type { CloudDay } from './remote/cloudday'
 import type { UsageView } from './remote/usage'
 import type { LlmModel, Settings, TranslationLevel } from './settings'
 import type { SpeechPackState, SpeechPart } from './speechpack'
@@ -274,11 +273,9 @@ export type AppView = {
   /**
    * The person's keys (Models › Groq), never the keys themselves: whether one
    * is saved, its last four letters, how its last check went; whether Windows
-   * can encrypt them here; and Groq's free plan spent today, by model;
-   * Cloudflare's (Groq's backup, cloudflare.ts): its free day's neurons spent
-   * in the last 24 hours, and whether the day is out now.
+   * can encrypt them here; and Groq's free plan spent today, by model.
    */
-  keys: { groq: KeyView; huggingface: KeyView; cloudflare: KeyView; usable: boolean; usage: UsageView[]; cloudDays: CloudDay[]; now: number }
+  keys: { groq: KeyView; huggingface: KeyView; usable: boolean; usage: UsageView[] }
   natural: NaturalState
   hostVoices: HostVoice[]
   /** The languages a person may name as their own: English name and own name. */
@@ -388,8 +385,8 @@ export type TrayView = {
   phrases: { at: string; text: string }[]
   /** A newer release than this copy (as `AppView.newVersion`): an item that opens its page. */
   newVersion: string
-  /** While any part goes to the cloud with a key saved: each cloud's free day (the one asked first on top), `now` they were counted at, and Groq's use per model; else none. */
-  cloud?: { days: CloudDay[]; now: number; groq: UsageView[] }
+  /** Groq's use of the day per model, while any part goes to Groq with a key saved; else none. */
+  groq?: UsageView[]
 }
 
 /** What the tray's menu can do. */
@@ -683,8 +680,6 @@ export type ToHost =
   | { type: 'checkKey'; service: KeyService }
   | { type: 'useGroq'; on: boolean }
   | { type: 'remote'; part: keyof Settings['remote']; on: boolean }
-  /** Which cloud goes first when both keys are saved: Cloudflare (true) or Groq. */
-  | { type: 'cloudFirst'; on: boolean }
   /** Report a problem (report.ts): the zip made and shown in its folder, then the email or the GitHub issue opened with `text` in it; or Kryakl's folder with the logs opened. */
   | { type: 'reportProblem'; via: 'email' | 'github'; text: string }
   | { type: 'openLogs' }
