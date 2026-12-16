@@ -82,9 +82,12 @@ export const GROQ: Service = {
 /**
  * DeepInfra (deepinfra.com, paid by the use, no free day): the same Whisper and gpt-oss-120b as Groq, so the
  * same words and answers. $0.0002 a minute of sound for Whisper turbo (2026-12-16), "zero retention".
+ * Dictation goes to turbo there too (2026-12-16, measured on the owner's key, 35 phrases twice each, sound at
+ * a normal level): words wrong large-v3 8.5/5.6/5.9 %, turbo 8.5/6.2/5.5 % (ru/uk/en), the same 2.3 s a phrase,
+ * turbo less than half the price.
  */
 const DEEPINFRA_SPEECH: Readonly<Record<string, string>> = {
-  'whisper-large-v3': 'openai/whisper-large-v3',
+  'whisper-large-v3': 'openai/whisper-large-v3-turbo',
   'whisper-large-v3-turbo': 'openai/whisper-large-v3-turbo',
 }
 export const DEEPINFRA: Service = {
@@ -363,7 +366,7 @@ export class Groq implements RemoteChat {
     const raw = (await response.json().catch(() => undefined)) as Record<string, unknown> | undefined
     const text = typeof raw?.text === 'string' ? raw.text.trim() : ''
     const seconds = num(raw?.duration, ask.seconds)
-    this.o.usage.add(ask.model, { requests: 1, seconds: this.service.leastSeconds ? billedSeconds(seconds) : Math.ceil(seconds) })
+    this.o.usage.add(model.replace(/^openai\//, ''), { requests: 1, seconds: this.service.leastSeconds ? billedSeconds(seconds) : Math.ceil(seconds) })
     const segments: Segment[] = Array.isArray(raw?.segments)
       ? (raw.segments as Record<string, unknown>[]).map(s => ({
           start: num(s.start),

@@ -15,6 +15,7 @@
 // where a phrase Groq could not take goes (dictation.ts).
 
 import { wavOf } from '../dictcapture'
+import { lift } from './lift'
 import { cleanDictated, joinedPieces, openEnded, type HeardSegment } from '../phantoms'
 import { correct } from '../vocabcorrect'
 import type { VocabularyEntry } from '../vocabulary'
@@ -116,7 +117,8 @@ export class GroqStream {
   }
 
   private async hear(piece: Piece): Promise<void> {
-    const audio = wavOf(new Uint8Array(piece.pcm.buffer, piece.pcm.byteOffset, piece.pcm.byteLength))
+    const pcm = lift(piece.pcm)
+    const audio = wavOf(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength))
     const seconds = piece.pcm.length / RATE
     // The text before as typed: its names spelled as the person spells them.
     const prompt = piecePrompt(this.names, this.text())
