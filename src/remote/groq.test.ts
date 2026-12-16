@@ -277,10 +277,10 @@ describe('DeepInfra after Groq', () => {
     const heard = await groq.transcribe(audio)
     expect(heard.text).toBe('привет')
     expect(heard.by).toBe('DeepInfra')
-    expect(model).toBe('openai/whisper-large-v3-turbo')
+    expect(model).toBe('openai/whisper-large-v3')
     expect(urls[1]).toBe('https://api.deepinfra.com/v1/openai/audio/transcriptions')
     // DeepInfra bills what was sent, not ten seconds at the least.
-    expect(deepUsage.view(['whisper-large-v3-turbo'])[0]?.day.seconds).toBe(4)
+    expect(deepUsage.view(['whisper-large-v3'])[0]?.day.seconds).toBe(4)
     // Groq known to be out: the next phrase goes straight to DeepInfra, and dictation does not wait.
     expect(groq.waitFor(['whisper-large-v3'])).toBe(0)
     await groq.transcribe(audio)
