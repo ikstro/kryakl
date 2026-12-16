@@ -239,7 +239,8 @@ class Worker:
         key = self.settings.secret("groqKey")
         if not (self.settings["remoteTranscribe"] and key):
             return None
-        return asr.GroqWhisper(key, on_wait=on_wait)
+        # DeepInfra, Groq's paid backup: takes a piece once Groq's limit is out for more than a minute.
+        return asr.GroqWhisper(key, on_wait=on_wait, backup=self.settings.secret("deepinfraKey"))
 
     def words_model(self) -> Transcriber:
         self._load(self.transcriber, "transcripts")

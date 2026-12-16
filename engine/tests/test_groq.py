@@ -176,8 +176,8 @@ class FakeGroq:
         self.answers = list(answers)
         self.asked = []
 
-    def __call__(self, key, fields, data, filename, mime, timeout):
-        self.asked.append({"key": key, "fields": fields, "bytes": len(data)})
+    def __call__(self, key, fields, data, filename, mime, timeout, url=asr.GROQ_URL):
+        self.asked.append({"key": key, "fields": fields, "bytes": len(data), "url": url})
         a = self.answers.pop(0)
         if isinstance(a, Exception):
             raise a
@@ -370,3 +370,34 @@ def test_a_library_made_before_gains_the_column(tmp_path):
     con.close()
     s = Store(root)
     assert s.row("a")["title"] == "Old" and "by" not in s.row("a") and "by" not in s.list()[0]
+
+
+def test_a_long_groq_limit_sends_the_piece_to_deepinfra(speech):
+    speech[:] = [chunk(0, 2)]
+    slept = []
+    post = FakeGroq((429, {"retry-after": "900"}, b"{}"), answer([("Hello", 0.1, 0.5)], "Hello."))
+    g = groq(post, sleep=slept.append, clock=lambda: 1000.0, backup="di_key_abcdefghijklmnop")
+    segments, _ = g.transcribe(tone(3, []), None, "")
+    assert [w["word"] for s in segments for w in s["words"]] == [" Hello."]
+    assert slept == []
+    asked = post.asked[1]
+    assert asked["url"] == asr.DEEPINFRA_URL and asked["key"] == "di_key_abcdefghijklmnop"
+    assert dict(asked["fields"])["model"] == asr.DEEPINFRA_MODEL
+    assert "DeepInfra" in g.summary() and g.stats["deepinfra"] == 1
+
+
+def test_deepinfra_refused_leaves_the_piece_to_groq(speech):
+    speech[:] = [chunk(0, 2)]
+    slept = []
+    post = FakeGroq((429, {"retry-after": "900"}, b"{}"), (402, {}, b"{}"), answer([("Hello", 0.1, 0.5)], "Hello."))
+    g = groq(post, sleep=slept.append, clock=lambda: 1000.0, backup="di_key_abcdefghijklmnop")
+    g.transcribe(tone(3, []), None, "")
+    assert slept == [900.0] and post.asked[2]["url"] == asr.GROQ_URL
+
+
+def test_a_short_groq_limit_is_waited_for_with_deepinfra_saved(speech):
+    speech[:] = [chunk(0, 2)]
+    slept = []
+    post = FakeGroq((429, {"retry-after": "7"}, b"{}"), answer([("Hello", 0.1, 0.5)], "Hello."))
+    groq(post, sleep=slept.append, clock=lambda: 1000.0, backup="di_key_abcdefghijklmnop").transcribe(tone(3, []), None, "")
+    assert slept == [7.0] and all(a["url"] == asr.GROQ_URL for a in post.asked)

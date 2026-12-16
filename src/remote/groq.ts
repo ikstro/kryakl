@@ -22,7 +22,26 @@ import { LLM_LANGUAGES } from '../llmfiles'
 import { billedSeconds, type Usage } from './usage'
 
 export const GROQ_HOST = 'api.groq.com'
-const BASE = `https://${GROQ_HOST}/openai/v1`
+export const DEEPINFRA_HOST = 'api.deepinfra.com'
+
+/**
+ * An OpenAI-compatible service Kryakl asks: Groq by the person's free key, or DeepInfra, Groq's paid backup
+ * (2026-12-16, the owner: "подключаем DeepInfra … вторым"). Its models are Groq's ids mapped to its own.
+ */
+export type Service = {
+  name: 'Groq' | 'DeepInfra'
+  base: string
+  /** A Groq model id as this service names it; undefined when it has none. */
+  model: (groqModel: string) => string | undefined
+  /** The language models per job here, the first first. */
+  chat: Readonly<Record<RemoteJob, readonly string[]>>
+  /** The model that reads a screenshot's text; none, and Windows reads it. */
+  vision?: string
+  /** Seconds a request of speech is billed at the least (Groq 10, DeepInfra what was sent). */
+  leastSeconds: number
+  /** Groq's own reasoning switches; another service is given the standard `reasoning_effort` alone. */
+  groqReasoning: boolean
+}
 
 export { GROQ_FREE, GROQ_MODELS, GROQ_SPEECH } from './plan'
 
@@ -50,6 +69,33 @@ export const REASONING_ROOM = 512
 
 /** The model that reads a screenshot's text (the only vision model of the free plan, 2026-11-23). */
 export const VISION_MODEL = 'qwen/qwen3.8-27b'
+export const GROQ: Service = {
+  name: 'Groq',
+  base: `https://${GROQ_HOST}/openai/v1`,
+  model: m => m,
+  chat: CHAT_MODELS,
+  vision: VISION_MODEL,
+  leastSeconds: 10,
+  groqReasoning: true,
+}
+
+/**
+ * DeepInfra (deepinfra.com, paid by the use, no free day): the same Whisper and gpt-oss-120b as Groq, so the
+ * same words and answers. $0.0002 a minute of sound for Whisper turbo (2026-12-16), "zero retention".
+ */
+const DEEPINFRA_SPEECH: Readonly<Record<string, string>> = {
+  'whisper-large-v3': 'openai/whisper-large-v3',
+  'whisper-large-v3-turbo': 'openai/whisper-large-v3-turbo',
+}
+export const DEEPINFRA: Service = {
+  name: 'DeepInfra',
+  base: `https://${DEEPINFRA_HOST}/v1/openai`,
+  model: m => DEEPINFRA_SPEECH[m] ?? (m === 'openai/gpt-oss-120b' ? m : undefined),
+  chat: { translate: ['openai/gpt-oss-120b'], check: ['openai/gpt-oss-120b'], talk: ['openai/gpt-oss-120b'], edit: ['openai/gpt-oss-120b'] },
+  leastSeconds: 0,
+  groqReasoning: false,
+}
+
 /** The answer's tokens at most: the free minute has 1,000 (a request asking 4,000 was refused). */
 const VISION_TOKENS = 900
 const READ_PROMPT =
@@ -104,7 +150,8 @@ export type RemoteChat = {
 
 export type Segment = { start: number; end: number; text: string; avgLogprob: number; noSpeech: number; compression: number }
 export type Word = { word: string; start: number; end: number }
-export type Heard = { text: string; language: string; seconds: number; segments: Segment[]; words: Word[] }
+/** `by`: the service that heard it, Groq or its backup DeepInfra. */
+export type Heard = { text: string; language: string; seconds: number; segments: Segment[]; words: Word[]; by?: Service['name'] }
 
 export type TranscribeAsk = {
   model: string
@@ -121,8 +168,15 @@ export type TranscribeAsk = {
   timeoutMs?: number
 }
 
+/** What takes over when Groq cannot: the same jobs, asked the same way (a Groq client of DeepInfra). */
+export type Backup = Pick<Groq, 'ready' | 'waitFor' | 'transcribe' | 'ask' | 'readImage' | 'reads'>
+
 export type GroqOptions = {
   key: () => string | undefined
+  /** The service asked; Groq when none is named. */
+  service?: Service
+  /** DeepInfra, when its key is saved: asked once Groq's limit is out for longer than a short wait. */
+  backup?: () => Backup | undefined
   usage: Usage
   fetch?: typeof fetch
   say?: (message: string) => void
@@ -197,10 +251,10 @@ function header(response: Response, name: string): number | undefined {
 }
 
 /** Whether a model reasons before it answers, and how that is kept short (console.groq.com/docs/reasoning). */
-function reasoning(model: string): Record<string, unknown> {
+function reasoning(model: string, groq = true): Record<string, unknown> {
   // Qwen answers with no reasoning at all; gpt-oss cannot, so the least of it, kept out of the answer.
   if (model.startsWith('qwen/')) return { reasoning_effort: 'none' }
-  if (model.startsWith('openai/gpt-oss')) return { reasoning_effort: 'low', include_reasoning: false }
+  if (model.startsWith('openai/gpt-oss')) return groq ? { reasoning_effort: 'low', include_reasoning: false } : { reasoning_effort: 'low' }
   return {}
 }
 
@@ -211,7 +265,10 @@ export class Groq implements RemoteChat {
   /** A model whose limit is out, and until when. */
   private readonly out = new Map<string, number>()
 
+  private readonly service: Service
+
   constructor(private readonly o: GroqOptions) {
+    this.service = o.service ?? GROQ
     this.request = o.fetch ?? fetch
     this.now = o.now ?? Date.now
     this.sleep = o.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
@@ -222,8 +279,35 @@ export class Groq implements RemoteChat {
     return !!this.o.key()
   }
 
-  /** When the first of `models` is free again (ms from now), 0 when one is free now. */
+  /** Whether this service reads a screenshot's text. */
+  get reads(): boolean {
+    return !!this.service.vision
+  }
+
+  /** The backup, when its key is saved. */
+  private get backup(): Backup | undefined {
+    const backup = this.o.backup?.()
+    return backup?.ready ? backup : undefined
+  }
+
+  /** Whether the backup takes this job instead: Groq's `models` all out for longer than a short wait. */
+  private toBackup(models: readonly string[]): boolean {
+    return !!this.backup && this.ownWait(models) > SHORT_WAIT_S * 1000
+  }
+
+  /** Whether a Groq fault hands the job to the backup: its limit, with a backup saved. */
+  private handOver(error: unknown): boolean {
+    return isRemoteError(error) && error.fault === 'limit' && !!this.backup
+  }
+
+  /** When the first of `models` is free again (ms from now), 0 when one is free now or the backup takes the job. */
   waitFor(models: readonly string[]): number {
+    const own = this.ownWait(models)
+    return own && this.backup ? 0 : own
+  }
+
+  /** This service's own wait for the first of `models`, the backup left out. */
+  private ownWait(models: readonly string[]): number {
     const now = this.now()
     let soonest = Infinity
     for (const model of models) {
@@ -237,7 +321,7 @@ export class Groq implements RemoteChat {
   /** Asks Groq whether it takes `key`: its model list answers before anything of the person's is sent. */
   async check(key: string, timeoutMs = 10_000): Promise<'ok' | 'bad' | 'offline'> {
     try {
-      const response = await this.request(`${BASE}/models`, { headers: { authorization: `Bearer ${key}` }, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) })
+      const response = await this.request(`${this.service.base}/models`, { headers: { authorization: `Bearer ${key}` }, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) })
       if (response.ok) return 'ok'
       return response.status === 401 || response.status === 403 ? 'bad' : 'offline'
     } catch {
@@ -245,14 +329,28 @@ export class Groq implements RemoteChat {
     }
   }
 
-  /** Speech into text: the words, the language Whisper heard, and each segment with how sure it was. */
+  /** Speech into text: the words, the language Whisper heard, and each segment with how sure it was; the backup's once Groq's limit is out. */
   async transcribe(ask: TranscribeAsk): Promise<Heard> {
+    const backup = this.backup
+    if (backup && this.toBackup([ask.model])) return backup.transcribe(ask)
+    try {
+      return await this.ownTranscribe(ask)
+    } catch (error) {
+      if (!backup || !this.handOver(error)) throw error
+      this.o.say?.(`${ask.model} out, the phrase goes to the backup`)
+      return backup.transcribe(ask)
+    }
+  }
+
+  private async ownTranscribe(ask: TranscribeAsk): Promise<Heard> {
     if (!ask.audio.byteLength) throw new Error('No sound was recorded.')
-    if (ask.audio.byteLength > MAX_AUDIO_BYTES) throw new Error('The recording is too long for one request to Groq.')
+    if (ask.audio.byteLength > MAX_AUDIO_BYTES) throw new Error(`The recording is too long for one request to ${this.service.name}.`)
+    const model = this.service.model(ask.model)
+    if (!model) throw new RemoteError('server', `${this.service.name} has no ${ask.model}.`)
     const body = () => {
       const form = new FormData()
       form.append('file', new Blob([ask.audio.slice()], { type: ask.mime }), ask.name)
-      form.append('model', ask.model)
+      form.append('model', model)
       form.append('temperature', '0')
       form.append('response_format', 'verbose_json')
       form.append('timestamp_granularities[]', 'segment')
@@ -265,7 +363,7 @@ export class Groq implements RemoteChat {
     const raw = (await response.json().catch(() => undefined)) as Record<string, unknown> | undefined
     const text = typeof raw?.text === 'string' ? raw.text.trim() : ''
     const seconds = num(raw?.duration, ask.seconds)
-    this.o.usage.add(ask.model, { requests: 1, seconds: billedSeconds(seconds) })
+    this.o.usage.add(ask.model, { requests: 1, seconds: this.service.leastSeconds ? billedSeconds(seconds) : Math.ceil(seconds) })
     const segments: Segment[] = Array.isArray(raw?.segments)
       ? (raw.segments as Record<string, unknown>[]).map(s => ({
           start: num(s.start),
@@ -279,12 +377,24 @@ export class Groq implements RemoteChat {
     const words: Word[] = Array.isArray(raw?.words)
       ? (raw.words as Record<string, unknown>[]).map(w => ({ word: typeof w.word === 'string' ? w.word : '', start: num(w.start), end: num(w.end) })).filter(w => w.word)
       : []
-    return { text, language: languageCode(raw?.language) || ask.language || '', seconds, segments, words }
+    return { text, language: languageCode(raw?.language) || ask.language || '', seconds, segments, words, by: this.service.name }
   }
 
-  /** A language model's answer for `job`, by the first of its models with room. */
+  /** A language model's answer for `job`, by the first of its models with room; the backup's once all of Groq's are out. */
   async ask(job: RemoteJob, ask: ChatAsk): Promise<ChatAnswer> {
-    const models = CHAT_MODELS[job]
+    const backup = this.backup
+    if (backup && this.toBackup(this.service.chat[job])) return backup.ask(job, ask)
+    try {
+      return await this.ownAsk(job, ask)
+    } catch (error) {
+      if (!backup || !this.handOver(error)) throw error
+      this.o.say?.(`${job}: the models are out, the backup answers`)
+      return backup.ask(job, ask)
+    }
+  }
+
+  private async ownAsk(job: RemoteJob, ask: ChatAsk): Promise<ChatAnswer> {
+    const models = this.service.chat[job]
     let last: unknown
     const now = this.now()
     // Those known to be out wait their turn at the end: one may be free again before the others are tried.
@@ -310,14 +420,15 @@ export class Groq implements RemoteChat {
    * caller reads the picture with Windows instead.
    */
   async readImage(ask: { png: Uint8Array; signal?: AbortSignal; timeoutMs?: number }): Promise<{ text: string; cut: boolean }> {
-    const model = VISION_MODEL
+    const model = this.service.vision
+    if (!model) throw new RemoteError('server', `${this.service.name} reads no pictures here.`)
     const url = `data:image/png;base64,${Buffer.from(ask.png).toString('base64')}`
     const body = () =>
       JSON.stringify({
         model,
         temperature: 0,
         max_completion_tokens: VISION_TOKENS,
-        ...reasoning(model),
+        ...reasoning(model, this.service.groqReasoning),
         messages: [{ role: 'user', content: [{ type: 'text', text: READ_PROMPT }, { type: 'image_url', image_url: { url } }] }],
       })
     const response = await this.send(model, '/chat/completions', body, ask.signal, ask.timeoutMs ?? 20_000, false)
@@ -337,7 +448,7 @@ export class Groq implements RemoteChat {
         messages: ask.messages,
         temperature: ask.temperature,
         max_completion_tokens: ask.maxTokens + (model.startsWith('openai/gpt-oss') ? REASONING_ROOM : 0),
-        ...reasoning(model),
+        ...reasoning(model, this.service.groqReasoning),
         ...(ask.schema ? { response_format: { type: 'json_schema', json_schema: { name: ask.schema.name, strict: true, schema: ask.schema.schema } } } : {}),
       })
     const response = await this.send(model, '/chat/completions', body, ask.signal, ask.timeoutMs ?? 30_000, false)
@@ -367,11 +478,12 @@ export class Groq implements RemoteChat {
   /** One request, a short limit waited for once; the faults named. */
   private async send(model: string, route: string, body: () => BodyInit, signal: AbortSignal | undefined, timeoutMs: number, form: boolean, again = true): Promise<Response> {
     const key = this.o.key()
-    if (!key) throw new RemoteError('nokey', 'No Groq key is saved.')
+    const name = this.service.name
+    if (!key) throw new RemoteError('nokey', `No ${name} key is saved.`)
     const late = AbortSignal.timeout(timeoutMs)
     let response: Response
     try {
-      response = await this.request(`${BASE}${route}`, {
+      response = await this.request(`${this.service.base}${route}`, {
         method: 'POST',
         headers: { authorization: `Bearer ${key}`, ...(form ? {} : { 'content-type': 'application/json' }) },
         body: body(),
@@ -381,15 +493,17 @@ export class Groq implements RemoteChat {
     } catch (error) {
       // The person's own stop (Esc, a new phrase) is theirs to hear of, as it was thrown.
       if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : error
-      if (late.aborted) throw new RemoteError('timeout', 'Groq did not answer in time.')
-      throw new RemoteError('offline', 'No connection to Groq.')
+      if (late.aborted) throw new RemoteError('timeout', `${name} did not answer in time.`)
+      throw new RemoteError('offline', `No connection to ${name}.`)
     }
     this.heard(model, response)
     if (response.ok) {
       this.out.delete(model)
       return response
     }
-    if (response.status === 401 || response.status === 403) throw new RemoteError('key', 'Groq did not accept the saved key.')
+    if (response.status === 401 || response.status === 403) throw new RemoteError('key', `${name} did not accept the saved key.`)
+    // DeepInfra: the account's balance is spent (402).
+    if (response.status === 402) throw new RemoteError('key', `${name}: the account has no money left.`)
     if (response.status === 429) {
       const wait = header(response, 'retry-after') ?? 60
       if (again && wait <= SHORT_WAIT_S && !signal?.aborted) {
@@ -398,13 +512,13 @@ export class Groq implements RemoteChat {
       }
       this.out.set(model, this.now() + wait * 1000)
       this.o.usage.refused(model, wait)
-      this.o.say?.(`groq: ${model} has no room for ${Math.round(wait)} s`)
-      throw new RemoteError('limit', 'Groq has no requests left just now.', wait)
+      this.o.say?.(`${name.toLowerCase()}: ${model} has no room for ${Math.round(wait)} s`)
+      throw new RemoteError('limit', `${name} has no requests left just now.`, wait)
     }
     // A request too large for the model's minute is a limit of its own kind: the next model may take it.
-    if (response.status === 413) throw new RemoteError('limit', 'The text is too long for one request to Groq.', 0)
+    if (response.status === 413) throw new RemoteError('limit', `The text is too long for one request to ${name}.`, 0)
     // The model's answer broke the JSON asked of it (qwen, 6 translations of 42 on 2026-11-23): the next model is asked.
     if (response.status === 400 && (await response.text().catch(() => '')).includes('json_validate_failed')) throw new RemoteError('format', 'Groq’s model gave an answer in the wrong form.')
-    throw new RemoteError('server', `Groq answered ${response.status}.`)
+    throw new RemoteError('server', `${name} answered ${response.status}.`)
   }
 }

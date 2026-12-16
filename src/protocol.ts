@@ -273,9 +273,10 @@ export type AppView = {
   /**
    * The person's keys (Models › Groq), never the keys themselves: whether one
    * is saved, its last four letters, how its last check went; whether Windows
-   * can encrypt them here; and Groq's free plan spent today, by model.
+   * can encrypt them here; and Groq's free plan spent today, by model;
+   * DeepInfra's (Groq's paid backup), what went there in the last 24 hours.
    */
-  keys: { groq: KeyView; huggingface: KeyView; usable: boolean; usage: UsageView[] }
+  keys: { groq: KeyView; huggingface: KeyView; deepinfra: KeyView; usable: boolean; usage: UsageView[]; deepinfraUsage: UsageView[] }
   natural: NaturalState
   hostVoices: HostVoice[]
   /** The languages a person may name as their own: English name and own name. */

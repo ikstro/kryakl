@@ -148,6 +148,7 @@
     "tray.layoutMenu": "Keyboard layout",
     "tray.keepThis": "Keep \u201C{word}\u201D, not \u201C{fixed}\u201D",
     "tray.groqToday": "Groq: {n} % of the free limit used in 24 hours",
+    "tray.groqOut": "Groq: the free limit for dictation is used up, back at {time}",
     "tray.groqUnused": "Groq: nothing used in 24 hours",
     "tray.groqSettings": "Groq settings\u2026",
     "tray.reportProblem": "Report a problem\u2026",
@@ -372,6 +373,7 @@
     "dict.byGroqPauses": "Listening\u2026 Groq writes it down at each pause",
     "dict.groqRests": "Groq\u2019s free limit is out: this computer types until {time}",
     "dict.remoteHere": "Groq did not answer, so this computer heard it",
+    "dict.nothingHere": "Groq did not answer, and this computer heard nothing.",
     "dict.remoteAgain": "Press the \u201Ctype again\u201D key to send it once more.",
     "dict.editRemote": "Typed as said: Groq did not answer",
     "remote.key": "Groq did not accept your key.",
@@ -1085,6 +1087,8 @@
     "keys.set": "Set",
     "apikeys.groqWhat": "With your own Groq key, Groq\u2019s servers can do what this computer\u2019s models do: quicker, and with no download or graphics card. You choose what goes there; the rest stays here.",
     "apikeys.price": "Groq has a free plan, enough for a working day. While no card is linked to your Groq account, nothing is charged: past the limit Groq only pauses until it lifts, and Kryakl uses this computer\u2019s models meanwhile. If you move to a paid Groq plan, Groq bills what you use.",
+    "apikeys.paidLink": "Open Groq\u2019s billing",
+    "apikeys.paid": "Need more than the free limit (about a hundred phrases a day)? In Groq, open Settings \u203A Billing and pick the paid Developer plan, when Groq offers it (in December 2026 Groq paused new upgrades for high demand). Its limits are many times higher, and you pay only for what you use: dictation about $0.11 for an hour of sound (a phrase is counted as 10 s at least), so a day of 200 phrases costs a few cents.",
     "apikeys.noEncryption": "Windows offers no encryption for this account here, so no key can be saved.",
     "apikeys.groqKey": "Groq key",
     "apikeys.saved": "Saved \xB7 \u2026{tail}",
@@ -1099,9 +1103,10 @@
     "apikeys.save": "Save",
     "apikeys.step1": "Open console.groq.com/keys",
     "apikeys.step1Rest": " and sign in with Google or an email. No card is asked for.",
-    "apikeys.step2": "Press Create API Key and name it ",
-    "apikeys.step2Rest": ", so you know which key this is.",
-    "apikeys.step3": "Copy the key and paste it here:",
+    "apikeys.step2": "Press Create API Key, name it ",
+    "apikeys.step2Rest": " and press Submit.",
+    "apikeys.step3": "Groq shows the key once: a long line starting with gsk_. Press Copy at once, as Groq will not show it again (a lost key is simply made anew).",
+    "apikeys.step4": "Paste it here and press Save. Kryakl asks Groq whether the key works, and keeps it encrypted on this computer:",
     "apikeys.useGroq": "Use Groq for everything",
     "apikeys.useGroqNote": "dictation, recordings and meetings, accurate translation, Check my English, Talk and text editing",
     "apikeys.useAll": "Use for everything",
@@ -1123,12 +1128,26 @@
     "apikeys.useTalk": "Talk",
     "apikeys.useEdit": "Text editing",
     "apikeys.requests": "requests: {n} of {of}",
+    "apikeys.outUntil": "limit used up, back at {time}",
     "apikeys.groqLeft": "Groq says {n} requests are left today, use outside Kryakl included",
     "apikeys.sound": "sound: {used} of {of}",
     "apikeys.tokens": "words: {used}K of {of}K tokens",
     "apikeys.hours": "{h} h {m} min",
     "apikeys.minutes": "{m} min",
     "apikeys.leaves": "What you turn on here leaves this computer: the sound of your phrases and recordings, and the texts you translate, check or say to the duck, and the screenshots you read the text of. Groq does not train on them and by default does not keep them.",
+    "apikeys.deepinfra": "DeepInfra: when Groq\u2019s limit is out",
+    "apikeys.deepinfraWhat": "With a DeepInfra key, what Groq cannot take once its free limit is out goes to DeepInfra: the same Whisper and gpt-oss-120b, so the same words and answers. It is paid by what you use, with no daily limit: an hour of dictation about $0.03, an hour of a meeting about $0.01. Groq stays first while its limit lasts.",
+    "apikeys.deepinfraKey": "DeepInfra key",
+    "apikeys.diStep1": "Open DeepInfra\u2019s keys",
+    "apikeys.diStep1Rest": ", sign in, and copy the key (or make a new one).",
+    "apikeys.diStep2": "Add money in Billing",
+    "apikeys.diStep2Rest": ": $5 lasts months.",
+    "apikeys.diStep3": "Paste the key here and press Save. Kryakl asks DeepInfra whether it works, and keeps it encrypted on this computer:",
+    "apikeys.deepinfraToday": "Last 24 hours",
+    "apikeys.deepinfraSpent": "Requests: {n} \xB7 sound: {minutes} min \xB7 about ${cost}",
+    "apikeys.deepinfraNone": "Nothing went to DeepInfra: Groq had room.",
+    "apikeys.deepinfraLeaves": "Sent to DeepInfra: the sound of a phrase or a recording, or the text to translate or check. DeepInfra keeps none of it on disk and does not train on it.",
+    "apikeys.deepinfraPrivacy": "DeepInfra\u2019s data policy",
     "apikeys.privacy": "Groq\u2019s privacy policy",
     "apikeys.safe": "Each key is encrypted by Windows for your account and stays on this computer; only its last four letters are shown, and it never goes into logs, problem reports or backups. A program running under your Windows account could still read it, as it could a browser\u2019s saved passwords: make a key just for Kryakl, and delete it on Groq\u2019s site if in doubt.",
     "apikeys.hfWhat": "Hugging Face gives the model that tells voices apart (Who spoke when). The key is needed once, to download it; nothing you record is sent there.",
@@ -1898,6 +1917,7 @@
     "tray.layoutMenu": "\u0420\u0430\u0441\u043A\u043B\u0430\u0434\u043A\u0430",
     "tray.keepThis": "\u041E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \xAB{word}\xBB, \u043D\u0435 \xAB{fixed}\xBB",
     "tray.groqToday": "Groq: \u0437\u0430 24 \u0447\u0430\u0441\u0430 \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0438\u043C\u0438\u0442\u0430",
+    "tray.groqOut": "Groq: \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u043B\u0438\u043C\u0438\u0442 \u0434\u0438\u043A\u0442\u043E\u0432\u043A\u0438 \u0438\u0441\u0447\u0435\u0440\u043F\u0430\u043D, \u0441\u043D\u043E\u0432\u0430 \u0441 {time}",
     "tray.groqUnused": "Groq: \u0437\u0430 24 \u0447\u0430\u0441\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
     "tray.groqSettings": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 Groq\u2026",
     "tray.reportProblem": "\u0421\u043E\u043E\u0431\u0449\u0438\u0442\u044C \u043E \u043F\u0440\u043E\u0431\u043B\u0435\u043C\u0435\u2026",
@@ -2122,6 +2142,7 @@
     "dict.byGroqPauses": "\u0421\u043B\u0443\u0448\u0430\u044E\u2026 Groq \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442 \u043D\u0430 \u043A\u0430\u0436\u0434\u043E\u0439 \u043F\u0430\u0443\u0437\u0435",
     "dict.groqRests": "\u041B\u0438\u043C\u0438\u0442 Groq \u0438\u0441\u0447\u0435\u0440\u043F\u0430\u043D: \u043F\u0435\u0447\u0430\u0442\u0430\u0435\u0442 \u044D\u0442\u043E\u0442 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440 \u0434\u043E {time}",
     "dict.remoteHere": "Groq \u043D\u0435 \u043E\u0442\u0432\u0435\u0442\u0438\u043B, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u043B \u044D\u0442\u043E\u0442 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440",
+    "dict.nothingHere": "Groq \u043D\u0435 \u043E\u0442\u0432\u0435\u0442\u0438\u043B, \u0430 \u044D\u0442\u043E\u0442 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0440\u0430\u0441\u0441\u043B\u044B\u0448\u0430\u043B.",
     "dict.remoteAgain": "\u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043A\u043B\u0430\u0432\u0438\u0448\u0443 \xAB\u043D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u0442\u044C \u0435\u0449\u0451 \u0440\u0430\u0437\xBB, \u0447\u0442\u043E\u0431\u044B \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0441\u043D\u043E\u0432\u0430.",
     "dict.editRemote": "\u041D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D\u043E \u043A\u0430\u043A \u0441\u043A\u0430\u0437\u0430\u043D\u043E: Groq \u043D\u0435 \u043E\u0442\u0432\u0435\u0442\u0438\u043B",
     "remote.key": "Groq \u043D\u0435 \u043F\u0440\u0438\u043D\u044F\u043B \u0432\u0430\u0448 \u043A\u043B\u044E\u0447.",
@@ -2835,6 +2856,8 @@
     "keys.set": "\u0417\u0430\u0434\u0430\u0442\u044C",
     "apikeys.groqWhat": "\u0421 \u0432\u0430\u0448\u0438\u043C \u043A\u043B\u044E\u0447\u043E\u043C Groq \u0435\u0433\u043E \u0441\u0435\u0440\u0432\u0435\u0440\u044B \u0434\u0435\u043B\u0430\u044E\u0442 \u0442\u043E \u0436\u0435, \u0447\u0442\u043E \u043C\u043E\u0434\u0435\u043B\u0438 \u043D\u0430 \u044D\u0442\u043E\u043C \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435: \u0431\u044B\u0441\u0442\u0440\u0435\u0435, \u0431\u0435\u0437 \u0441\u043A\u0430\u0447\u0438\u0432\u0430\u043D\u0438\u044F \u0438 \u0431\u0435\u0437 \u0432\u0438\u0434\u0435\u043E\u043A\u0430\u0440\u0442\u044B. \u0412\u044B \u0441\u0430\u043C\u0438 \u0432\u044B\u0431\u0438\u0440\u0430\u0435\u0442\u0435, \u0447\u0442\u043E \u0442\u0443\u0434\u0430 \u0443\u0445\u043E\u0434\u0438\u0442; \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u043E\u0435 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0437\u0434\u0435\u0441\u044C.",
     "apikeys.price": "\u0423 Groq \u0435\u0441\u0442\u044C \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u0442\u0430\u0440\u0438\u0444, \u0435\u0433\u043E \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043D\u0430 \u0440\u0430\u0431\u043E\u0447\u0438\u0439 \u0434\u0435\u043D\u044C. \u041F\u043E\u043A\u0430 \u043A \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0443 Groq \u043D\u0435 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u0430 \u043A\u0430\u0440\u0442\u0430, \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0441\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F: \u043F\u043E\u0441\u043B\u0435 \u043B\u0438\u043C\u0438\u0442\u0430 Groq \u043F\u0440\u043E\u0441\u0442\u043E \u0436\u0434\u0451\u0442, \u043F\u043E\u043A\u0430 \u043E\u043D \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0441\u044F, \u0430 \u041A\u0440\u044F\u043A\u043B \u0442\u0435\u043C \u0432\u0440\u0435\u043C\u0435\u043D\u0435\u043C \u0431\u0435\u0440\u0451\u0442 \u043C\u043E\u0434\u0435\u043B\u0438 \u044D\u0442\u043E\u0433\u043E \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430. \u0415\u0441\u043B\u0438 \u043F\u0435\u0440\u0435\u0439\u0442\u0438 \u043D\u0430 \u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u0442\u0430\u0440\u0438\u0444 Groq, \u043E\u043D \u0431\u0435\u0440\u0451\u0442 \u0434\u0435\u043D\u044C\u0433\u0438 \u0437\u0430 \u0442\u043E, \u0447\u0442\u043E \u0432\u044B \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043B\u0438.",
+    "apikeys.paidLink": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043E\u043F\u043B\u0430\u0442\u0443 \u0432 Groq",
+    "apikeys.paid": "\u041C\u0430\u043B\u043E \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0438\u043C\u0438\u0442\u0430 (\u043E\u043A\u043E\u043B\u043E \u0441\u043E\u0442\u043D\u0438 \u0444\u0440\u0430\u0437 \u0432 \u0434\u0435\u043D\u044C)? \u0412 Groq \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 Settings \u203A Billing \u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u0442\u0430\u0440\u0438\u0444 Developer, \u043A\u043E\u0433\u0434\u0430 Groq \u0435\u0433\u043E \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 (\u0432 \u0434\u0435\u043A\u0430\u0431\u0440\u0435 2026 Groq \u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E \u043D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0430\u0435\u0442 \u0435\u0433\u043E \u0438\u0437-\u0437\u0430 \u043D\u0430\u0433\u0440\u0443\u0437\u043A\u0438). \u041B\u0438\u043C\u0438\u0442\u044B \u0442\u0430\u043C \u0432\u043E \u043C\u043D\u043E\u0433\u043E \u0440\u0430\u0437 \u0432\u044B\u0448\u0435, \u0430 \u043F\u043B\u0430\u0442\u0438\u0442\u0435 \u0442\u043E\u043B\u044C\u043A\u043E \u0437\u0430 \u0442\u043E, \u0447\u0442\u043E \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043B\u0438: \u0434\u0438\u043A\u0442\u043E\u0432\u043A\u0430 \u0441\u0442\u043E\u0438\u0442 \u043E\u043A\u043E\u043B\u043E 0,11 $ \u0437\u0430 \u0447\u0430\u0441 \u0437\u0432\u0443\u043A\u0430 (\u0444\u0440\u0430\u0437\u0430 \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044F \u043A\u0430\u043A \u043C\u0438\u043D\u0438\u043C\u0443\u043C \u0437\u0430 10 \u0441\u0435\u043A\u0443\u043D\u0434), \u0442\u0430\u043A \u0447\u0442\u043E \u0434\u0435\u043D\u044C \u0438\u0437 200 \u0444\u0440\u0430\u0437 \u043E\u0431\u043E\u0439\u0434\u0451\u0442\u0441\u044F \u0432 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0446\u0435\u043D\u0442\u043E\u0432.",
     "apikeys.noEncryption": "Windows \u043D\u0435 \u0434\u0430\u0451\u0442 \u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u0438\u044F \u0434\u043B\u044F \u044D\u0442\u043E\u0439 \u0443\u0447\u0451\u0442\u043D\u043E\u0439 \u0437\u0430\u043F\u0438\u0441\u0438, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043A\u043B\u044E\u0447 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043D\u0435\u043B\u044C\u0437\u044F.",
     "apikeys.groqKey": "\u041A\u043B\u044E\u0447 Groq",
     "apikeys.saved": "\u0421\u043E\u0445\u0440\u0430\u043D\u0451\u043D \xB7 \u2026{tail}",
@@ -2849,9 +2872,10 @@
     "apikeys.save": "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C",
     "apikeys.step1": "\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 console.groq.com/keys",
     "apikeys.step1Rest": " \u0438 \u0432\u043E\u0439\u0434\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 Google \u0438\u043B\u0438 \u043F\u043E\u0447\u0442\u0443. \u041A\u0430\u0440\u0442\u0443 \u043D\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u044E\u0442.",
-    "apikeys.step2": "\u041D\u0430\u0436\u043C\u0438\u0442\u0435 Create API Key \u0438 \u043D\u0430\u0437\u043E\u0432\u0438\u0442\u0435 \u0435\u0433\u043E ",
-    "apikeys.step2Rest": ", \u0447\u0442\u043E\u0431\u044B \u0437\u043D\u0430\u0442\u044C, \u0447\u0442\u043E \u044D\u0442\u043E \u0437\u0430 \u043A\u043B\u044E\u0447.",
-    "apikeys.step3": "\u0421\u043A\u043E\u043F\u0438\u0440\u0443\u0439\u0442\u0435 \u043A\u043B\u044E\u0447 \u0438 \u0432\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0441\u044E\u0434\u0430:",
+    "apikeys.step2": "\u041D\u0430\u0436\u043C\u0438\u0442\u0435 Create API Key, \u043D\u0430\u0437\u043E\u0432\u0438\u0442\u0435 \u043A\u043B\u044E\u0447 ",
+    "apikeys.step2Rest": " \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 Submit.",
+    "apikeys.step3": "Groq \u043F\u043E\u043A\u0430\u0436\u0435\u0442 \u043A\u043B\u044E\u0447 \u043E\u0434\u0438\u043D \u0440\u0430\u0437: \u0434\u043B\u0438\u043D\u043D\u0443\u044E \u0441\u0442\u0440\u043E\u043A\u0443, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u043D\u0430\u0447\u0438\u043D\u0430\u0435\u0442\u0441\u044F \u0441 gsk_. \u0421\u0440\u0430\u0437\u0443 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 Copy: \u0432\u0442\u043E\u0440\u043E\u0439 \u0440\u0430\u0437 Groq \u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u043A\u0430\u0436\u0435\u0442 (\u043F\u043E\u0442\u0435\u0440\u044F\u043D\u043D\u044B\u0439 \u043A\u043B\u044E\u0447 \u043F\u0440\u043E\u0441\u0442\u043E \u0441\u043E\u0437\u0434\u0430\u044E\u0442 \u0437\u0430\u043D\u043E\u0432\u043E).",
+    "apikeys.step4": "\u0412\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0435\u0433\u043E \u0441\u044E\u0434\u0430 \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C\xBB. \u041A\u0440\u044F\u043A\u043B \u0441\u043F\u0440\u043E\u0441\u0438\u0442 \u0443 Groq, \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u043B\u0438 \u043A\u043B\u044E\u0447, \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442 \u0435\u0433\u043E \u0437\u0430\u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u043C \u043D\u0430 \u044D\u0442\u043E\u043C \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435:",
     "apikeys.useGroq": "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C Groq \u0434\u043B\u044F \u0432\u0441\u0435\u0433\u043E",
     "apikeys.useGroqNote": "\u0434\u0438\u043A\u0442\u043E\u0432\u043A\u0430, \u0437\u0430\u043F\u0438\u0441\u0438 \u0438 \u0432\u0441\u0442\u0440\u0435\u0447\u0438, \u0442\u043E\u0447\u043D\u044B\u0439 \u043F\u0435\u0440\u0435\u0432\u043E\u0434, \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u0430\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u043E\u0433\u043E, \u0420\u0430\u0437\u0433\u043E\u0432\u043E\u0440 \u0438 \u043F\u0440\u0430\u0432\u043A\u0430 \u0442\u0435\u043A\u0441\u0442\u0430",
     "apikeys.useAll": "\u0414\u043B\u044F \u0432\u0441\u0435\u0433\u043E",
@@ -2873,12 +2897,26 @@
     "apikeys.useTalk": "\u0420\u0430\u0437\u0433\u043E\u0432\u043E\u0440",
     "apikeys.useEdit": "\u041F\u0440\u0430\u0432\u043A\u0430 \u0442\u0435\u043A\u0441\u0442\u0430",
     "apikeys.requests": "\u0437\u0430\u043F\u0440\u043E\u0441\u043E\u0432: {n} \u0438\u0437 {of}",
+    "apikeys.outUntil": "\u043B\u0438\u043C\u0438\u0442 \u0438\u0441\u0447\u0435\u0440\u043F\u0430\u043D, \u0441\u043D\u043E\u0432\u0430 \u0441 {time}",
     "apikeys.groqLeft": "\u041F\u043E \u0441\u043B\u043E\u0432\u0430\u043C Groq, \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u043E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043F\u0440\u043E\u0441\u043E\u0432: {n}, \u0441 \u0443\u0447\u0451\u0442\u043E\u043C \u0440\u0430\u0441\u0445\u043E\u0434\u0430 \u0432\u043D\u0435 \u041A\u0440\u044F\u043A\u043B\u0430",
     "apikeys.sound": "\u0437\u0432\u0443\u043A\u0430: {used} \u0438\u0437 {of}",
     "apikeys.tokens": "\u0441\u043B\u043E\u0432: {used} \u0442\u044B\u0441. \u0438\u0437 {of} \u0442\u044B\u0441. \u0442\u043E\u043A\u0435\u043D\u043E\u0432",
     "apikeys.hours": "{h} \u0447 {m} \u043C\u0438\u043D",
     "apikeys.minutes": "{m} \u043C\u0438\u043D",
     "apikeys.leaves": "\u0422\u043E, \u0447\u0442\u043E \u0432\u044B \u0437\u0434\u0435\u0441\u044C \u0432\u043A\u043B\u044E\u0447\u0438\u043B\u0438, \u0443\u0445\u043E\u0434\u0438\u0442 \u0441 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430: \u0437\u0432\u0443\u043A \u0432\u0430\u0448\u0438\u0445 \u0444\u0440\u0430\u0437 \u0438 \u0437\u0430\u043F\u0438\u0441\u0435\u0439 \u0438 \u0442\u0435\u043A\u0441\u0442\u044B, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0432\u044B \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u0438\u0442\u0435, \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0435 \u0438\u043B\u0438 \u0433\u043E\u0432\u043E\u0440\u0438\u0442\u0435 \u041A\u0440\u044F\u043A\u043B\u0443, \u0438 \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u044B, \u0441 \u043A\u043E\u0442\u043E\u0440\u044B\u0445 \u0432\u044B \u0431\u0435\u0440\u0451\u0442\u0435 \u0442\u0435\u043A\u0441\u0442. Groq \u043D\u0435 \u043E\u0431\u0443\u0447\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u043D\u0438\u0445 \u0438 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u0438\u0445 \u043D\u0435 \u0445\u0440\u0430\u043D\u0438\u0442.",
+    "apikeys.deepinfra": "DeepInfra: \u043A\u043E\u0433\u0434\u0430 \u043B\u0438\u043C\u0438\u0442 Groq \u043A\u043E\u043D\u0447\u0438\u043B\u0441\u044F",
+    "apikeys.deepinfraWhat": "\u0421 \u043A\u043B\u044E\u0447\u043E\u043C DeepInfra \u0442\u043E, \u0447\u0442\u043E Groq \u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0432\u0437\u044F\u0442\u044C \u043F\u043E\u0441\u043B\u0435 \u043A\u043E\u043D\u0446\u0430 \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0438\u043C\u0438\u0442\u0430, \u0443\u0445\u043E\u0434\u0438\u0442 \u0432 DeepInfra: \u0442\u0430\u043C \u0442\u0435 \u0436\u0435 Whisper \u0438 gpt-oss-120b, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0442\u0435 \u0436\u0435 \u0441\u043B\u043E\u0432\u0430 \u0438 \u043E\u0442\u0432\u0435\u0442\u044B. \u041E\u043F\u043B\u0430\u0442\u0430 \u043F\u043E \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043D\u0438\u044E, \u0431\u0435\u0437 \u0434\u043D\u0435\u0432\u043D\u043E\u0433\u043E \u043B\u0438\u043C\u0438\u0442\u0430: \u0447\u0430\u0441 \u0434\u0438\u043A\u0442\u043E\u0432\u043A\u0438 \u043E\u043A\u043E\u043B\u043E 0,03 $, \u0447\u0430\u0441 \u0432\u0441\u0442\u0440\u0435\u0447\u0438 \u043E\u043A\u043E\u043B\u043E 0,01 $. \u041F\u043E\u043A\u0430 \u043B\u0438\u043C\u0438\u0442 Groq \u0435\u0441\u0442\u044C, \u043F\u0435\u0440\u0432\u044B\u043C \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 Groq.",
+    "apikeys.deepinfraKey": "\u041A\u043B\u044E\u0447 DeepInfra",
+    "apikeys.diStep1": "\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043B\u044E\u0447\u0438 DeepInfra",
+    "apikeys.diStep1Rest": ", \u0432\u043E\u0439\u0434\u0438\u0442\u0435 \u0438 \u0441\u043A\u043E\u043F\u0438\u0440\u0443\u0439\u0442\u0435 \u043A\u043B\u044E\u0447 (\u0438\u043B\u0438 \u0441\u043E\u0437\u0434\u0430\u0439\u0442\u0435 \u043D\u043E\u0432\u044B\u0439).",
+    "apikeys.diStep2": "\u041F\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435 \u0441\u0447\u0451\u0442 \u0432 Billing",
+    "apikeys.diStep2Rest": ": 5 $ \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043D\u0430 \u043C\u0435\u0441\u044F\u0446\u044B.",
+    "apikeys.diStep3": "\u0412\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u043A\u043B\u044E\u0447 \u0441\u044E\u0434\u0430 \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C\xBB. \u041A\u0440\u044F\u043A\u043B \u0441\u043F\u0440\u043E\u0441\u0438\u0442 DeepInfra, \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u043B\u0438 \u043A\u043B\u044E\u0447, \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442 \u0435\u0433\u043E \u0437\u0430\u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u043C \u043D\u0430 \u044D\u0442\u043E\u043C \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435:",
+    "apikeys.deepinfraToday": "\u0417\u0430 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 24 \u0447\u0430\u0441\u0430",
+    "apikeys.deepinfraSpent": "\u0417\u0430\u043F\u0440\u043E\u0441\u043E\u0432: {n} \xB7 \u0437\u0432\u0443\u043A: {minutes} \u043C\u0438\u043D \xB7 \u043E\u043A\u043E\u043B\u043E {cost} $",
+    "apikeys.deepinfraNone": "\u0412 DeepInfra \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0443\u0445\u043E\u0434\u0438\u043B\u043E: Groq \u0441\u043F\u0440\u0430\u0432\u043B\u044F\u043B\u0441\u044F \u0441\u0430\u043C.",
+    "apikeys.deepinfraLeaves": "\u0412 DeepInfra \u0443\u0445\u043E\u0434\u0438\u0442 \u0437\u0432\u0443\u043A \u0444\u0440\u0430\u0437\u044B \u0438\u043B\u0438 \u0437\u0430\u043F\u0438\u0441\u0438 \u043B\u0438\u0431\u043E \u0442\u0435\u043A\u0441\u0442 \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u0430 \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438. DeepInfra \u043D\u0438\u0447\u0435\u0433\u043E \u0438\u0437 \u044D\u0442\u043E\u0433\u043E \u043D\u0435 \u0445\u0440\u0430\u043D\u0438\u0442 \u043D\u0430 \u0434\u0438\u0441\u043A\u0435 \u0438 \u043D\u0435 \u0443\u0447\u0438\u0442\u0441\u044F \u043D\u0430 \u044D\u0442\u043E\u043C.",
+    "apikeys.deepinfraPrivacy": "\u041F\u0440\u0430\u0432\u0438\u043B\u0430 DeepInfra \u043E \u0434\u0430\u043D\u043D\u044B\u0445",
     "apikeys.privacy": "\u041F\u043E\u043B\u0438\u0442\u0438\u043A\u0430 \u043A\u043E\u043D\u0444\u0438\u0434\u0435\u043D\u0446\u0438\u0430\u043B\u044C\u043D\u043E\u0441\u0442\u0438 Groq",
     "apikeys.safe": "\u041A\u0430\u0436\u0434\u044B\u0439 \u043A\u043B\u044E\u0447 \u0448\u0438\u0444\u0440\u0443\u0435\u0442\u0441\u044F \u0441\u0440\u0435\u0434\u0441\u0442\u0432\u0430\u043C\u0438 Windows \u043F\u043E\u0434 \u0432\u0430\u0448\u0443 \u0443\u0447\u0451\u0442\u043D\u0443\u044E \u0437\u0430\u043F\u0438\u0441\u044C \u0438 \u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u044D\u0442\u043E\u043C \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435; \u0432\u0438\u0434\u043D\u044B \u043B\u0438\u0448\u044C \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 \u0447\u0435\u0442\u044B\u0440\u0435 \u0437\u043D\u0430\u043A\u0430, \u0432 \u0436\u0443\u0440\u043D\u0430\u043B\u044B, \u043E\u0442\u0447\u0451\u0442\u044B \u043E \u043F\u0440\u043E\u0431\u043B\u0435\u043C\u0435 \u0438 \u0440\u0435\u0437\u0435\u0440\u0432\u043D\u044B\u0435 \u043A\u043E\u043F\u0438\u0438 \u043E\u043D \u043D\u0435 \u043F\u043E\u043F\u0430\u0434\u0430\u0435\u0442. \u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043F\u043E\u0434 \u0442\u043E\u0439 \u0436\u0435 \u0443\u0447\u0451\u0442\u043D\u043E\u0439 \u0437\u0430\u043F\u0438\u0441\u044C\u044E Windows \u0432\u0441\u0451 \u0436\u0435 \u043C\u043E\u0436\u0435\u0442 \u0435\u0433\u043E \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C, \u043A\u0430\u043A \u0438 \u043F\u0430\u0440\u043E\u043B\u0438 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0430: \u0437\u0430\u0432\u0435\u0434\u0438\u0442\u0435 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0439 \u043A\u043B\u044E\u0447 \u0434\u043B\u044F \u041A\u0440\u044F\u043A\u043B\u0430 \u0438 \u043F\u0440\u0438 \u0441\u043E\u043C\u043D\u0435\u043D\u0438\u0438 \u0443\u0434\u0430\u043B\u0438\u0442\u0435 \u0435\u0433\u043E \u043D\u0430 \u0441\u0430\u0439\u0442\u0435 Groq.",
     "apikeys.hfWhat": "Hugging Face \u0434\u0430\u0451\u0442 \u043C\u043E\u0434\u0435\u043B\u044C, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0440\u0430\u0437\u043B\u0438\u0447\u0430\u0435\u0442 \u0433\u043E\u043B\u043E\u0441\u0430 (\xAB\u041A\u0442\u043E \u043A\u043E\u0433\u0434\u0430 \u0433\u043E\u0432\u043E\u0440\u0438\u043B\xBB). \u041A\u043B\u044E\u0447 \u043D\u0443\u0436\u0435\u043D \u043E\u0434\u0438\u043D \u0440\u0430\u0437, \u0447\u0442\u043E\u0431\u044B \u0435\u0451 \u0441\u043A\u0430\u0447\u0430\u0442\u044C; \u0432\u0430\u0448\u0438 \u0437\u0430\u043F\u0438\u0441\u0438 \u0442\u0443\u0434\u0430 \u043D\u0435 \u0443\u0445\u043E\u0434\u044F\u0442.",
@@ -3648,6 +3686,7 @@
     "tray.layoutMenu": "\u0420\u043E\u0437\u043A\u043B\u0430\u0434\u043A\u0430",
     "tray.keepThis": "\u0417\u0430\u043B\u0438\u0448\u0438\u0442\u0438 \xAB{word}\xBB, \u043D\u0435 \xAB{fixed}\xBB",
     "tray.groqToday": "Groq: \u0437\u0430 24 \u0433\u043E\u0434\u0438\u043D\u0438 \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0437\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0456\u043C\u0456\u0442\u0443",
+    "tray.groqOut": "Groq: \u0431\u0435\u0437\u043F\u043B\u0430\u0442\u043D\u0438\u0439 \u043B\u0456\u043C\u0456\u0442 \u0434\u0438\u043A\u0442\u0443\u0432\u0430\u043D\u043D\u044F \u0432\u0438\u0447\u0435\u0440\u043F\u0430\u043D\u043E, \u0437\u043D\u043E\u0432\u0443 \u0437 {time}",
     "tray.groqUnused": "Groq: \u0437\u0430 24 \u0433\u043E\u0434\u0438\u043D\u0438 \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
     "tray.groqSettings": "\u041D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u043D\u044F Groq\u2026",
     "tray.reportProblem": "\u041F\u043E\u0432\u0456\u0434\u043E\u043C\u0438\u0442\u0438 \u043F\u0440\u043E \u043F\u0440\u043E\u0431\u043B\u0435\u043C\u0443\u2026",
@@ -3872,6 +3911,7 @@
     "dict.byGroqPauses": "\u0421\u043B\u0443\u0445\u0430\u044E\u2026 Groq \u0437\u0430\u043F\u0438\u0441\u0443\u0454 \u043D\u0430 \u043A\u043E\u0436\u043D\u0456\u0439 \u043F\u0430\u0443\u0437\u0456",
     "dict.groqRests": "\u041B\u0456\u043C\u0456\u0442 Groq \u0432\u0438\u0447\u0435\u0440\u043F\u0430\u043D\u043E: \u0434\u0440\u0443\u043A\u0443\u0454 \u0446\u0435\u0439 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440 \u0434\u043E {time}",
     "dict.remoteHere": "Groq \u043D\u0435 \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0432, \u0442\u043E\u043C\u0443 \u0440\u043E\u0437\u043F\u0456\u0437\u043D\u0430\u0432 \u0446\u0435\u0439 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440",
+    "dict.nothingHere": "Groq \u043D\u0435 \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0432, \u0430 \u0446\u0435\u0439 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440 \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u0440\u043E\u0437\u0447\u0443\u0432.",
     "dict.remoteAgain": "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \u043A\u043B\u0430\u0432\u0456\u0448\u0443 \xAB\u043D\u0430\u0434\u0440\u0443\u043A\u0443\u0432\u0430\u0442\u0438 \u0449\u0435 \u0440\u0430\u0437\xBB, \u0449\u043E\u0431 \u043D\u0430\u0434\u0456\u0441\u043B\u0430\u0442\u0438 \u0437\u043D\u043E\u0432\u0443.",
     "dict.editRemote": "\u041D\u0430\u0434\u0440\u0443\u043A\u043E\u0432\u0430\u043D\u043E \u044F\u043A \u0441\u043A\u0430\u0437\u0430\u043D\u043E: Groq \u043D\u0435 \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0432",
     "remote.key": "Groq \u043D\u0435 \u043F\u0440\u0438\u0439\u043D\u044F\u0432 \u0432\u0430\u0448 \u043A\u043B\u044E\u0447.",
@@ -4585,6 +4625,8 @@
     "keys.set": "\u0417\u0430\u0434\u0430\u0442\u0438",
     "apikeys.groqWhat": "\u0417 \u0432\u0430\u0448\u0438\u043C \u043A\u043B\u044E\u0447\u0435\u043C Groq \u0439\u043E\u0433\u043E \u0441\u0435\u0440\u0432\u0435\u0440\u0438 \u0440\u043E\u0431\u043B\u044F\u0442\u044C \u0442\u0435 \u0441\u0430\u043C\u0435, \u0449\u043E \u043C\u043E\u0434\u0435\u043B\u0456 \u043D\u0430 \u0446\u044C\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0456: \u0448\u0432\u0438\u0434\u0448\u0435, \u0431\u0435\u0437 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F \u0456 \u0431\u0435\u0437 \u0432\u0456\u0434\u0435\u043E\u043A\u0430\u0440\u0442\u0438. \u0412\u0438 \u0441\u0430\u043C\u0456 \u043E\u0431\u0438\u0440\u0430\u0454\u0442\u0435, \u0449\u043E \u0442\u0443\u0434\u0438 \u0439\u0434\u0435; \u0440\u0435\u0448\u0442\u0430 \u043B\u0438\u0448\u0430\u0454\u0442\u044C\u0441\u044F \u0442\u0443\u0442.",
     "apikeys.price": "\u0423 Groq \u0454 \u0431\u0435\u0437\u043A\u043E\u0448\u0442\u043E\u0432\u043D\u0438\u0439 \u0442\u0430\u0440\u0438\u0444, \u0439\u043E\u0433\u043E \u0432\u0438\u0441\u0442\u0430\u0447\u0430\u0454 \u043D\u0430 \u0440\u043E\u0431\u043E\u0447\u0438\u0439 \u0434\u0435\u043D\u044C. \u041F\u043E\u043A\u0438 \u0434\u043E \u0430\u043A\u0430\u0443\u043D\u0442\u0430 Groq \u043D\u0435 \u043F\u0440\u0438\u0432\u2019\u044F\u0437\u0430\u043D\u0430 \u043A\u0430\u0440\u0442\u043A\u0430, \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u0441\u043F\u0438\u0441\u0443\u0454\u0442\u044C\u0441\u044F: \u043F\u0456\u0441\u043B\u044F \u043B\u0456\u043C\u0456\u0442\u0443 Groq \u043F\u0440\u043E\u0441\u0442\u043E \u0447\u0435\u043A\u0430\u0454, \u043F\u043E\u043A\u0438 \u0432\u0456\u043D \u043E\u043D\u043E\u0432\u0438\u0442\u044C\u0441\u044F, \u0430 \u041A\u0440\u044F\u043A\u043B \u0442\u0438\u043C \u0447\u0430\u0441\u043E\u043C \u0431\u0435\u0440\u0435 \u043C\u043E\u0434\u0435\u043B\u0456 \u0446\u044C\u043E\u0433\u043E \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0430. \u042F\u043A\u0449\u043E \u043F\u0435\u0440\u0435\u0439\u0442\u0438 \u043D\u0430 \u043F\u043B\u0430\u0442\u043D\u0438\u0439 \u0442\u0430\u0440\u0438\u0444 Groq, \u0432\u0456\u043D \u0431\u0435\u0440\u0435 \u0433\u0440\u043E\u0448\u0456 \u0437\u0430 \u0442\u0435, \u0449\u043E \u0432\u0438 \u0432\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u043B\u0438.",
+    "apikeys.paidLink": "\u0412\u0456\u0434\u043A\u0440\u0438\u0442\u0438 \u043E\u043F\u043B\u0430\u0442\u0443 \u0432 Groq",
+    "apikeys.paid": "\u0417\u0430\u043C\u0430\u043B\u043E \u0431\u0435\u0437\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0456\u043C\u0456\u0442\u0443 (\u0431\u043B\u0438\u0437\u044C\u043A\u043E \u0441\u043E\u0442\u043D\u0456 \u0444\u0440\u0430\u0437 \u043D\u0430 \u0434\u0435\u043D\u044C)? \u0423 Groq \u0432\u0456\u0434\u043A\u0440\u0438\u0439\u0442\u0435 Settings \u203A Billing \u0456 \u043E\u0431\u0435\u0440\u0456\u0442\u044C \u043F\u043B\u0430\u0442\u043D\u0438\u0439 \u0442\u0430\u0440\u0438\u0444 Developer, \u043A\u043E\u043B\u0438 Groq \u0439\u043E\u0433\u043E \u0432\u0456\u0434\u043A\u0440\u0438\u0432\u0430\u0454 (\u0443 \u0433\u0440\u0443\u0434\u043D\u0456 2026 Groq \u0442\u0438\u043C\u0447\u0430\u0441\u043E\u0432\u043E \u043D\u0435 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0430\u0454 \u0439\u043E\u0433\u043E \u0447\u0435\u0440\u0435\u0437 \u043D\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F). \u041B\u0456\u043C\u0456\u0442\u0438 \u0442\u0430\u043C \u0443 \u0431\u0430\u0433\u0430\u0442\u043E \u0440\u0430\u0437\u0456\u0432 \u0432\u0438\u0449\u0456, \u0430 \u043F\u043B\u0430\u0442\u0438\u0442\u0435 \u043B\u0438\u0448\u0435 \u0437\u0430 \u0442\u0435, \u0449\u043E \u0432\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u043B\u0438: \u0434\u0438\u043A\u0442\u0443\u0432\u0430\u043D\u043D\u044F \u043A\u043E\u0448\u0442\u0443\u0454 \u0431\u043B\u0438\u0437\u044C\u043A\u043E 0,11 $ \u0437\u0430 \u0433\u043E\u0434\u0438\u043D\u0443 \u0437\u0432\u0443\u043A\u0443 (\u0444\u0440\u0430\u0437\u0430 \u0440\u0430\u0445\u0443\u0454\u0442\u044C\u0441\u044F \u0449\u043E\u043D\u0430\u0439\u043C\u0435\u043D\u0448\u0435 \u0437\u0430 10 \u0441\u0435\u043A\u0443\u043D\u0434), \u0442\u043E\u0436 \u0434\u0435\u043D\u044C \u0456\u0437 200 \u0444\u0440\u0430\u0437 \u043A\u043E\u0448\u0442\u0443\u0432\u0430\u0442\u0438\u043C\u0435 \u043A\u0456\u043B\u044C\u043A\u0430 \u0446\u0435\u043D\u0442\u0456\u0432.",
     "apikeys.noEncryption": "Windows \u043D\u0435 \u0434\u0430\u0454 \u0448\u0438\u0444\u0440\u0443\u0432\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u0446\u044C\u043E\u0433\u043E \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u043E\u0433\u043E \u0437\u0430\u043F\u0438\u0441\u0443, \u0442\u043E\u043C\u0443 \u043A\u043B\u044E\u0447 \u0437\u0431\u0435\u0440\u0435\u0433\u0442\u0438 \u043D\u0435 \u043C\u043E\u0436\u043D\u0430.",
     "apikeys.groqKey": "\u041A\u043B\u044E\u0447 Groq",
     "apikeys.saved": "\u0417\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u043E \xB7 \u2026{tail}",
@@ -4599,9 +4641,10 @@
     "apikeys.save": "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438",
     "apikeys.step1": "\u0412\u0456\u0434\u043A\u0440\u0438\u0439\u0442\u0435 console.groq.com/keys",
     "apikeys.step1Rest": " \u0456 \u0443\u0432\u0456\u0439\u0434\u0456\u0442\u044C \u0447\u0435\u0440\u0435\u0437 Google \u0430\u0431\u043E \u043F\u043E\u0448\u0442\u0443. \u041A\u0430\u0440\u0442\u043A\u0443 \u043D\u0435 \u043F\u0438\u0442\u0430\u044E\u0442\u044C.",
-    "apikeys.step2": "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C Create API Key \u0456 \u043D\u0430\u0437\u0432\u0456\u0442\u044C \u0439\u043E\u0433\u043E ",
-    "apikeys.step2Rest": ", \u0449\u043E\u0431 \u0437\u043D\u0430\u0442\u0438, \u0449\u043E \u0446\u0435 \u0437\u0430 \u043A\u043B\u044E\u0447.",
-    "apikeys.step3": "\u0421\u043A\u043E\u043F\u0456\u044E\u0439\u0442\u0435 \u043A\u043B\u044E\u0447 \u0456 \u0432\u0441\u0442\u0430\u0432\u0442\u0435 \u0441\u044E\u0434\u0438:",
+    "apikeys.step2": "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C Create API Key, \u043D\u0430\u0437\u0432\u0456\u0442\u044C \u043A\u043B\u044E\u0447 ",
+    "apikeys.step2Rest": " \u0456 \u043D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C Submit.",
+    "apikeys.step3": "Groq \u043F\u043E\u043A\u0430\u0436\u0435 \u043A\u043B\u044E\u0447 \u043E\u0434\u0438\u043D \u0440\u0430\u0437: \u0434\u043E\u0432\u0433\u0438\u0439 \u0440\u044F\u0434\u043E\u043A, \u0449\u043E \u043F\u043E\u0447\u0438\u043D\u0430\u0454\u0442\u044C\u0441\u044F \u0437 gsk_. \u041E\u0434\u0440\u0430\u0437\u0443 \u043D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C Copy: \u0443\u0434\u0440\u0443\u0433\u0435 Groq \u0439\u043E\u0433\u043E \u043D\u0435 \u043F\u043E\u043A\u0430\u0436\u0435 (\u0432\u0442\u0440\u0430\u0447\u0435\u043D\u0438\u0439 \u043A\u043B\u044E\u0447 \u043F\u0440\u043E\u0441\u0442\u043E \u0441\u0442\u0432\u043E\u0440\u044E\u044E\u0442\u044C \u043D\u0430\u043D\u043E\u0432\u043E).",
+    "apikeys.step4": "\u0412\u0441\u0442\u0430\u0432\u0442\u0435 \u0439\u043E\u0433\u043E \u0441\u044E\u0434\u0438 \u0439 \u043D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438\xBB. \u041A\u0440\u044F\u043A\u043B \u0441\u043F\u0438\u0442\u0430\u0454 \u0432 Groq, \u0447\u0438 \u043F\u0440\u0430\u0446\u044E\u0454 \u043A\u043B\u044E\u0447, \u0456 \u0437\u0431\u0435\u0440\u0435\u0436\u0435 \u0439\u043E\u0433\u043E \u0437\u0430\u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u0438\u043C \u043D\u0430 \u0446\u044C\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0456:",
     "apikeys.useGroq": "\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u043E\u0432\u0443\u0432\u0430\u0442\u0438 Groq \u0434\u043B\u044F \u0432\u0441\u044C\u043E\u0433\u043E",
     "apikeys.useGroqNote": "\u0434\u0438\u043A\u0442\u0443\u0432\u0430\u043D\u043D\u044F, \u0437\u0430\u043F\u0438\u0441\u0438 \u0439 \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0456, \u0442\u043E\u0447\u043D\u0438\u0439 \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434, \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430 \u0430\u043D\u0433\u043B\u0456\u0439\u0441\u044C\u043A\u043E\u0457, \u0420\u043E\u0437\u043C\u043E\u0432\u0430 \u0456 \u0440\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043D\u043D\u044F \u0442\u0435\u043A\u0441\u0442\u0443",
     "apikeys.useAll": "\u0414\u043B\u044F \u0432\u0441\u044C\u043E\u0433\u043E",
@@ -4623,12 +4666,26 @@
     "apikeys.useTalk": "\u0420\u043E\u0437\u043C\u043E\u0432\u0430",
     "apikeys.useEdit": "\u0420\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043D\u043D\u044F \u0442\u0435\u043A\u0441\u0442\u0443",
     "apikeys.requests": "\u0437\u0430\u043F\u0438\u0442\u0456\u0432: {n} \u0437 {of}",
+    "apikeys.outUntil": "\u043B\u0456\u043C\u0456\u0442 \u0432\u0438\u0447\u0435\u0440\u043F\u0430\u043D\u043E, \u0437\u043D\u043E\u0432\u0443 \u0437 {time}",
     "apikeys.groqLeft": "\u0417\u0430 \u0441\u043B\u043E\u0432\u0430\u043C\u0438 Groq, \u043D\u0430 \u0441\u044C\u043E\u0433\u043E\u0434\u043D\u0456 \u043B\u0438\u0448\u0438\u043B\u043E\u0441\u044F \u0437\u0430\u043F\u0438\u0442\u0456\u0432: {n}, \u0437 \u0443\u0440\u0430\u0445\u0443\u0432\u0430\u043D\u043D\u044F\u043C \u0432\u0438\u0442\u0440\u0430\u0442 \u043F\u043E\u0437\u0430 \u041A\u0440\u044F\u043A\u043B\u043E\u043C",
     "apikeys.sound": "\u0437\u0432\u0443\u043A\u0443: {used} \u0437 {of}",
     "apikeys.tokens": "\u0441\u043B\u0456\u0432: {used} \u0442\u0438\u0441. \u0437 {of} \u0442\u0438\u0441. \u0442\u043E\u043A\u0435\u043D\u0456\u0432",
     "apikeys.hours": "{h} \u0433\u043E\u0434 {m} \u0445\u0432",
     "apikeys.minutes": "{m} \u0445\u0432",
     "apikeys.leaves": "\u0422\u0435, \u0449\u043E \u0432\u0438 \u0442\u0443\u0442 \u0443\u0432\u0456\u043C\u043A\u043D\u0443\u043B\u0438, \u0439\u0434\u0435 \u0437 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0430: \u0437\u0432\u0443\u043A \u0432\u0430\u0448\u0438\u0445 \u0444\u0440\u0430\u0437 \u0456 \u0437\u0430\u043F\u0438\u0441\u0456\u0432 \u0456 \u0442\u0435\u043A\u0441\u0442\u0438, \u044F\u043A\u0456 \u0432\u0438 \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u0430\u0454\u0442\u0435, \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u044F\u0454\u0442\u0435 \u0430\u0431\u043E \u043A\u0430\u0436\u0435\u0442\u0435 \u041A\u0440\u044F\u043A\u043B\u0443, \u0456 \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u0438, \u0437 \u044F\u043A\u0438\u0445 \u0432\u0438 \u0431\u0435\u0440\u0435\u0442\u0435 \u0442\u0435\u043A\u0441\u0442. Groq \u043D\u0435 \u043D\u0430\u0432\u0447\u0430\u0454\u0442\u044C\u0441\u044F \u043D\u0430 \u043D\u0438\u0445 \u0456 \u0437\u0430 \u0437\u0430\u043C\u043E\u0432\u0447\u0443\u0432\u0430\u043D\u043D\u044F\u043C \u0457\u0445 \u043D\u0435 \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u0454.",
+    "apikeys.deepinfra": "DeepInfra: \u043A\u043E\u043B\u0438 \u043B\u0456\u043C\u0456\u0442 Groq \u0441\u043A\u0456\u043D\u0447\u0438\u0432\u0441\u044F",
+    "apikeys.deepinfraWhat": "\u0417 \u043A\u043B\u044E\u0447\u0435\u043C DeepInfra \u0442\u0435, \u0449\u043E Groq \u043D\u0435 \u043C\u043E\u0436\u0435 \u0432\u0437\u044F\u0442\u0438 \u043F\u0456\u0441\u043B\u044F \u043A\u0456\u043D\u0446\u044F \u0431\u0435\u0437\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0456\u043C\u0456\u0442\u0443, \u0439\u0434\u0435 \u0432 DeepInfra: \u0442\u0430\u043C \u0442\u0456 \u0441\u0430\u043C\u0456 Whisper \u0456 gpt-oss-120b, \u0442\u043E\u0436 \u0442\u0456 \u0441\u0430\u043C\u0456 \u0441\u043B\u043E\u0432\u0430 \u0439 \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0434\u0456. \u041E\u043F\u043B\u0430\u0442\u0430 \u0437\u0430 \u0432\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u043D\u043D\u044F, \u0431\u0435\u0437 \u0434\u0435\u043D\u043D\u043E\u0433\u043E \u043B\u0456\u043C\u0456\u0442\u0443: \u0433\u043E\u0434\u0438\u043D\u0430 \u0434\u0438\u043A\u0442\u0443\u0432\u0430\u043D\u043D\u044F \u0431\u043B\u0438\u0437\u044C\u043A\u043E 0,03 $, \u0433\u043E\u0434\u0438\u043D\u0430 \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0456 \u0431\u043B\u0438\u0437\u044C\u043A\u043E 0,01 $. \u041F\u043E\u043A\u0438 \u043B\u0456\u043C\u0456\u0442 Groq \u0454, \u043F\u0435\u0440\u0448\u0438\u043C \u043F\u0440\u0430\u0446\u044E\u0454 Groq.",
+    "apikeys.deepinfraKey": "\u041A\u043B\u044E\u0447 DeepInfra",
+    "apikeys.diStep1": "\u0412\u0456\u0434\u043A\u0440\u0438\u0439\u0442\u0435 \u043A\u043B\u044E\u0447\u0456 DeepInfra",
+    "apikeys.diStep1Rest": ", \u0443\u0432\u0456\u0439\u0434\u0456\u0442\u044C \u0456 \u0441\u043A\u043E\u043F\u0456\u044E\u0439\u0442\u0435 \u043A\u043B\u044E\u0447 (\u0430\u0431\u043E \u0441\u0442\u0432\u043E\u0440\u0456\u0442\u044C \u043D\u043E\u0432\u0438\u0439).",
+    "apikeys.diStep2": "\u041F\u043E\u043F\u043E\u0432\u043D\u0456\u0442\u044C \u0440\u0430\u0445\u0443\u043D\u043E\u043A \u0443 Billing",
+    "apikeys.diStep2Rest": ": 5 $ \u0432\u0438\u0441\u0442\u0430\u0447\u0430\u0454 \u043D\u0430 \u043C\u0456\u0441\u044F\u0446\u0456.",
+    "apikeys.diStep3": "\u0412\u0441\u0442\u0430\u0432\u0442\u0435 \u043A\u043B\u044E\u0447 \u0441\u044E\u0434\u0438 \u0439 \u043D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438\xBB. \u041A\u0440\u044F\u043A\u043B \u0441\u043F\u0438\u0442\u0430\u0454 DeepInfra, \u0447\u0438 \u043A\u043B\u044E\u0447 \u043F\u0440\u0430\u0446\u044E\u0454, \u0456 \u0437\u0431\u0435\u0440\u0435\u0436\u0435 \u0439\u043E\u0433\u043E \u0437\u0430\u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u0438\u043C \u043D\u0430 \u0446\u044C\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0456:",
+    "apikeys.deepinfraToday": "\u0417\u0430 \u043E\u0441\u0442\u0430\u043D\u043D\u0456 24 \u0433\u043E\u0434\u0438\u043D\u0438",
+    "apikeys.deepinfraSpent": "\u0417\u0430\u043F\u0438\u0442\u0456\u0432: {n} \xB7 \u0437\u0432\u0443\u043A: {minutes} \u0445\u0432 \xB7 \u0431\u043B\u0438\u0437\u044C\u043A\u043E {cost} $",
+    "apikeys.deepinfraNone": "\u0423 DeepInfra \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u0439\u0448\u043B\u043E: Groq \u0443\u043F\u043E\u0440\u0430\u0432\u0441\u044F \u0441\u0430\u043C.",
+    "apikeys.deepinfraLeaves": "\u0423 DeepInfra \u0439\u0434\u0435 \u0437\u0432\u0443\u043A \u0444\u0440\u0430\u0437\u0438 \u0447\u0438 \u0437\u0430\u043F\u0438\u0441\u0443 \u0430\u0431\u043E \u0442\u0435\u043A\u0441\u0442 \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u0443 \u0439 \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0438. DeepInfra \u043D\u0456\u0447\u043E\u0433\u043E \u0437 \u0446\u044C\u043E\u0433\u043E \u043D\u0435 \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u0454 \u043D\u0430 \u0434\u0438\u0441\u043A\u0443 \u0439 \u043D\u0435 \u0432\u0447\u0438\u0442\u044C\u0441\u044F \u043D\u0430 \u0446\u044C\u043E\u043C\u0443.",
+    "apikeys.deepinfraPrivacy": "\u041F\u0440\u0430\u0432\u0438\u043B\u0430 DeepInfra \u0449\u043E\u0434\u043E \u0434\u0430\u043D\u0438\u0445",
     "apikeys.privacy": "\u041F\u043E\u043B\u0456\u0442\u0438\u043A\u0430 \u043A\u043E\u043D\u0444\u0456\u0434\u0435\u043D\u0446\u0456\u0439\u043D\u043E\u0441\u0442\u0456 Groq",
     "apikeys.safe": "\u041A\u043E\u0436\u0435\u043D \u043A\u043B\u044E\u0447 \u0448\u0438\u0444\u0440\u0443\u0454\u0442\u044C\u0441\u044F \u0437\u0430\u0441\u043E\u0431\u0430\u043C\u0438 Windows \u043F\u0456\u0434 \u0432\u0430\u0448 \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u0438\u0439 \u0437\u0430\u043F\u0438\u0441 \u0456 \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u0454\u0442\u044C\u0441\u044F \u043B\u0438\u0448\u0435 \u043D\u0430 \u0446\u044C\u043E\u043C\u0443 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0456; \u0432\u0438\u0434\u043D\u043E \u043B\u0438\u0448\u0435 \u043E\u0441\u0442\u0430\u043D\u043D\u0456 \u0447\u043E\u0442\u0438\u0440\u0438 \u0437\u043D\u0430\u043A\u0438, \u0443 \u0436\u0443\u0440\u043D\u0430\u043B\u0438, \u0437\u0432\u0456\u0442\u0438 \u043F\u0440\u043E \u043F\u0440\u043E\u0431\u043B\u0435\u043C\u0443 \u0439 \u0440\u0435\u0437\u0435\u0440\u0432\u043D\u0456 \u043A\u043E\u043F\u0456\u0457 \u0432\u0456\u043D \u043D\u0435 \u043F\u043E\u0442\u0440\u0430\u043F\u043B\u044F\u0454. \u041F\u0440\u043E\u0433\u0440\u0430\u043C\u0430 \u043F\u0456\u0434 \u0442\u0438\u043C \u0441\u0430\u043C\u0438\u043C \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u0438\u043C \u0437\u0430\u043F\u0438\u0441\u043E\u043C Windows \u0443\u0441\u0435 \u0436 \u043C\u043E\u0436\u0435 \u0439\u043E\u0433\u043E \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u0438, \u044F\u043A \u0456 \u043F\u0430\u0440\u043E\u043B\u0456 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0430: \u0441\u0442\u0432\u043E\u0440\u0456\u0442\u044C \u043E\u043A\u0440\u0435\u043C\u0438\u0439 \u043A\u043B\u044E\u0447 \u0434\u043B\u044F \u041A\u0440\u044F\u043A\u043B\u0430 \u0456 \u0432 \u0440\u0430\u0437\u0456 \u0441\u0443\u043C\u043D\u0456\u0432\u0443 \u0432\u0438\u0434\u0430\u043B\u0456\u0442\u044C \u0439\u043E\u0433\u043E \u043D\u0430 \u0441\u0430\u0439\u0442\u0456 Groq.",
     "apikeys.hfWhat": "Hugging Face \u0434\u0430\u0454 \u043C\u043E\u0434\u0435\u043B\u044C, \u044F\u043A\u0430 \u0440\u043E\u0437\u0440\u0456\u0437\u043D\u044F\u0454 \u0433\u043E\u043B\u043E\u0441\u0438 (\xAB\u0425\u0442\u043E \u043A\u043E\u043B\u0438 \u0433\u043E\u0432\u043E\u0440\u0438\u0432\xBB). \u041A\u043B\u044E\u0447 \u043F\u043E\u0442\u0440\u0456\u0431\u0435\u043D \u043E\u0434\u0438\u043D \u0440\u0430\u0437, \u0449\u043E\u0431 \u0457\u0457 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0438\u0442\u0438; \u0432\u0430\u0448\u0456 \u0437\u0430\u043F\u0438\u0441\u0438 \u0442\u0443\u0434\u0438 \u043D\u0435 \u0439\u0434\u0443\u0442\u044C.",
@@ -7052,7 +7109,7 @@
   var GROQ_MODELS = [GROQ_SPEECH.dictation, GROQ_SPEECH.recordings, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
   var GROQ_FREE = {
     speech: { perMinute: 10, perDay: 100, secondsPerHour: 1800, secondsPerDay: 7200 },
-    chat: { perMinute: 30, perDay: 1e3, tokensPerMinute: 8e3, tokensPerDay: 2e5 }
+    chat: { perMinute: 10, perDay: 100, tokensPerMinute: 8e3, tokensPerDay: 2e5 }
   };
   var isSpeechModel = (model) => model.startsWith("whisper-");
 
@@ -7068,6 +7125,11 @@
     const m = Math.round(seconds2 / 60);
     return m >= 60 ? t("apikeys.hours", { h: Math.floor(m / 60), m: m % 60 }) : t("apikeys.minutes", { m });
   }
+  function backAt(at, now = Date.now()) {
+    const time = { hour: "2-digit", minute: "2-digit" };
+    const d = new Date(at);
+    return d.toDateString() === new Date(now).toDateString() ? formatDate(d, time) : formatDate(d, { day: "numeric", month: "long", ...time });
+  }
   function usageLines(usage2) {
     return usage2.filter((u) => u.day.requests > 0).map((u) => {
       const speech = isSpeechModel(u.model);
@@ -7075,7 +7137,8 @@
       const requests = t("apikeys.requests", { n: numberText(u.day.requests), of: numberText(plan.perDay) });
       const amount = speech ? t("apikeys.sound", { used: duration(u.day.seconds), of: duration(GROQ_FREE.speech.secondsPerDay) }) : t("apikeys.tokens", { used: numberText(Math.round(u.day.tokens / 1e3)), of: numberText(GROQ_FREE.chat.tokensPerDay / 1e3) });
       const left = u.left !== void 0 ? t("apikeys.groqLeft", { n: numberText(u.left) }) : void 0;
-      return { model: u.model, job: MODEL_JOB[u.model]?.() ?? u.model, line: `${requests} \xB7 ${amount}`, left };
+      const line = u.out && u.until ? `${t("apikeys.outUntil", { time: backAt(u.until) })} \xB7 ${requests}` : `${requests} \xB7 ${amount}`;
+      return { model: u.model, job: MODEL_JOB[u.model]?.() ?? u.model, line, left };
     });
   }
 
@@ -7570,30 +7633,45 @@
 
   // src/webview/keys.ts
   var GROQ_KEYS = "https://console.groq.com/keys";
+  var GROQ_BILLING = "https://console.groq.com/settings/billing";
   var GROQ_PRIVACY = "https://groq.com/privacy-policy";
-  var replacing2 = false;
+  var DEEPINFRA_KEYS = "https://deepinfra.com/dash/api_keys";
+  var DEEPINFRA_BILLING = "https://deepinfra.com/dash/billing";
+  var DEEPINFRA_PRIVACY = "https://docs.deepinfra.com/account/data-privacy";
+  var replacing2 = { groq: false, deepinfra: false };
+  var DEEPINFRA_MINUTE = { "whisper-large-v3": 45e-5, "whisper-large-v3-turbo": 2e-4 };
+  var DEEPINFRA_TOKENS = 0.1;
+  function deepinfraCost(usage2) {
+    let dollars = 0;
+    for (const u of usage2) dollars += u.day.seconds / 60 * (DEEPINFRA_MINUTE[u.model] ?? 2e-4) + u.day.tokens / 1e6 * DEEPINFRA_TOKENS;
+    return dollars;
+  }
   function usageRows(v) {
     const lines = usageLines(v.keys.usage);
     if (!lines.length) return [row(t("apikeys.usageNone"), [t("apikeys.usageNoneNote")], null)];
     return lines.map((u) => row(u.job, [u.line, ...u.left ? [u.left] : []], null));
   }
   function groqKeyRow(v) {
-    const k = v.keys.groq;
+    return keyRow(v, "groq");
+  }
+  function keyRow(v, service) {
+    const k = v.keys[service];
+    const label = service === "groq" ? t("apikeys.groqKey") : t("apikeys.deepinfraKey");
     const state = k.check === "checking" ? t("apikeys.checking") : k.check === "bad" ? t("apikeys.bad") : k.check === "offline" ? t("apikeys.offline") : k.check === "ok" ? t("apikeys.works") : "";
-    if (k.set && !replacing2) {
+    if (k.set && !replacing2[service]) {
       return [
         row(
-          t("apikeys.groqKey"),
+          label,
           [el("small", { class: k.check === "bad" ? "kstate bad" : k.check === "ok" ? "kstate ok" : "kstate" }, t("apikeys.saved", { tail: k.tail ?? "" }), state ? ` \xB7 ${state}` : "")],
           el(
             "span",
             { class: "kchg" },
-            linkBtn(t("apikeys.checkAgain"), () => post({ type: "checkKey", service: "groq" })),
+            linkBtn(t("apikeys.checkAgain"), () => post({ type: "checkKey", service })),
             linkBtn(t("apikeys.replace"), () => {
-              replacing2 = true;
+              replacing2[service] = true;
               redraw2();
             }),
-            linkBtn(t("apikeys.delete"), () => post({ type: "removeKey", service: "groq" }))
+            linkBtn(t("apikeys.delete"), () => post({ type: "removeKey", service }))
           )
         )
       ];
@@ -7601,35 +7679,49 @@
     const field = el("input", {
       type: "password",
       class: "field wide",
-      placeholder: "gsk_\u2026",
+      placeholder: service === "groq" ? "gsk_\u2026" : "\u2026",
       autocomplete: "off",
       spellcheck: "false",
-      "aria-label": t("apikeys.groqKey")
+      "aria-label": label
     });
     const send = () => {
       const key = field.value.trim();
       if (!key) return field.focus();
       field.value = "";
-      replacing2 = false;
-      post({ type: "saveKey", service: "groq", key });
+      replacing2[service] = false;
+      post({ type: "saveKey", service, key });
     };
     field.addEventListener("keydown", (event) => {
       if (event.key === "Enter") send();
-      if (event.key === "Escape" && replacing2) {
+      if (event.key === "Escape" && replacing2[service]) {
         event.preventDefault();
-        replacing2 = false;
+        replacing2[service] = false;
         redraw2();
       }
     });
     const note = k.check === "checking" ? t("apikeys.checking") : k.check === "bad" ? t("apikeys.bad") : t("apikeys.notSaved");
+    const save2 = el("span", { class: "kline" }, el("span", { class: "kchg" }, field, btn(t("apikeys.save"), send, "primary")));
+    if (service === "deepinfra") {
+      return [
+        row(label, [el("small", { class: k.check === "bad" ? "kstate bad" : "kstate" }, note)], null),
+        el(
+          "ol",
+          { class: "steps" },
+          el("li", {}, link(DEEPINFRA_KEYS, t("apikeys.diStep1")), t("apikeys.diStep1Rest")),
+          el("li", {}, link(DEEPINFRA_BILLING, t("apikeys.diStep2")), t("apikeys.diStep2Rest")),
+          el("li", {}, t("apikeys.diStep3"), save2)
+        )
+      ];
+    }
     return [
-      row(t("apikeys.groqKey"), [el("small", { class: k.check === "bad" ? "kstate bad" : "kstate" }, note)], null),
+      row(label, [el("small", { class: k.check === "bad" ? "kstate bad" : "kstate" }, note)], null),
       el(
         "ol",
         { class: "steps" },
         el("li", {}, link(GROQ_KEYS, t("apikeys.step1")), t("apikeys.step1Rest")),
         el("li", {}, t("apikeys.step2"), el("b", {}, "Kryakl"), t("apikeys.step2Rest")),
-        el("li", {}, t("apikeys.step3"), el("span", { class: "kline" }, el("span", { class: "kchg" }, field, btn(t("apikeys.save"), send, "primary"))))
+        el("li", {}, t("apikeys.step3")),
+        el("li", {}, t("apikeys.step4"), save2)
       )
     ];
   }
@@ -7659,17 +7751,40 @@
       );
     }
     out.push(
+      paidAside(),
       aside("cloud", t("apikeys.leaves"), " ", link(GROQ_PRIVACY, t("apikeys.privacy"))),
       aside("lock", t("apikeys.safe"))
     );
+    if (v.keys.groq.set) out.push(...deepinfraSection(v));
     return out;
+  }
+  function deepinfraSection(v) {
+    const out = [grp(t("apikeys.deepinfra")), el("p", { class: "para" }, t("apikeys.deepinfraWhat")), ...keyRow(v, "deepinfra")];
+    if (v.keys.deepinfra.set) {
+      const used = v.keys.deepinfraUsage.filter((u) => u.day.requests);
+      const minutes2 = Math.round(used.reduce((n, u) => n + u.day.seconds, 0) / 60);
+      const requests = used.reduce((n, u) => n + u.day.requests, 0);
+      const dollars = deepinfraCost(used);
+      out.push(
+        row(
+          t("apikeys.deepinfraToday"),
+          [requests ? t("apikeys.deepinfraSpent", { n: requests, minutes: minutes2, cost: dollars < 0.01 ? "< 0.01" : dollars.toFixed(2) }) : t("apikeys.deepinfraNone")],
+          null
+        )
+      );
+    }
+    out.push(aside("cloud", t("apikeys.deepinfraLeaves"), " ", link(DEEPINFRA_PRIVACY, t("apikeys.deepinfraPrivacy"))));
+    return out;
+  }
+  function paidAside() {
+    return aside("key-round", t("apikeys.paid"), " ", link(GROQ_BILLING, t("apikeys.paidLink")));
   }
   function hfSection(v) {
     return [grp("Hugging Face"), el("p", { class: "para" }, t("apikeys.hfWhat")), ...hfKeyRows(v)];
   }
   function groqKeyRows(v, again) {
     redraw2 = again;
-    return [...groqKeyRow(v), aside("info", t("apikeys.price")), aside("cloud", t("apikeys.leaves"), " ", link(GROQ_PRIVACY, t("apikeys.privacy"))), aside("lock", t("apikeys.safe"))];
+    return [...groqKeyRow(v), aside("info", t("apikeys.price")), paidAside(), aside("cloud", t("apikeys.leaves"), " ", link(GROQ_PRIVACY, t("apikeys.privacy"))), aside("lock", t("apikeys.safe"))];
   }
   function groqValue(v) {
     if (!v.keys.groq.set) return t("models.whereGroqNoKey");
@@ -10239,7 +10354,7 @@
     keyTrouble = void 0;
     save({ [name]: key });
   }
-  function keyRow(name, label, note, taken = false, iconName, extra) {
+  function keyRow2(name, label, note, taken = false, iconName, extra) {
     const key = view?.settings[name] ?? "";
     const menu = menuNote(key);
     const node = keyRecorder(name, key, (key2) => saveKey(name, key2), label, menu ? `${note}; ${menu}` : note, taken, iconName, extra, DEFAULTS[name]);
@@ -10760,15 +10875,15 @@
       shareOffer(v),
       tiles([{ icon: "history", title: TITLES.translations, count: v.translations.length || "", open: () => go("translations"), id: "translations" }]),
       grp(t("act.selected")),
-      keyRow("translateKey", t("act.translate"), t("act.translateNote"), !v.keysOk.translate),
-      keyRow("selectKey", t("act.listen"), t("act.listenNote"), !v.keysOk.select),
-      keyRow("inPlaceKey", t("act.inPlace"), t("act.inPlaceNote"), !v.keysOk.inPlace),
+      keyRow2("translateKey", t("act.translate"), t("act.translateNote"), !v.keysOk.translate),
+      keyRow2("selectKey", t("act.listen"), t("act.listenNote"), !v.keysOk.select),
+      keyRow2("inPlaceKey", t("act.inPlace"), t("act.inPlaceNote"), !v.keysOk.inPlace),
       grp(t("act.screen")),
-      keyRow("textKey", t("act.translate"), t("act.screenNote"), !v.keysOk.text),
-      keyRow("snipKey", t("act.listen"), t("act.screenNote"), !v.keysOk.snip),
+      keyRow2("textKey", t("act.translate"), t("act.screenNote"), !v.keysOk.text),
+      keyRow2("snipKey", t("act.listen"), t("act.screenNote"), !v.keysOk.snip),
       navCard(null, t("screen.how"), t(groqScreen(v) ? "act.screenHowGroq" : "act.screenHowNote"), null, () => openSub("screen"), "screen"),
       grp(t("act.own")),
-      keyRow("typeKey", t("act.ownKey"), t("translate.typeNote"), !v.keysOk.type),
+      keyRow2("typeKey", t("act.ownKey"), t("translate.typeNote"), !v.keysOk.type),
       grp(t("nav.settings")),
       speedCard(v),
       card("globe", pairOf(v), [note], state),
@@ -10869,7 +10984,7 @@ ${whenSaid(e.at, Date.now())}`,
       ]),
       talkNotice(v),
       grp(t("act.talkGroup")),
-      keyRow("talkKey", t("act.talk"), talkNote, !v.speech.keysOk.talk, void 0, btn(t("tray.open"), () => post({ type: "talkOpen" }), "primary")),
+      keyRow2("talkKey", t("act.talk"), talkNote, !v.speech.keysOk.talk, void 0, btn(t("tray.open"), () => post({ type: "talkOpen" }), "primary")),
       row(
         t("talkPage.level"),
         [t(`talkPage.level${s.talkLevel}`)],
@@ -10878,9 +10993,9 @@ ${whenSaid(e.at, Date.now())}`,
       navCard(null, t("talkPage.aboutYou"), null, s.talkAbout.trim() ? s.talkAbout.trim().slice(0, 32) : t("act.empty"), () => openSub("aboutYou"), "aboutYou"),
       navCard(null, t("act.talkWindow"), t("act.talkWindowNote"), null, () => openSub("talkWindow"), "talkWindow"),
       grp(t("page.checkEnglish")),
-      keyRow("checkKey", t("check.keySelected"), t("act.checkNote"), !v.keysOk.check),
-      keyRow("typeCheckKey", t("check.typeKey"), t("check.typeKeyNote"), !v.keysOk.typeCheck),
-      keyRow("practiceKey", t("act.say"), installed(v) || groqDictate(v) ? t("act.sayNote") : t("talkPage.needsEngine"), !v.speech.keysOk.practice),
+      keyRow2("checkKey", t("check.keySelected"), t("act.checkNote"), !v.keysOk.check),
+      keyRow2("typeCheckKey", t("check.typeKey"), t("check.typeKeyNote"), !v.keysOk.typeCheck),
+      keyRow2("practiceKey", t("act.say"), installed(v) || groqDictate(v) ? t("act.sayNote") : t("talkPage.needsEngine"), !v.speech.keysOk.practice),
       aside("info", t("check.speechNote")),
       grp(t("act.try")),
       tryIt(TRY_CHECK, how),
@@ -11012,10 +11127,10 @@ ${whenSaid(e.at, Date.now())}`,
       ]),
       ...offer.length ? [grp(t("dictate.engine")), ...offer] : [],
       testOffer(v),
-      keyRow("dictateKey", t("dict.type"), t("dictate.typeNote"), !k.dictate),
-      keyRow("englishKey", t("dict.english"), t("dictate.englishNote", { lang: languageName2(s.native) }), !k.english),
-      keyRow("againKey", t("dictate.againKey"), t("dictate.againNote"), !k.again),
-      keyRow("noteKey", t("dict.note"), t("dictate.noteNote"), !k.note),
+      keyRow2("dictateKey", t("dict.type"), t("dictate.typeNote"), !k.dictate),
+      keyRow2("englishKey", t("dict.english"), t("dictate.englishNote", { lang: languageName2(s.native) }), !k.english),
+      keyRow2("againKey", t("dictate.againKey"), t("dictate.againNote"), !k.again),
+      keyRow2("noteKey", t("dict.note"), t("dictate.noteNote"), !k.note),
       toggle(t("dictate.panel"), s.dictationPanel, (dictationPanel) => save({ dictationPanel }), t("dictate.panelNote")),
       toggle(
         t("dictate.sound"),
@@ -11586,8 +11701,8 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
       tiles([{ icon: "images", title: t("shots.open"), count: v.shotsHeld || "", open: () => post({ type: "openShots" }), id: "shots" }]),
       offer,
       grp(t("shot.group")),
-      keyRow("shotKey", t("shot.keyTitle"), t("shot.keyNote")),
-      keyRow("shotWindowKey", t("shot.windowKeyTitle"), t("shot.windowKeyNote")),
+      keyRow2("shotKey", t("shot.keyTitle"), t("shot.keyNote")),
+      keyRow2("shotWindowKey", t("shot.windowKeyTitle"), t("shot.windowKeyNote")),
       v.shotApps.length ? warn(t("shot.others", { names: v.shotApps.join(` ${t("common.and")} `) })) : null,
       toggleCard("camera", t("shot.shutter"), s.shotShutter, (shotShutter) => save({ shotShutter }), t("shot.shutterNote")),
       toggleCard("mouse-pointer-2", t("shot.cursor"), s.shotCursor, (shotCursor) => save({ shotCursor }), t("shot.cursorNote")),
@@ -11595,8 +11710,8 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
       card("folder", t("shot.folder"), [pathNote(v.shotDir)], linkBtn(t("dictate.change"), () => void pick2())),
       el("p", { class: "privacy" }, lucide("lock", "s"), t("shot.privacy")),
       grp(t("video.group")),
-      keyRow("videoKey", t("video.keyTitle"), t("video.keyNote")),
-      keyRow("videoZoomKey", t("video.zoomKey"), t("video.zoomKeyNote")),
+      keyRow2("videoKey", t("video.keyTitle"), t("video.keyNote")),
+      keyRow2("videoZoomKey", t("video.zoomKey"), t("video.zoomKeyNote")),
       card("zoom-in", t("video.zoomScale"), [t("video.zoomScaleNote")], select(s.videoEffects.zoomScale, ZOOM_SCALES.map((scale) => [scale, `${numberText(scale)}\xD7`]), (zoomScale) => save({ videoEffects: { ...s.videoEffects, zoomScale } }))),
       toggleCard("circle", t("video.halo"), s.videoEffects.halo, (halo) => save({ videoEffects: { ...s.videoEffects, halo } }), t("video.haloNote")),
       card("folder", t("video.folder"), [pathNote(v.videoDir)], el("span", { class: "kchg" }, linkBtn(t("dictate.change"), () => void pickVideo()), linkBtn(t("video.openFolder"), () => post({ type: "recordFolder" })))),
@@ -11617,11 +11732,11 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
         { icon: "app-window", title: TITLES.programs, count: s.apps.length || "", open: () => go("programs"), id: "programs" }
       ]),
       grp(t("act.fixGroup")),
-      keyRow("fixKey", t("kb.fixKey"), t("kb.fixKeyNote"), false, void 0, onOff(s.fixKeyOn, "fixKeyOn", t("kb.theFixKey"), !!s.fixKey)),
+      keyRow2("fixKey", t("kb.fixKey"), t("kb.fixKeyNote"), false, void 0, onOff(s.fixKeyOn, "fixKeyOn", t("kb.theFixKey"), !!s.fixKey)),
       toggleCard("spell-check", t("kb.autoFix"), s.autoFix, (autoFix) => save({ autoFix }), t("kb.autoFixNote", { typed, fixed })),
       s.autoFix ? navCard(null, t("kb.fixing"), t("kb.fixingNote"), null, () => openSub("fixing"), "fixing") : null,
       grp(t("act.switchGroup")),
-      keyRow(
+      keyRow2(
         "switchKey",
         t("kb.switchKey"),
         s.switchKey && isTap(s.switchKey) ? t("kb.switchTap") : t("kb.switchNote"),
@@ -11910,9 +12025,9 @@ ${t("dictate.said", { heard: e.heard })}` : e.text,
     const s = v.settings;
     return [
       grp(t("keys.group")),
-      keyRow("menuKey", t("menu.keyTitle"), t("menu.keyNote")),
-      keyRow("pauseKey", t("settings.pauseKey"), t("settings.pauseKeyNote"), !v.keysOk.pause),
-      keyRow("windowKey", t("settings.windowKey"), t("settings.windowKeyNote"), !v.keysOk.window),
+      keyRow2("menuKey", t("menu.keyTitle"), t("menu.keyNote")),
+      keyRow2("pauseKey", t("settings.pauseKey"), t("settings.pauseKeyNote"), !v.keysOk.pause),
+      keyRow2("windowKey", t("settings.windowKey"), t("settings.windowKeyNote"), !v.keysOk.window),
       card("rotate-ccw", t("settings.resetKeys"), [t("settings.resetKeysNote")], linkBtn(t("main.resetKeys"), () => post({ type: "resetKeys" }))),
       grp(t("act.general")),
       uiLanguageCard(s.uiLanguage, (uiLanguage2) => save({ uiLanguage: uiLanguage2 })),

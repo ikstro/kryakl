@@ -69,7 +69,7 @@ import { createLlmTranslators, ModelSlow, type LlmTranslator, type LlmTranslator
 import { dictateByGroq } from './remote/dictate'
 import { GroqStream } from './remote/dictstream'
 import { ordinaryWords } from './vocabcorrect'
-import { Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
+import { DEEPINFRA, Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
 import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyService } from './remote/keys'
 import { createRemoteTranslator } from './remote/llm'
 import { Usage } from './remote/usage'
@@ -261,6 +261,10 @@ const LINKS = new Set([
   // Groq's paid Developer plan: where a card is added (apikeys.paid).
   'https://console.groq.com/settings/billing',
   'https://groq.com/privacy-policy',
+  // Models › Groq › DeepInfra, Groq's paid backup: its keys, its money, what it does with the data.
+  'https://deepinfra.com/dash/api_keys',
+  'https://deepinfra.com/dash/billing',
+  'https://docs.deepinfra.com/account/data-privacy',
 ])
 
 /** The settings that are Dictate's keys (and Talk's, which listens as dictation does): registered only once the speech engine is installed. */
@@ -2118,6 +2122,9 @@ let keys: KeyStore
 /** What was spent on Groq today and this hour, by model, and what Groq says is left. */
 let usage: Usage
 let groq: Groq
+/** DeepInfra, Groq's paid backup (2026-12-16): asked once Groq's limit is out; its own count of what went there. */
+let deepinfra: Groq
+let deepinfraUsage: Usage
 /** Accurate translation by Groq: a text's sentences in a few requests (remote/llm.ts). */
 let remoteTranslator: LlmTranslator
 
@@ -2152,9 +2159,13 @@ function setUpGroq(): void {
   // The Hugging Face key the engine kept in speech.json: taken into the store; the engine blanks its own copy once it is handed the key (secrets).
   adoptEngineToken()
   usage = new Usage(path.join(userDir(), 'remote.json'))
-  groq = new Groq({ key: () => keys.get('groq'), usage, say: message => log(`groq: ${message}`) })
+  deepinfraUsage = new Usage(path.join(userDir(), 'deepinfra.json'))
+  deepinfra = new Groq({ key: () => keys.get('deepinfra'), service: DEEPINFRA, usage: deepinfraUsage, say: message => log(`deepinfra: ${message}`) })
+  groq = new Groq({ key: () => keys.get('groq'), backup: () => deepinfra, usage, say: message => log(`groq: ${message}`) })
   remoteTranslator = createRemoteTranslator(groq)
 }
+
+const serviceName = (service: KeyService): string => ({ groq: 'Groq', huggingface: 'Hugging Face', deepinfra: 'DeepInfra' })[service]
 
 /** How the last check of each key went (Groq's; Hugging Face's state is the engine's own, Who spoke when). */
 const keyChecks: Partial<Record<KeyService, KeyCheck>> = {}
@@ -2165,7 +2176,14 @@ function keysView(): AppView['keys'] {
     const check = keyChecks[service]
     return kept.set && check ? { ...kept, check } : kept
   }
-  return { groq: view('groq'), huggingface: view('huggingface'), usable: !!keys?.usable, usage: usage?.view(GROQ_MODELS) ?? [] }
+  return {
+    groq: view('groq'),
+    huggingface: view('huggingface'),
+    deepinfra: view('deepinfra'),
+    usable: !!keys?.usable,
+    usage: usage?.view(GROQ_MODELS) ?? [],
+    deepinfraUsage: deepinfraUsage?.view(GROQ_MODELS) ?? [],
+  }
 }
 
 /** What Groq's key changes: the dictation keys (they work without the engine then), the engine's secrets, the card. */
@@ -2200,13 +2218,13 @@ async function saveKey(service: KeyService, key: string): Promise<void> {
     postApp()
     return
   }
-  if (service === 'groq') {
-    keyChecks.groq = 'checking'
+  if (service === 'groq' || service === 'deepinfra') {
+    keyChecks[service] = 'checking'
     postApp()
-    const check = await groq.check(value)
-    keyChecks.groq = check
+    const check = await (service === 'groq' ? groq : deepinfra).check(value)
+    keyChecks[service] = check
     if (check === 'bad') {
-      log('keys: Groq did not accept a key; it was not saved')
+      log(`keys: ${serviceName(service)} did not accept a key; it was not saved`)
       postApp()
       return
     }
@@ -2219,14 +2237,14 @@ async function saveKey(service: KeyService, key: string): Promise<void> {
     postApp()
     return
   }
-  log(`keys: the ${service === 'groq' ? 'Groq' : 'Hugging Face'} key saved`)
+  log(`keys: the ${serviceName(service)} key saved`)
   remoteChanged()
 }
 
 function removeKey(service: KeyService): void {
   keys.remove(service)
   delete keyChecks[service]
-  log(`keys: the ${service === 'groq' ? 'Groq' : 'Hugging Face'} key removed`)
+  log(`keys: the ${serviceName(service)} key removed`)
   remoteChanged()
 }
 
@@ -2235,9 +2253,9 @@ async function checkKey(service: KeyService): Promise<void> {
   const key = keys.get(service)
   if (!key) return
   if (service === 'huggingface') return speech?.keysChanged()
-  keyChecks.groq = 'checking'
+  keyChecks[service] = 'checking'
   postApp()
-  keyChecks.groq = await groq.check(key)
+  keyChecks[service] = await (service === 'groq' ? groq : deepinfra).check(key)
   postApp()
 }
 
@@ -4347,7 +4365,7 @@ function setUpSpeechEngine(): void {
     ...(TEST_HOME ? { testHome: TEST_HOME } : {}),
     settings: () => settings,
     // Groq's key goes to the engine only while recordings go to Groq.
-    secrets: () => ({ hfToken: keys?.get('huggingface') ?? '', groqKey: remoteTranscribe() ? (keys.get('groq') ?? '') : '' }),
+    secrets: () => ({ hfToken: keys?.get('huggingface') ?? '', groqKey: remoteTranscribe() ? (keys.get('groq') ?? '') : '', deepinfraKey: remoteTranscribe() ? (keys.get('deepinfra') ?? '') : '' }),
     remoteTranscribe,
     remoteDictate,
     onChange: () => {
