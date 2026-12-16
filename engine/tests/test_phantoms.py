@@ -184,3 +184,10 @@ def test_a_sign_off_glued_to_the_last_words_goes_in_dictation():
     assert clean(said, Sound(), dictation=True) == "Но на диктовку идёт очень долго, проанализирую почему"
     assert clean("проанализирую почему  Продолжение следует...", Sound(), dictation=True) == "проанализирую почему"
     assert clean("Я сказал что продолжение следует", Sound(), dictation=True) == "Я сказал что продолжение следует"
+
+
+def test_a_sign_off_in_the_middle_of_a_dictation_goes():
+    said = "А не будет ли вообще это? Продолжение следует... Нам в минус."
+    assert clean(said, Sound(), dictation=True) == "А не будет ли вообще это? Нам в минус."
+    own = "Продолжение следует читать во второй главе. Это важно."
+    assert clean(own, Sound(), dictation=True) == own

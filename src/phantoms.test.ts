@@ -162,3 +162,12 @@ describe('a sign-off glued to the last words (2026-12-16)', () => {
     expect(cleanDictated('Я сказал что продолжение следует', {}).text).toBe('Я сказал что продолжение следует')
   })
 })
+
+describe('a sign-off in the middle of a dictated phrase (2026-12-16)', () => {
+  it('goes as a sentence of its own', () => {
+    expect(cleanDictated('А не будет ли вообще это? Продолжение следует... Нам в минус.', {}).text).toBe('А не будет ли вообще это? Нам в минус.')
+  })
+  it('stays inside the person’s own sentence', () => {
+    expect(cleanDictated('Продолжение следует читать во второй главе. Это важно.', {}).text).toBe('Продолжение следует читать во второй главе. Это важно.')
+  })
+})

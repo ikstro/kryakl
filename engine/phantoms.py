@@ -163,6 +163,9 @@ def phantoms(text: str, sound: Sound, dictation: bool) -> list[tuple[int, int]]:
             break
         cut.append((a, b))
         sentences.pop()
+    if dictation:
+        # A sign-off in the middle, where the person only paused (2026-12-16): a sentence of nothing else goes.
+        cut += [(a, b) for a, b in sentences if _is(SIGN_OFFS, text[a:b])]
     return _merge(cut)
 
 
