@@ -9,7 +9,7 @@ import { credentialOf } from '../remote/cfkey'
 import { usageLines } from '../remote/usagetext'
 import { el } from './dom'
 import { hfKeyRows } from './speech'
-import { aside, btn, card, grp, link, linkBtn, post, row, toggleCard, warn } from './ui'
+import { aside, btn, card, grp, link, linkBtn, post, radioRow, row, toggleCard, warn } from './ui'
 
 const GROQ_KEYS = 'https://console.groq.com/keys'
 const GROQ_PRIVACY = 'https://groq.com/privacy-policy'
@@ -98,14 +98,35 @@ function cloudflareDayRow(v: AppView): HTMLElement {
   return row(t('apikeys.cfDay'), [t('apikeys.cfDayUsed', { n: numberText(d.neurons), of: numberText(10_000), m: numberText(d.minutes) })], null)
 }
 
-/** Cloudflare as Groq's backup (2026-12-16): what it does, its key, its free day, what leaves the computer. */
+/** Cloudflare (2026-12-16): what it does, its key, its free day, what it keeps. */
 function cloudflareSection(v: AppView): HTMLElement[] {
   return [
     grp('Cloudflare'),
-    el('p', { class: 'para' }, t(v.keys.groq.set ? 'apikeys.cfWhat' : 'apikeys.cfAlone')),
+    el('p', { class: 'para' }, t('apikeys.cfWhat')),
     ...cloudflareKeyRows(v),
     ...(v.keys.cloudflare.set ? [cloudflareDayRow(v)] : []),
-    aside('cloud', t('apikeys.cfLeaves'), ' ', link(CF_PRIVACY, t('apikeys.cfPrivacy'))),
+    aside('shield-check', t('apikeys.cfLeaves'), ' ', link(CF_PRIVACY, t('apikeys.cfPrivacy'))),
+  ]
+}
+
+/** Groq: its free plan, its key, the day's use, what it keeps. */
+function groqSection(v: AppView): HTMLElement[] {
+  return [
+    grp('Groq'),
+    el('p', { class: 'para' }, t('apikeys.price')),
+    ...groqKeyRow(v),
+    ...(v.keys.groq.set ? [grp(t('apikeys.usage')), ...usageRows(v)] : []),
+    aside('shield-check', t('apikeys.leavesGroq'), ' ', link(GROQ_PRIVACY, t('apikeys.privacy'))),
+  ]
+}
+
+/** With both keys: which is asked first (2026-12-16, the owner: Cloudflare first, as Groq's free day runs out fast). */
+function firstRows(s: Settings): HTMLElement[] {
+  const cf = s.cloudFirst !== false
+  return [
+    grp(t('apikeys.first')),
+    radioRow(t('apikeys.firstCf'), [t('apikeys.firstCfNote')], cf, () => post({ type: 'cloudFirst', on: true })),
+    radioRow(t('apikeys.firstGroq'), [t('apikeys.firstGroqNote')], !cf, () => post({ type: 'cloudFirst', on: false })),
   ]
 }
 
@@ -188,24 +209,28 @@ function partRows(s: Settings): HTMLElement[] {
 
 let redraw: () => void = () => undefined
 
-/** Models › Groq; `again` draws it anew (the field's Replace and Escape). */
+/**
+ * Models › Cloud (2026-12-16, the owner: Cloudflare is not to hide inside Groq, "объединить под одно, облачное"):
+ * what goes to the cloud, which service is asked first, then each service with its key and its day.
+ */
 export function groqPage(v: AppView, again: () => void): HTMLElement[] {
   redraw = again
   const s = v.settings
   const all = s.remote.dictate && s.remote.transcribe && s.remote.llm
-  // The page is titled Groq already: no heading of its own.
-  const out: HTMLElement[] = [el('p', { class: 'para' }, t('apikeys.groqWhat')), aside('info', t('apikeys.price'))]
+  // The page is titled Cloud already: no heading of its own.
+  const out: HTMLElement[] = [el('p', { class: 'para' }, t('apikeys.groqWhat'))]
   if (!v.keys.usable) out.push(warn(t('apikeys.noEncryption')))
-  out.push(...groqKeyRow(v))
   if (remoteKey(v)) {
     out.push(
       card('cloud', t('apikeys.useGroq'), [t('apikeys.useGroqNote')], all ? linkBtn(t('apikeys.useNone'), () => post({ type: 'useGroq', on: false })) : btn(t('apikeys.useAll'), () => post({ type: 'useGroq', on: true }), 'primary')),
       ...partRows(s),
     )
   }
-  if (v.keys.groq.set) out.push(grp(t('apikeys.usage')), ...usageRows(v))
-  out.push(aside('cloud', t('apikeys.leaves'), ' ', link(GROQ_PRIVACY, t('apikeys.privacy'))))
-  out.push(...cloudflareSection(v), aside('lock', t('apikeys.safe')))
+  out.push(aside('cloud', t('apikeys.cloudLeaves')))
+  if (v.keys.groq.set && v.keys.cloudflare.set) out.push(...firstRows(s))
+  // The one asked first stands first on the page too.
+  const sections = s.cloudFirst !== false ? [...cloudflareSection(v), ...groqSection(v)] : [...groqSection(v), ...cloudflareSection(v)]
+  out.push(...sections, aside('lock', t('apikeys.safe')))
   return out
 }
 
@@ -214,10 +239,19 @@ export function hfSection(v: AppView): HTMLElement[] {
   return [grp('Hugging Face'), el('p', { class: 'para' }, t('apikeys.hfWhat')), ...hfKeyRows(v)]
 }
 
-/** The Groq key's line alone, the same as on this page, for the first run's setup. */
+/** The keys' lines, the same as on Models › Cloud, for the first run's setup: Cloudflare's, then Groq's; either is enough. */
 export function groqKeyRows(v: AppView, again: () => void): HTMLElement[] {
   redraw = again
-  return [...groqKeyRow(v), aside('info', t('apikeys.price')), aside('cloud', t('apikeys.leaves'), ' ', link(GROQ_PRIVACY, t('apikeys.privacy'))), aside('lock', t('apikeys.safe'))]
+  return [
+    grp('Cloudflare'),
+    el('p', { class: 'para' }, t('apikeys.cfWhat')),
+    ...cloudflareKeyRows(v),
+    grp('Groq'),
+    el('p', { class: 'para' }, t('apikeys.price')),
+    ...groqKeyRow(v),
+    aside('cloud', t('apikeys.cloudLeaves')),
+    aside('lock', t('apikeys.safe')),
+  ]
 }
 
 /** Groq's line on Models: what goes there now, else that it is off or has no key. */

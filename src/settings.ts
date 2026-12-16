@@ -239,6 +239,11 @@ export type Settings = {
    * "Use Groq for everything", as a picture of the screen may hold anything.
    */
   remote: Remote
+  /**
+   * With both keys saved, which cloud is asked first (2026-12-16, the owner: Groq's free day runs out fast,
+   * so Cloudflare first): true Cloudflare, then Groq once Cloudflare's day is out; false the other way round.
+   */
+  cloudFirst: boolean
   /** A speech model the person picked for dictation and for transcripts (models.json names); empty: chosen for this computer. */
   dictationModel: string
   transcriptsModel: string
@@ -356,6 +361,7 @@ export const DEFAULTS: Settings = {
   model: 'accurate',
   speechPrefer: 'accuracy',
   remote: { dictate: false, transcribe: false, llm: false, screen: false },
+  cloudFirst: true,
   dictationModel: '',
   transcriptsModel: '',
   speakersDevice: 'auto',
@@ -601,6 +607,7 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     speechPrefer: r.speechPrefer === 'speed' ? 'speed' : 'accuracy',
     // The trial build's `dictationProvider: 'groq'` turns Groq dictation on once; its 'whispertyping' is dropped.
     remote: remoteOf(r.remote, (r as Record<string, unknown>).dictationProvider),
+    cloudFirst: flag(r.cloudFirst, DEFAULTS.cloudFirst),
     dictationModel: key(r.dictationModel, DEFAULTS.dictationModel),
     transcriptsModel: key(r.transcriptsModel, DEFAULTS.transcriptsModel),
     speakersDevice: r.speakersDevice === 'cuda' || r.speakersDevice === 'cpu' ? r.speakersDevice : 'auto',

@@ -9,7 +9,6 @@ import { engineMessage } from '../i18n/engine'
 import type { DictationMode, ToView, TutorHost } from '../protocol'
 import { draftTail } from '../drafttail'
 import { el } from './dom'
-import { GROQ_SPEECH, speechModelName } from '../remote/plan'
 import { lucide } from './lucide'
 import { ChunkRecorder, micTrouble, PhraseRecorder, StreamRecorder, type StreamStatus } from './recorder'
 import { Wave } from './wave'
@@ -185,7 +184,7 @@ function recording(): void {
   // Kept for a report: said in the status line all the while, so the person never records a phrase for it unknowingly.
   const kept = keeping ? [el('span', { class: 'kept', title: t('dict.kept') }, lucide('bug', 's'))] : []
   // Heard by Groq: said all the while too, as the sound leaves the computer.
-  const away = remote ? [el('span', { class: 'kept', title: t('dict.byGroq', { model: speechModelName(GROQ_SPEECH.dictation) }) }, lucide('cloud', 's'))] : []
+  const away = remote ? [el('span', { class: 'kept', title: t('dict.byGroq', { model: 'Whisper' }) }, lucide('cloud', 's'))] : []
   // Groq hears it piece by piece, at the pauses (remote/dictstream.ts): said until the first words come,
   // this computer's preview or Groq's first piece.
   if (remote) words = wordsOf('', t('dict.byGroqPauses'))

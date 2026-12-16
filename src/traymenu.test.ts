@@ -182,7 +182,7 @@ describe('Groq in the tray menu', () => {
       `Translation and checking: requests: 250 of ${numberText(1000)} · words: 30K of 200K tokens`,
       '    Groq says 700 requests are left today, use outside Kryakl included',
       '—',
-      'Groq settings…',
+      'Cloud settings…',
     ])
     click(rows[0] as MenuItemConstructorOptions)
     click(rows[4] as MenuItemConstructorOptions)

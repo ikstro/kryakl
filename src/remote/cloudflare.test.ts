@@ -109,13 +109,14 @@ describe('language models', () => {
 })
 
 describe('Groq hands over to Cloudflare', () => {
-  function pair(groqImpl: Impl, cfImpl: Impl, groqKey: string | undefined = 'gsk_abcdefgh12345678') {
+  function pair(groqImpl: Impl, cfImpl: Impl, groqKey: string | undefined = 'gsk_abcdefgh12345678', cloudFirst = false) {
     const c = make(cfImpl)
     const groqCalls: string[] = []
     const groq = new Groq({
       key: () => groqKey,
       usage: new Usage(),
       backup: c.cf,
+      cloudFirst: () => cloudFirst,
       fetch: (async (url: string, init: RequestInit) => {
         groqCalls.push(url)
         return groqImpl(url, init)
@@ -171,5 +172,29 @@ describe('Groq hands over to Cloudflare', () => {
     const error = await groq.ask('check', ask).catch(e => e)
     expect(error.fault).toBe('key')
     expect(cf.calls).toHaveLength(0)
+  })
+
+  test('Cloudflare first: Groq is not asked while Cloudflare answers', async () => {
+    const { groq, groqCalls } = pair(
+      async () => new Response('', { status: 500 }),
+      async () => new Response(whisperBody('Привет.'), { status: 200 }),
+      'gsk_abcdefgh12345678',
+      true,
+    )
+    expect(await groq.transcribe(phrase)).toMatchObject({ text: 'Привет.', by: 'cloudflare' })
+    expect(groqCalls).toHaveLength(0)
+  })
+
+  test('Cloudflare first, its day out: Groq takes the phrase, and the next goes straight to Groq', async () => {
+    const { groq, cf, groqCalls } = pair(
+      async () => new Response(JSON.stringify({ text: 'Hello.', language: 'english', duration: 3 }), { status: 200 }),
+      async () => new Response('{"errors":[{"code":4006}]}', { status: 429 }),
+      'gsk_abcdefgh12345678',
+      true,
+    )
+    expect(await groq.transcribe(phrase)).toMatchObject({ text: 'Hello.', by: 'groq' })
+    await groq.transcribe(phrase)
+    expect(cf.calls).toHaveLength(1)
+    expect(groqCalls).toHaveLength(2)
   })
 })

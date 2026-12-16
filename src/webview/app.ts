@@ -919,7 +919,7 @@ const SUBS: Record<SubId, Sub> = {
   // The Hugging Face key lives where it is needed, once, to download the voices' model (2026-11-23, the owner).
   speakers: { title: () => t('page.speakers'), body: v => [...speakerRows(v), ...(hasPart(v, 'speakers') ? hfSection(v) : [])], valid: installed },
   // Where the models run: Groq by the person's own key (2026-11-23, the owner: it belongs to Models, not to Settings).
-  groq: { title: () => 'Groq', body: v => groqPage(v, renderBody) },
+  groq: { title: () => t('cloud.name'), body: v => groqPage(v, renderBody) },
   fixing: { title: () => t('page.fixing'), body: fixingPage },
   program: { title: () => programOpen, body: programPage, valid: () => !!programOpen },
   languages: { title: () => t('page.languages'), body: languagesPage },
@@ -2001,13 +2001,13 @@ function stateText(m: { status: string; progress: number; size: number }): strin
 /** A level in a few words, for the lines to Models › Translate: its name, its size, its download. */
 function levelValue(v: AppView): string {
   const level = v.settings.translationLevel
-  if (v.settings.remote.llm && level !== 'fast') return 'Groq'
+  if (v.settings.remote.llm && level !== 'fast') return t('cloud.name')
   return `${levelName(level)}${stateText(v.translation[level])}`
 }
 
 /** The checker in a few words, for the lines to Models › Check my English. */
 function checkValue(v: AppView): string {
-  if (v.settings.remote.llm) return 'Groq'
+  if (v.settings.remote.llm) return t('cloud.name')
   return `${levelName(v.settings.model)}${stateText(v.models[v.settings.model])}`
 }
 
@@ -2309,7 +2309,7 @@ function kbRows(v: AppView): HTMLElement[] {
 
 /** A speech action's model in a few words: Automatic and the one it picked, or the one picked; its download. */
 function speechValue(v: AppView, feature: Feature): string {
-  if (v.settings.remote[feature === 'dictation' ? 'dictate' : 'transcribe']) return 'Groq'
+  if (v.settings.remote[feature === 'dictation' ? 'dictate' : 'transcribe']) return t('cloud.name')
   if (!installed(v)) return t('dictate.needsEngine')
   const p = v.speech.plan[feature]
   const live = v.speech.health?.models[feature]

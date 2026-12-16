@@ -682,6 +682,8 @@ export type ToHost =
   | { type: 'checkKey'; service: KeyService }
   | { type: 'useGroq'; on: boolean }
   | { type: 'remote'; part: keyof Settings['remote']; on: boolean }
+  /** Which cloud goes first when both keys are saved: Cloudflare (true) or Groq. */
+  | { type: 'cloudFirst'; on: boolean }
   /** Report a problem (report.ts): the zip made and shown in its folder, then the email or the GitHub issue opened with `text` in it; or Kryakl's folder with the logs opened. */
   | { type: 'reportProblem'; via: 'email' | 'github'; text: string }
   | { type: 'openLogs' }

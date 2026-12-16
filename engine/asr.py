@@ -869,7 +869,7 @@ class GroqWhisper:
     device = "groq"
     compute = None
 
-    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = "", cf_post=None):
+    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = "", cf_post=None, cloud_first: bool = False):
         import time as _time
 
         self._key = key
@@ -878,6 +878,8 @@ class GroqWhisper:
         self._backup = parse_cloudflare(backup)
         self._cf_post = cf_post
         self._backup_out = 0.0
+        # Cloudflare asked before Groq (2026-12-16, the owner: Groq's free day runs out fast); Groq then takes what Cloudflare cannot.
+        self._cloud_first = cloud_first
         self._sleep = sleep or _time.sleep
         self._clock = clock or _time.time
         self.on_wait = on_wait
@@ -989,6 +991,11 @@ class GroqWhisper:
                     if self._clock() >= self._backup_out:
                         raise GroqUnreachable("No connection to Cloudflare.") from None
                     self._wait(self._backup_out - self._clock())
+        if self._cloud_first and self._backup:
+            try:
+                return self._cloudflare(piece, language, prompt)
+            except CloudflareOut:
+                log.info("cloudflare: no room or no answer, the piece goes to Groq")
         data, filename, mime = self._file(piece.samples)
         post = self._post or groq_post
         failures = 0

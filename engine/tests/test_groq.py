@@ -466,3 +466,21 @@ def test_the_cloudflare_token_never_reaches_the_log(speech, caplog):
     post = FakeGroq((429, {"retry-after": "864"}, b"{}"), answer([("Hi", 0.1, 0.5)], "Hi."))
     groq(post, sleep=lambda s: None, clock=lambda: 1000.0, backup=CLOUDFLARE, cf_post=cf).transcribe(tone(3, []), None, "")
     assert "cf_secret_token" not in caplog.text
+
+
+def test_cloudflare_first_takes_the_piece_before_groq(speech):
+    speech[:] = [chunk(0, 2)]
+    post = FakeGroq()
+    cf = FakeCloudflare(cf_answer([("Привет", 0.1, 0.6)], "Привет."))
+    g = groq(post, clock=lambda: 1000.0, backup=CLOUDFLARE, cf_post=cf, cloud_first=True)
+    segments, _ = g.transcribe(tone(3, []), None, "")
+    assert segments[0]["text"] == "Привет." and g.stats["cloudflare"] == 1 and post.asked == []
+
+
+def test_cloudflare_first_out_for_the_day_goes_to_groq(speech):
+    speech[:] = [chunk(0, 2)]
+    post = FakeGroq(answer([("Hello", 0.1, 0.5)], "Hello."))
+    cf = FakeCloudflare((429, {}, b'{"errors":[{"code":4006,"message":"daily free allocation"}]}'))
+    g = groq(post, clock=lambda: 1000.0, backup=CLOUDFLARE, cf_post=cf, cloud_first=True)
+    segments, _ = g.transcribe(tone(3, []), None, "")
+    assert segments[0]["text"] == "Hello." and len(cf.asked) == 1 and len(post.asked) == 1

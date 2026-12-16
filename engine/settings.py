@@ -98,6 +98,8 @@ def defaults() -> dict:
         "bench": {},
         # A recording's words from Groq's Whisper with the person's own key, instead of a local model (asr.GroqWhisper).
         "remoteTranscribe": False,
+        # With both keys, Cloudflare is asked first and Groq once Cloudflare's day is out (2026-12-16); False the other way round.
+        "cloudFirst": True,
     }
 
 

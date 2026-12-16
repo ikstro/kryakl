@@ -1794,9 +1794,14 @@ function onMessage(message: ToHost, page: Page): void {
       useGroq(message.on)
       return
     case 'remote':
-      if (!['dictate', 'transcribe', 'llm'].includes(message.part)) return
+      if (!['dictate', 'transcribe', 'llm', 'screen'].includes(message.part)) return
       if (message.on && !groqKey()) return
       setRemote({ ...settings.remote, [message.part]: message.on })
+      return
+    case 'cloudFirst':
+      saveSettings({ cloudFirst: !!message.on })
+      log(`cloud: ${message.on ? 'Cloudflare' : 'Groq'} first`)
+      remoteChanged()
       return
     case 'installSpeech':
       speech.install(message.parts, message.models).then(
@@ -2156,7 +2161,7 @@ function setUpGroq(): void {
   usage = new Usage(path.join(userDir(), 'remote.json'))
   cfUsage = new Usage(path.join(userDir(), 'cloudflare.json'))
   cloudflare = new Cloudflare({ credential: () => keys.get('cloudflare'), usage: cfUsage, say: message => log(message) })
-  groq = new Groq({ key: () => keys.get('groq'), usage, backup: cloudflare, say: message => log(`groq: ${message}`) })
+  groq = new Groq({ key: () => keys.get('groq'), usage, backup: cloudflare, cloudFirst: () => settings.cloudFirst, say: message => log(`groq: ${message}`) })
   remoteTranslator = createRemoteTranslator(groq)
 }
 
@@ -2914,7 +2919,7 @@ let checkAsked = 0
  * dictated, to paste the text set right back into, `after` it.
  */
 function checkWindow(text: string, at: Point, window?: bigint, via?: string, field?: unknown, after?: string): void {
-  const id = openCard('check', { status: 'check', text, result: { status: 'none' }, model: remoteLlm() ? 'Groq' : levelName(settings.model), canPaste: !!window }, at, via)
+  const id = openCard('check', { status: 'check', text, result: { status: 'none' }, model: remoteLlm() ? t('cloud.name') : levelName(settings.model), canPaste: !!window }, at, via)
   releaseField(pasteTarget?.field)
   pasteTarget = window ? { id, window, field, ...(after ? { after } : {}) } : undefined
   if (!window) releaseField(field)
@@ -3056,7 +3061,7 @@ function talkWindowView(): TalkWindowView {
     native: s.native,
     natural: naturalState().status,
     engine: !installed ? 'absent' : view?.service === 'ready' ? 'ready' : 'starting',
-    model: remote ? { name: 'Groq', full: 'Groq', ...llmFiles.state(s.model), status: 'ready', progress: 1 } : { name: levelName(s.model), full: LLM_MODELS[s.model].name, ...llmFiles.state(s.model) },
+    model: remote ? { name: t('cloud.name'), full: t('cloud.name'), ...llmFiles.state(s.model), status: 'ready', progress: 1 } : { name: levelName(s.model), full: LLM_MODELS[s.model].name, ...llmFiles.state(s.model) },
     needsCard: !remote && probed && fit.accurate.where !== 'card',
     slow: !remote && probed && fit[s.model].where !== 'card',
     ...(busy ? { busy } : {}),

@@ -130,6 +130,11 @@ export type GroqOptions = {
   key: () => string | undefined
   /** Cloudflare, when its key is saved: asked once Groq's limit is out, or alone with no Groq key (2026-12-16). */
   backup?: Backup
+  /**
+   * Cloudflare asked first, Groq once Cloudflare cannot (2026-12-16, the owner: Groq's free day runs
+   * out fast); false: Groq first, as before. Only matters with both keys.
+   */
+  cloudFirst?: () => boolean
   usage: Usage
   fetch?: typeof fetch
   say?: (message: string) => void
@@ -241,7 +246,7 @@ export class Groq implements RemoteChat {
   private toBackup(models: readonly string[]): boolean {
     const backup = this.o.backup
     if (!backup?.open) return false
-    if (!this.o.key()) return true
+    if (!this.o.key() || this.o.cloudFirst?.()) return true
     return this.ownWait(models) > SHORT_WAIT_S * 1000
   }
 
@@ -271,6 +276,30 @@ export class Groq implements RemoteChat {
     return Number.isFinite(soonest) ? soonest : 0
   }
 
+  /**
+   * A job by Groq or by Cloudflare, whichever goes first: Cloudflare when `toBackup` says so, Groq taking
+   * over when it fails and Groq's key is saved; else Groq, Cloudflare taking over when Groq's limit is out.
+   */
+  private async either<T>(models: readonly string[], groq: () => Promise<T>, cloudflare: (b: Backup) => Promise<T>, note: string): Promise<T> {
+    const backup = this.o.backup
+    if (backup && this.toBackup(models)) {
+      try {
+        return await cloudflare(backup)
+      } catch (error) {
+        if (!this.o.key() || !isRemoteError(error)) throw error
+        this.o.say?.(`Cloudflare could not (${error.fault}), Groq takes it`)
+        return groq()
+      }
+    }
+    try {
+      return await groq()
+    } catch (error) {
+      if (!backup || !this.handOver(error)) throw error
+      this.o.say?.(note)
+      return cloudflare(backup)
+    }
+  }
+
   /** Asks Groq whether it takes `key`: its model list answers before anything of the person's is sent. */
   async check(key: string, timeoutMs = 10_000): Promise<'ok' | 'bad' | 'offline'> {
     try {
@@ -284,15 +313,12 @@ export class Groq implements RemoteChat {
 
   /** Speech into text: the words, the language Whisper heard, and each segment with how sure it was. */
   async transcribe(ask: TranscribeAsk): Promise<Heard> {
-    const backup = this.o.backup
-    if (backup && this.toBackup([ask.model])) return { ...(await backup.transcribe(ask)), by: 'cloudflare' }
-    try {
-      return await this.groqTranscribe(ask)
-    } catch (error) {
-      if (!backup || !this.handOver(error)) throw error
-      this.o.say?.(`${ask.model} out, the phrase goes to Cloudflare`)
-      return { ...(await backup.transcribe(ask)), by: 'cloudflare' }
-    }
+    return this.either(
+      [ask.model],
+      () => this.groqTranscribe(ask),
+      async b => ({ ...(await b.transcribe(ask)), by: 'cloudflare' as const }),
+      `${ask.model} out, the phrase goes to Cloudflare`,
+    )
   }
 
   private async groqTranscribe(ask: TranscribeAsk): Promise<Heard> {
@@ -333,15 +359,7 @@ export class Groq implements RemoteChat {
 
   /** A language model's answer for `job`, by the first of its models with room; the backup's once all of Groq's are out. */
   async ask(job: RemoteJob, ask: ChatAsk): Promise<ChatAnswer> {
-    const backup = this.o.backup
-    if (backup && this.toBackup(CHAT_MODELS[job])) return backup.ask(job, ask)
-    try {
-      return await this.groqAsk(job, ask)
-    } catch (error) {
-      if (!backup || !this.handOver(error)) throw error
-      this.o.say?.(`${job}: Groq's models out, Cloudflare answers`)
-      return backup.ask(job, ask)
-    }
+    return this.either(CHAT_MODELS[job], () => this.groqAsk(job, ask), b => b.ask(job, ask), `${job}: Groq's models out, Cloudflare answers`)
   }
 
   private async groqAsk(job: RemoteJob, ask: ChatAsk): Promise<ChatAnswer> {
@@ -371,14 +389,7 @@ export class Groq implements RemoteChat {
    * caller reads the picture with Windows instead.
    */
   async readImage(ask: { png: Uint8Array; signal?: AbortSignal; timeoutMs?: number }): Promise<{ text: string; cut: boolean }> {
-    const backup = this.o.backup
-    if (backup && this.toBackup([VISION_MODEL])) return backup.readImage(ask)
-    try {
-      return await this.groqRead(ask)
-    } catch (error) {
-      if (!backup || !this.handOver(error)) throw error
-      return backup.readImage(ask)
-    }
+    return this.either([VISION_MODEL], () => this.groqRead(ask), b => b.readImage(ask), "Groq's vision model out, Cloudflare reads it")
   }
 
   private async groqRead(ask: { png: Uint8Array; signal?: AbortSignal; timeoutMs?: number }): Promise<{ text: string; cut: boolean }> {
