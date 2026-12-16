@@ -13,7 +13,7 @@ describe('links the pages open', () => {
   const urls = new Set<string>()
   for (const file of pages) {
     const text = readFileSync(join(src, 'webview', file), 'utf8')
-    for (const m of text.matchAll(/'(https:\/\/[^'\s]+)'/g)) urls.add(m[1])
+    for (const m of text.matchAll(/'(https:\/\/[^'\s]+)'/g)) urls.add(m[1] ?? '')
   }
   it('finds the addresses', () => expect(urls.size).toBeGreaterThan(5))
   for (const url of urls) it(`${url} is allowed`, () => expect(list).toContain(`'${url}'`))
