@@ -275,9 +275,9 @@ export type AppView = {
    * The person's keys (Models › Groq), never the keys themselves: whether one
    * is saved, its last four letters, how its last check went; whether Windows
    * can encrypt them here; and Groq's free plan spent today, by model;
-   * DeepInfra's (Groq's paid backup), what went there in the last 24 hours.
+   * Cloudflare's (Groq's free backup, 2026-12-17): its free day since 00:00 UTC.
    */
-  keys: { groq: KeyView; huggingface: KeyView; deepinfra: KeyView; usable: boolean; usage: UsageView[]; deepinfraUsage: UsageView[] }
+  keys: { groq: KeyView; huggingface: KeyView; cloudflare: KeyView; usable: boolean; usage: UsageView[]; cloudflareDay: CloudflareDay }
   natural: NaturalState
   hostVoices: HostVoice[]
   /** The languages a person may name as their own: English name and own name. */
@@ -753,3 +753,9 @@ export type TutorHost = {
   /** A dropped or picked file's path on disk. */
   pathOf(file: File): string
 }
+
+/**
+ * Cloudflare's free day (10,000 neurons, from 00:00 UTC): the requests sent there since, the share spent (0 to 100),
+ * when the day starts again, and, while Cloudflare refuses for its limit, until when (ms since the epoch).
+ */
+export type CloudflareDay = { requests: number; percent: number; resets: number; back?: number }

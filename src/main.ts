@@ -69,7 +69,8 @@ import { createLlmTranslators, ModelSlow, type LlmTranslator, type LlmTranslator
 import { dictateByGroq } from './remote/dictate'
 import { GroqStream } from './remote/dictstream'
 import { ordinaryWords } from './vocabcorrect'
-import { DEEPINFRA, Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
+import { CF_FREE, CF_MODELS, Cloudflare, nextUtcDay } from './remote/cloudflare'
+import { Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
 import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyService } from './remote/keys'
 import { createRemoteTranslator } from './remote/llm'
 import { Usage } from './remote/usage'
@@ -264,10 +265,10 @@ const LINKS = new Set([
   // Groq's paid Developer plan: where a card is added (apikeys.paid).
   'https://console.groq.com/settings/billing',
   'https://groq.com/privacy-policy',
-  // Models › Groq › DeepInfra, Groq's paid backup: its keys, its money, what it does with the data.
-  'https://deepinfra.com/dash/api_keys',
-  'https://deepinfra.com/dash/billing',
-  'https://docs.deepinfra.com/account/data-privacy',
+  // Models › Cloud keys › Cloudflare, Groq's free backup: its account, its token's page, what it does with the data.
+  'https://dash.cloudflare.com/?to=/:account/ai/workers-ai',
+  'https://dash.cloudflare.com/sign-up/workers-and-pages',
+  'https://developers.cloudflare.com/workers-ai/platform/privacy/',
 ])
 
 /** The settings that are Dictate's keys (and Talk's, which listens as dictation does): registered only once the speech engine is installed. */
@@ -2134,9 +2135,9 @@ let keys: KeyStore
 /** What was spent on Groq today and this hour, by model, and what Groq says is left. */
 let usage: Usage
 let groq: Groq
-/** DeepInfra, Groq's paid backup (2026-12-16): asked once Groq's limit is out; its own count of what went there. */
-let deepinfra: Groq
-let deepinfraUsage: Usage
+/** Cloudflare Workers AI by the person's own free account (remote/cloudflare.ts): asked once Groq's limit is out; what was spent of its free day (neurons, as Usage's tokens). */
+let cloudflare: Cloudflare
+let cloudflareUsage: Usage
 /** Accurate translation by Groq: a text's sentences in a few requests (remote/llm.ts). */
 let remoteTranslator: LlmTranslator
 
@@ -2171,13 +2172,14 @@ function setUpGroq(): void {
   // The Hugging Face key the engine kept in speech.json: taken into the store; the engine blanks its own copy once it is handed the key (secrets).
   adoptEngineToken()
   usage = new Usage(path.join(userDir(), 'remote.json'))
-  deepinfraUsage = new Usage(path.join(userDir(), 'deepinfra.json'))
-  deepinfra = new Groq({ key: () => keys.get('deepinfra'), service: DEEPINFRA, usage: deepinfraUsage, say: message => log(`deepinfra: ${message}`) })
-  groq = new Groq({ key: () => keys.get('groq'), backup: () => deepinfra, usage, say: message => log(`groq: ${message}`) })
+  cloudflareUsage = new Usage(path.join(userDir(), 'cloudflare.json'))
+  cloudflare = new Cloudflare({ credential: () => keys.get('cloudflare'), usage: cloudflareUsage, say: message => log(message) })
+  // A dictated phrase goes to Cloudflare only where no speech engine runs here (the owner, 2026-12-17: a slow device); with one, this computer hears it.
+  groq = new Groq({ key: () => keys.get('groq'), backup: () => cloudflare, speechBackup: () => !speech?.ready, usage, say: message => log(`groq: ${message}`) })
   remoteTranslator = createRemoteTranslator(groq)
 }
 
-const serviceName = (service: KeyService): string => ({ groq: 'Groq', huggingface: 'Hugging Face', deepinfra: 'DeepInfra' })[service]
+const serviceName = (service: KeyService): string => ({ groq: 'Groq', huggingface: 'Hugging Face', cloudflare: 'Cloudflare' })[service]
 
 /** How the last check of each key went (Groq's; Hugging Face's state is the engine's own, Who spoke when). */
 const keyChecks: Partial<Record<KeyService, KeyCheck>> = {}
@@ -2191,11 +2193,28 @@ function keysView(): AppView['keys'] {
   return {
     groq: view('groq'),
     huggingface: view('huggingface'),
-    deepinfra: view('deepinfra'),
+    cloudflare: view('cloudflare'),
     usable: !!keys?.usable,
     usage: usage?.view(GROQ_MODELS) ?? [],
-    deepinfraUsage: deepinfraUsage?.view(GROQ_MODELS) ?? [],
+    cloudflareDay: cloudflareDay(),
   }
+}
+
+/** Cloudflare's free day: what Kryakl sent there since 00:00 UTC, counted here in neurons. */
+function cloudflareDay(): AppView['keys']['cloudflareDay'] {
+  const now = Date.now()
+  const resets = nextUtcDay(now)
+  const from = resets - 24 * 3600_000
+  let neurons = 0
+  let requests = 0
+  for (const model of CF_MODELS) {
+    const spent = cloudflareUsage?.since(model, from)
+    neurons += spent?.tokens ?? 0
+    requests += spent?.requests ?? 0
+  }
+  const out = cloudflare?.waitFor() ?? 0
+  const share = neurons / CF_FREE.neuronsPerDay
+  return { requests, percent: out ? 100 : share > 0 ? Math.min(100, Math.max(1, Math.round(share * 100))) : 0, resets, ...(out ? { back: now + out } : {}) }
 }
 
 /** What Groq's key changes: the dictation keys (they work without the engine then), the engine's secrets, the card. */
@@ -2230,10 +2249,10 @@ async function saveKey(service: KeyService, key: string): Promise<void> {
     postApp()
     return
   }
-  if (service === 'groq' || service === 'deepinfra') {
+  if (service === 'groq' || service === 'cloudflare') {
     keyChecks[service] = 'checking'
     postApp()
-    const check = await (service === 'groq' ? groq : deepinfra).check(value)
+    const check = await (service === 'groq' ? groq : cloudflare).check(value)
     keyChecks[service] = check
     if (check === 'bad') {
       log(`keys: ${serviceName(service)} did not accept a key; it was not saved`)
@@ -2267,7 +2286,7 @@ async function checkKey(service: KeyService): Promise<void> {
   if (service === 'huggingface') return speech?.keysChanged()
   keyChecks[service] = 'checking'
   postApp()
-  keyChecks[service] = await (service === 'groq' ? groq : deepinfra).check(key)
+  keyChecks[service] = await (service === 'groq' ? groq : cloudflare).check(key)
   postApp()
 }
 
@@ -4498,9 +4517,9 @@ function setUpSpeechEngine(): void {
     },
     remote: {
       on: remoteDictate,
-      // Groq's limit out: this computer hears the phrase from its start (2026-12-17, the owner: no DeepInfra for speech).
-      waits: () => groq.ownWait([GROQ_SPEECH.dictation]),
-      by: () => 'Groq',
+      // Groq's limit out: this computer hears the phrase from its start (2026-12-17); with no engine here, Cloudflare does.
+      waits: () => groq.speechWait([GROQ_SPEECH.dictation]),
+      by: () => groq.speechBy([GROQ_SPEECH.dictation]),
       hear: async (audio, mime, seconds, expected, signal) => {
         const began = Date.now()
         try {
@@ -5025,6 +5044,7 @@ if (!theOnlyOne) {
     const steps: [string, () => void][] = [
       ['shortcuts', () => globalShortcut.unregisterAll()],
       ['groq usage', () => usage?.flush()],
+      ['cloudflare usage', () => cloudflareUsage?.flush()],
       ['speech', () => speech?.dispose()],
       ['dictation', () => dictation?.dispose()],
       ['clipboard', () => stopWatching?.()],

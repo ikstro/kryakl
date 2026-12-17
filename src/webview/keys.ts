@@ -3,8 +3,9 @@
 // spoke when, the one place it serves. Each key is entered in one place. A key typed here goes to
 // main at once and the field is emptied; the page only ever learns its last four letters back.
 
-import { t } from '../i18n'
+import { formatDate, t } from '../i18n'
 import type { AppView, Settings } from '../protocol'
+import { credentialOf } from '../remote/cfkey'
 import { usageLines } from '../remote/usagetext'
 import { el } from './dom'
 import { hfKeyRows } from './speech'
@@ -13,23 +14,12 @@ import { aside, btn, card, grp, link, linkBtn, post, row, toggleCard, warn } fro
 const GROQ_KEYS = 'https://console.groq.com/keys'
 const GROQ_BILLING = 'https://console.groq.com/settings/billing'
 const GROQ_PRIVACY = 'https://groq.com/privacy-policy'
-const DEEPINFRA_KEYS = 'https://deepinfra.com/dash/api_keys'
-const DEEPINFRA_BILLING = 'https://deepinfra.com/dash/billing'
-const DEEPINFRA_PRIVACY = 'https://docs.deepinfra.com/account/data-privacy'
+const CF_DASHBOARD = 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai'
+const CF_SIGN_UP = 'https://dash.cloudflare.com/sign-up/workers-and-pages'
+const CF_PRIVACY = 'https://developers.cloudflare.com/workers-ai/platform/privacy/'
 
 /** "Replace" was tapped: the field comes back over a saved key, per service. */
-const replacing: Record<'groq' | 'deepinfra', boolean> = { groq: false, deepinfra: false }
-
-/** DeepInfra's prices (deepinfra.com, 2026-12-16), dollars: a minute of sound per Whisper, a million tokens of gpt-oss-120b in and out together (about). */
-const DEEPINFRA_MINUTE: Readonly<Record<string, number>> = { 'whisper-large-v3': 0.00045, 'whisper-large-v3-turbo': 0.0002 }
-const DEEPINFRA_TOKENS = 0.1
-
-/** What DeepInfra was paid in the last 24 hours, about: its sound by the minute, its words by the token. */
-export function deepinfraCost(usage: AppView['keys']['deepinfraUsage']): number {
-  let dollars = 0
-  for (const u of usage) dollars += (u.day.seconds / 60) * (DEEPINFRA_MINUTE[u.model] ?? 0.0002) + (u.day.tokens / 1e6) * DEEPINFRA_TOKENS
-  return dollars
-}
+const replacing: Record<'groq' | 'cloudflare', boolean> = { groq: false, cloudflare: false }
 
 /** The free day spent, per model used today: requests, and the sound or the words. */
 function usageRows(v: AppView): HTMLElement[] {
@@ -43,9 +33,9 @@ function groqKeyRow(v: AppView): HTMLElement[] {
   return keyRow(v, 'groq')
 }
 
-function keyRow(v: AppView, service: 'groq' | 'deepinfra'): HTMLElement[] {
+function keyRow(v: AppView, service: 'groq'): HTMLElement[] {
   const k = v.keys[service]
-  const label = service === 'groq' ? t('apikeys.groqKey') : t('apikeys.deepinfraKey')
+  const label = t('apikeys.groqKey')
   const state = k.check === 'checking' ? t('apikeys.checking') : k.check === 'bad' ? t('apikeys.bad') : k.check === 'offline' ? t('apikeys.offline') : k.check === 'ok' ? t('apikeys.works') : ''
   if (k.set && !replacing[service]) {
     return [
@@ -68,7 +58,7 @@ function keyRow(v: AppView, service: 'groq' | 'deepinfra'): HTMLElement[] {
   const field = el('input', {
     type: 'password',
     class: 'field wide',
-    placeholder: service === 'groq' ? 'gsk_…' : '…',
+    placeholder: 'gsk_…',
     autocomplete: 'off',
     spellcheck: 'false',
     'aria-label': label,
@@ -91,18 +81,6 @@ function keyRow(v: AppView, service: 'groq' | 'deepinfra'): HTMLElement[] {
   })
   const note = k.check === 'checking' ? t('apikeys.checking') : k.check === 'bad' ? t('apikeys.bad') : t('apikeys.notSaved')
   const save = el('span', { class: 'kline' }, el('span', { class: 'kchg' }, field, btn(t('apikeys.save'), send, 'primary')))
-  if (service === 'deepinfra') {
-    return [
-      row(label, [el('small', { class: k.check === 'bad' ? 'kstate bad' : 'kstate' }, note)], null),
-      el(
-        'ol',
-        { class: 'steps' },
-        el('li', {}, link(DEEPINFRA_KEYS, t('apikeys.diStep1')), t('apikeys.diStep1Rest')),
-        el('li', {}, link(DEEPINFRA_BILLING, t('apikeys.diStep2')), t('apikeys.diStep2Rest')),
-        el('li', {}, t('apikeys.diStep3'), save),
-      ),
-    ]
-  }
   return [
     row(label, [el('small', { class: k.check === 'bad' ? 'kstate bad' : 'kstate' }, note)], null),
     el(
@@ -134,7 +112,7 @@ export function groqPage(v: AppView, again: () => void): HTMLElement[] {
   redraw = again
   const s = v.settings
   const all = s.remote.dictate && s.remote.transcribe && s.remote.llm
-  // The page is Cloud models (2026-12-16, the owner): Groq and DeepInfra each under a heading of its own.
+  // The page is Cloud keys (2026-12-17, the owner: "у нас должны быть облачные ключи"): Groq and Cloudflare each under a heading of its own.
   const out: HTMLElement[] = [grp(t('apikeys.groqHead')), el('p', { class: 'para' }, t('apikeys.groqWhat')), aside('info', t('apikeys.price'))]
   if (!v.keys.usable) out.push(warn(t('apikeys.noEncryption')))
   out.push(...groqKeyRow(v))
@@ -151,27 +129,81 @@ export function groqPage(v: AppView, again: () => void): HTMLElement[] {
     aside('cloud', t('apikeys.leaves'), ' ', link(GROQ_PRIVACY, t('apikeys.privacy'))),
     aside('lock', t('apikeys.safe')),
   )
-  if (v.keys.groq.set) out.push(...deepinfraSection(v))
+  if (v.keys.groq.set) out.push(...cloudflareSection(v))
   return out
 }
 
-/** DeepInfra, Groq's paid backup (2026-12-16): its key, and what went there in the last 24 hours with its price. */
-function deepinfraSection(v: AppView): HTMLElement[] {
-  const out: HTMLElement[] = [grp(t('apikeys.deepinfra')), el('p', { class: 'para' }, t('apikeys.deepinfraWhat')), ...keyRow(v, 'deepinfra')]
-  if (v.keys.deepinfra.set) {
-    const used = v.keys.deepinfraUsage.filter(u => u.day.requests)
-    const minutes = Math.round(used.reduce((n, u) => n + u.day.seconds, 0) / 60)
-    const requests = used.reduce((n, u) => n + u.day.requests, 0)
-    const dollars = deepinfraCost(used)
-    out.push(
+/** Cloudflare's key: saved (the token's last four letters), or the account's id and the token to paste, with the steps to get them. */
+function cloudflareKeyRows(v: AppView): HTMLElement[] {
+  const k = v.keys.cloudflare
+  const state = k.check === 'checking' ? t('apikeys.checking') : k.check === 'bad' ? t('apikeys.cfBad') : k.check === 'offline' ? t('apikeys.offline') : k.check === 'ok' ? t('apikeys.works') : ''
+  if (k.set && !replacing.cloudflare) {
+    return [
       row(
-        t('apikeys.deepinfraToday'),
-        [requests ? t('apikeys.deepinfraSpent', { n: requests, minutes, cost: dollars < 0.01 ? '< 0.01' : dollars.toFixed(2) }) : t('apikeys.deepinfraNone')],
-        null,
+        t('apikeys.cfKey'),
+        [el('small', { class: k.check === 'bad' ? 'kstate bad' : k.check === 'ok' ? 'kstate ok' : 'kstate' }, t('apikeys.saved', { tail: k.tail ?? '' }), state ? ` · ${state}` : '')],
+        el(
+          'span',
+          { class: 'kchg' },
+          linkBtn(t('apikeys.checkAgain'), () => post({ type: 'checkKey', service: 'cloudflare' })),
+          linkBtn(t('apikeys.replace'), () => {
+            replacing.cloudflare = true
+            redraw()
+          }),
+          linkBtn(t('apikeys.delete'), () => post({ type: 'removeKey', service: 'cloudflare' })),
+        ),
       ),
-    )
+    ]
   }
-  out.push(aside('cloud', t('apikeys.deepinfraLeaves'), ' ', link(DEEPINFRA_PRIVACY, t('apikeys.deepinfraPrivacy'))))
+  const input = (placeholder: string, label: string, type: string) => el('input', { type, class: 'field wide', placeholder, autocomplete: 'off', spellcheck: 'false', 'aria-label': label })
+  const account = input('0123456789abcdef…', t('apikeys.cfAccount'), 'text')
+  const token = input('…', t('apikeys.cfToken'), 'password')
+  const send = () => {
+    const key = credentialOf(account.value, token.value)
+    // One of the two does not look right: main says so on the line, the fields stay as typed.
+    if (!key) {
+      ;(account.value.trim() ? token : account).focus()
+      return post({ type: 'saveKey', service: 'cloudflare', key: `${account.value.trim()}:${token.value.trim()}` })
+    }
+    // Out of the page at once: main checks the pair with Cloudflare and keeps it encrypted.
+    account.value = ''
+    token.value = ''
+    replacing.cloudflare = false
+    post({ type: 'saveKey', service: 'cloudflare', key })
+  }
+  for (const field of [account, token]) {
+    field.addEventListener('keydown', event => {
+      if (event.key === 'Enter') send()
+      if (event.key === 'Escape' && replacing.cloudflare) {
+        event.preventDefault()
+        replacing.cloudflare = false
+        redraw()
+      }
+    })
+  }
+  return [
+    row(t('apikeys.cfKey'), [el('small', { class: k.check === 'bad' ? 'kstate bad' : 'kstate' }, state || t('apikeys.notSaved'))], null),
+    el(
+      'ol',
+      { class: 'steps' },
+      el('li', {}, link(CF_SIGN_UP, t('apikeys.cfStep1')), t('apikeys.cfStep1Rest')),
+      el('li', {}, link(CF_DASHBOARD, t('apikeys.cfStep2')), t('apikeys.cfStep2Rest')),
+      el('li', {}, t('apikeys.cfStep3'), el('span', { class: 'kline' }, account)),
+      el('li', {}, t('apikeys.cfStep4'), el('span', { class: 'kline' }, el('span', { class: 'kchg' }, token, btn(t('apikeys.save'), send, 'primary')))),
+    ),
+  ]
+}
+
+/** Cloudflare, Groq's free backup (2026-12-17, in place of the paid DeepInfra): what it does, its two-part key, its free day, what it keeps. */
+function cloudflareSection(v: AppView): HTMLElement[] {
+  const out: HTMLElement[] = [grp(t('apikeys.cfHead')), el('p', { class: 'para' }, t('apikeys.cfWhat')), ...cloudflareKeyRows(v)]
+  if (v.keys.cloudflare.set) {
+    const day = v.keys.cloudflareDay
+    const time = (at: number) => formatDate(new Date(at), { hour: '2-digit', minute: '2-digit' })
+    const line = day.back ? t('apikeys.cfOut', { time: time(day.back) }) : day.requests ? t('apikeys.cfSpent', { n: day.percent, requests: day.requests, time: time(day.resets) }) : t('apikeys.cfNone')
+    out.push(row(t('apikeys.cfToday'), [line], null))
+  }
+  out.push(aside('cloud', t('apikeys.cfLeaves'), ' ', link(CF_PRIVACY, t('apikeys.cfPrivacy'))))
   return out
 }
 

@@ -967,7 +967,7 @@ const SUBS: Record<SubId, Sub> = {
   meet: { title: () => t('meet.title'), body: meetPage },
   // The Hugging Face key lives where it is needed, once, to download the voices' model (2026-11-23, the owner).
   speakers: { title: () => t('page.speakers'), body: v => [...speakerRows(v), ...(hasPart(v, 'speakers') ? hfSection(v) : [])], valid: installed },
-  // Where the models run: Groq, then DeepInfra, by the person's own keys (2026-11-23, the owner: it belongs to Models, not to Settings; 2026-12-16: "Cloud models", Groq and DeepInfra apart).
+  // Where the models run: Groq, then Cloudflare, by the person's own free keys (2026-11-23, the owner: it belongs to Models, not to Settings; 2026-12-16: "Cloud models", Groq and its backup apart; 2026-12-17: "Cloud keys", Cloudflare in DeepInfra's place).
   groq: { title: () => t('models.cloud'), body: v => groqPage(v, renderBody) },
   fixing: { title: () => t('page.fixing'), body: fixingPage },
   program: { title: () => programOpen, body: programPage, valid: () => !!programOpen },

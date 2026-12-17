@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { CHAT_MODELS, DEEPINFRA, clipPrompt, Groq, isRemoteError, languageCode, namesPrompt, REASONING_ROOM, RemoteError, stripFence, VISION_MODEL } from './groq'
+import { CHAT_MODELS, clipPrompt, Groq, isRemoteError, languageCode, namesPrompt, REASONING_ROOM, RemoteError, stripFence, VISION_MODEL } from './groq'
 import { Usage } from './usage'
 
 const KEY = 'gsk_abcdefgh12345678'
@@ -238,71 +238,5 @@ describe('a speech model named for a person', () => {
     expect(speechModelName(GROQ_SPEECH.dictation)).toBe('Whisper large-v3')
     expect(speechModelName(GROQ_SPEECH.recordings)).toBe('Whisper large-v3 turbo')
     expect(speechModelName('other')).toBe('other')
-  })
-})
-
-describe('DeepInfra after Groq', () => {
-  const heardBody = JSON.stringify({ text: 'привет', language: 'russian', duration: 4, segments: [], words: [] })
-
-  function pair(groqImpl: Impl, deepImpl: Impl, deepKey: () => string | undefined = () => 'di_abcdefghijklmnopqrstuv') {
-    const urls: string[] = []
-    const deepUsage = new Usage(undefined, () => 1_000_000)
-    const deepinfra = new Groq({
-      key: deepKey,
-      service: DEEPINFRA,
-      usage: deepUsage,
-      fetch: (async (url: string, init: RequestInit) => (urls.push(url), deepImpl(url, init))) as unknown as typeof fetch,
-      sleep: async () => undefined,
-    })
-    let t = 1_000_000
-    const groq = new Groq({
-      key: () => KEY,
-      backup: () => deepinfra,
-      usage: new Usage(undefined, () => t),
-      fetch: (async (url: string, init: RequestInit) => (urls.push(url), groqImpl(url, init))) as unknown as typeof fetch,
-      now: () => t,
-      sleep: async () => undefined,
-    })
-    return { groq, deepUsage, urls }
-  }
-
-  const audio = { model: 'whisper-large-v3', audio: new Uint8Array([1, 2, 3]), mime: 'audio/wav', name: 'a.wav', seconds: 4 }
-
-  test('a phrase Groq has no room for never goes to DeepInfra: this computer is next (2026-12-17)', async () => {
-    const { groq, urls } = pair(async () => limit('900'), async () => new Response(heardBody, { status: 200 }))
-    expect((await groq.transcribe(audio).catch(e => e)).fault).toBe('limit')
-    expect(urls.every(u => u.includes('groq'))).toBe(true)
-    // Dictation is told Groq's own wait, so the next phrase goes to this computer from its start.
-    expect(groq.ownWait(['whisper-large-v3'])).toBeGreaterThan(0)
-  })
-
-  test('a short Groq limit is waited for, never handed over', async () => {
-    let n = 0
-    const { groq, urls } = pair(async () => (++n === 1 ? limit('2') : new Response(heardBody, { status: 200 })), async () => new Response(heardBody, { status: 200 }))
-    expect((await groq.transcribe(audio)).by).toBe('Groq')
-    expect(urls.every(u => u.includes('groq'))).toBe(true)
-  })
-
-  test('no DeepInfra key: Groq\'s limit is a limit fault as before, and dictation waits', async () => {
-    const { groq } = pair(async () => limit('900'), async () => new Response(heardBody, { status: 200 }), () => undefined)
-    expect((await groq.transcribe(audio).catch(e => e)).fault).toBe('limit')
-    expect(groq.ownWait(['whisper-large-v3'])).toBeGreaterThan(0)
-  })
-
-  test('texts go to DeepInfra\'s gpt-oss-120b, with the standard reasoning switch alone', async () => {
-    let sent: Record<string, unknown> = {}
-    const { groq } = pair(
-      async () => limit('900'),
-      async (_url, init) => ((sent = JSON.parse(String(init.body))), new Response(chatBody('готово'), { status: 200 })),
-    )
-    expect((await groq.ask('translate', ask)).content).toBe('готово')
-    expect(sent.model).toBe('openai/gpt-oss-120b')
-    expect(sent.reasoning_effort).toBe('low')
-    expect(sent.include_reasoning).toBeUndefined()
-  })
-
-  test('a spent DeepInfra account is a key fault', async () => {
-    const { groq } = pair(async () => limit('900'), async () => new Response('', { status: 402 }))
-    expect((await groq.ask('translate', ask).catch(e => e)).fault).toBe('key')
   })
 })

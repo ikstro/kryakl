@@ -12,10 +12,10 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
-/** `deepinfra`: Groq's paid backup (2026-12-16). */
-export type KeyService = 'groq' | 'huggingface' | 'deepinfra'
+/** `cloudflare`: the account's id and an API token, kept together as "<account>:<token>" (cfkey.ts); Groq's free backup (2026-12-17). */
+export type KeyService = 'groq' | 'huggingface' | 'cloudflare'
 
-export const KEY_SERVICES: readonly KeyService[] = ['groq', 'huggingface', 'deepinfra']
+export const KEY_SERVICES: readonly KeyService[] = ['groq', 'huggingface', 'cloudflare']
 
 /** What Windows does for the store; safeStorage in the app, a stand-in in tests. */
 export type Protect = {
@@ -32,8 +32,7 @@ export type KeyView = { set: boolean; tail?: string; check?: KeyCheck }
 
 const SHAPES: Record<KeyService, RegExp> = {
   groq: /^gsk_[A-Za-z0-9]{8,190}$/,
-  // DeepInfra's tokens are letters and digits with no prefix.
-  deepinfra: /^[A-Za-z0-9_-]{20,200}$/,
+  cloudflare: /^[a-f0-9]{32}:[A-Za-z0-9_-]{20,200}$/,
   huggingface: /^hf_[A-Za-z0-9]{8,190}$/,
 }
 

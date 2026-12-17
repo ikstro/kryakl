@@ -153,12 +153,12 @@ function full(over: Partial<AppView['settings']>, plan: AppView['speech']['plan'
       ? {
           groq: { set: true, tail: 'a1b2', check: 'ok' },
           huggingface: { set: true, tail: '9f3c' },
-          deepinfra: { set: true, tail: 'x7k2', check: 'ok' },
+          cloudflare: { set: true, tail: 'x7k2', check: 'ok' },
           usable: true,
           usage: [{ model: 'whisper-large-v3', day: { requests: 100, seconds: 1340, tokens: 0 }, hour: { requests: 8, seconds: 110, tokens: 0 }, out: true, until: now + 2_400_000 }],
-          deepinfraUsage: [{ model: 'whisper-large-v3', day: { requests: 64, seconds: 820, tokens: 0 }, hour: { requests: 12, seconds: 150, tokens: 0 } }],
+          cloudflareDay: { requests: 64, percent: 3, resets: now + 6 * 3_600_000 },
         }
-      : { groq: { set: false }, huggingface: { set: false }, deepinfra: { set: false }, usable: true, usage: [], deepinfraUsage: [] },
+      : { groq: { set: false }, huggingface: { set: false }, cloudflare: { set: false }, usable: true, usage: [], cloudflareDay: { requests: 0, percent: 0, resets: 0 } },
     natural: { status: 'ready', progress: 1, size: 170, dismissed: false, rtf: 0.3 },
     hostVoices: [{ name: 'Microsoft Zira Desktop', lang: 'en-US' }],
     languages: LANGUAGES.map(l => ({ name: l.name, native: l.native })),

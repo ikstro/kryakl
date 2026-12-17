@@ -22,14 +22,14 @@ import { LLM_LANGUAGES } from '../llmfiles'
 import { billedSeconds, type Usage } from './usage'
 
 export const GROQ_HOST = 'api.groq.com'
-export const DEEPINFRA_HOST = 'api.deepinfra.com'
 
 /**
- * An OpenAI-compatible service Kryakl asks: Groq by the person's free key, or DeepInfra, Groq's paid backup
- * (2026-12-16, the owner: "подключаем DeepInfra … вторым"). Its models are Groq's ids mapped to its own.
+ * The OpenAI-compatible service this client asks: Groq by the person's free key. (DeepInfra, a paid backup, was a
+ * second one on 2026-12-16..17; the owner: a shared product must not ask for a dollar. Cloudflare's free account
+ * takes over since, by a client of its own, cloudflare.ts.)
  */
 export type Service = {
-  name: 'Groq' | 'DeepInfra'
+  name: 'Groq'
   base: string
   /** A Groq model id as this service names it; undefined when it has none. */
   model: (groqModel: string) => string | undefined
@@ -37,7 +37,7 @@ export type Service = {
   chat: Readonly<Record<RemoteJob, readonly string[]>>
   /** The model that reads a screenshot's text; none, and Windows reads it. */
   vision?: string
-  /** Seconds a request of speech is billed at the least (Groq 10, DeepInfra what was sent). */
+  /** Seconds a request of speech is billed at the least (Groq 10). */
   leastSeconds: number
   /** Groq's own reasoning switches; another service is given the standard `reasoning_effort` alone. */
   groqReasoning: boolean
@@ -77,21 +77,6 @@ export const GROQ: Service = {
   vision: VISION_MODEL,
   leastSeconds: 10,
   groqReasoning: true,
-}
-
-/**
- * DeepInfra (deepinfra.com, paid by the use, no free day): the same gpt-oss-120b as Groq, so the same answers,
- * "zero retention". Texts only since 2026-12-17 (the owner: "DeepInfra вообще убрать", this computer's Whisper
- * turbo being much quicker): its Whisper took 1.2–3 s a phrase and wrote subtitle credits over his words, so
- * speech goes Groq, then the model picked here.
- */
-export const DEEPINFRA: Service = {
-  name: 'DeepInfra',
-  base: `https://${DEEPINFRA_HOST}/v1/openai`,
-  model: m => (m === 'openai/gpt-oss-120b' ? m : undefined),
-  chat: { translate: ['openai/gpt-oss-120b'], check: ['openai/gpt-oss-120b'], talk: ['openai/gpt-oss-120b'], edit: ['openai/gpt-oss-120b'] },
-  leastSeconds: 0,
-  groqReasoning: false,
 }
 
 /** The answer's tokens at most: the free minute has 1,000 (a request asking 4,000 was refused). */
@@ -148,8 +133,8 @@ export type RemoteChat = {
 
 export type Segment = { start: number; end: number; text: string; avgLogprob: number; noSpeech: number; compression: number }
 export type Word = { word: string; start: number; end: number }
-/** `by`: the service that heard it, Groq or its backup DeepInfra. */
-export type Heard = { text: string; language: string; seconds: number; segments: Segment[]; words: Word[]; by?: Service['name'] }
+/** `by`: the service that heard it, Groq or its backup Cloudflare. */
+export type Heard = { text: string; language: string; seconds: number; segments: Segment[]; words: Word[]; by?: 'Groq' | 'Cloudflare' }
 
 export type TranscribeAsk = {
   model: string
@@ -166,15 +151,26 @@ export type TranscribeAsk = {
   timeoutMs?: number
 }
 
-/** What takes over when Groq cannot: the same jobs, asked the same way (a Groq client of DeepInfra). */
-export type Backup = Pick<Groq, 'ready' | 'ask' | 'readImage' | 'reads'>
+/** What takes over when Groq cannot: the same jobs, asked the same way (Cloudflare's free account, cloudflare.ts). */
+export type Backup = {
+  /** A key saved and its free day not out. */
+  readonly open: boolean
+  ask(job: RemoteJob, ask: ChatAsk): Promise<ChatAnswer>
+  transcribe(ask: TranscribeAsk): Promise<Heard>
+  readImage(ask: { png: Uint8Array; signal?: AbortSignal; timeoutMs?: number }): Promise<{ text: string; cut: boolean }>
+}
 
 export type GroqOptions = {
   key: () => string | undefined
   /** The service asked; Groq when none is named. */
   service?: Service
-  /** DeepInfra, when its key is saved: asked once Groq's limit is out for longer than a short wait. */
+  /** Cloudflare, when its key is saved: asked once Groq's limit is out for longer than a short wait. */
   backup?: () => Backup | undefined
+  /**
+   * Whether a dictated phrase may go to the backup (2026-12-17, the owner: "вдруг какой-то медленный девайс"):
+   * only where no speech engine runs here; with one, this computer hears it (Cloudflare's Whisper took 1.6–3.9 s).
+   */
+  speechBackup?: () => boolean
   usage: Usage
   fetch?: typeof fetch
   say?: (message: string) => void
@@ -288,7 +284,7 @@ export class Groq implements RemoteChat {
   /** The backup, when its key is saved. */
   private get backup(): Backup | undefined {
     const backup = this.o.backup?.()
-    return backup?.ready ? backup : undefined
+    return backup?.open ? backup : undefined
   }
 
   /** Whether the backup takes this job instead: Groq's `models` all out for longer than a short wait. */
@@ -313,6 +309,21 @@ export class Groq implements RemoteChat {
     return Number.isFinite(soonest) ? soonest : 0
   }
 
+  /** Whether a dictated phrase goes to the backup when Groq cannot take it: no speech engine here, and the backup open. */
+  private get speechBackup(): Backup | undefined {
+    return this.o.speechBackup?.() ? this.backup : undefined
+  }
+
+  /** How long (ms) until a dictated phrase is taken again by Groq or, where it stands in for speech, the backup; 0 when one takes it now. */
+  speechWait(models: readonly string[]): number {
+    return this.speechBackup ? 0 : this.ownWait(models)
+  }
+
+  /** Who hears a dictated phrase now. */
+  speechBy(models: readonly string[]): 'Groq' | 'Cloudflare' {
+    return this.speechBackup && this.ownWait(models) > SHORT_WAIT_S * 1000 ? 'Cloudflare' : 'Groq'
+  }
+
   /** Asks Groq whether it takes `key`: its model list answers before anything of the person's is sent. */
   async check(key: string, timeoutMs = 10_000): Promise<'ok' | 'bad' | 'offline'> {
     try {
@@ -324,8 +335,23 @@ export class Groq implements RemoteChat {
     }
   }
 
-  /** Speech into text: the words, the language Whisper heard, and each segment with how sure it was. Never the backup's (2026-12-17): past Groq's limit this computer hears it. */
+  /**
+   * Speech into text: the words, the language Whisper heard, and each segment with how sure it was. Past Groq's
+   * limit this computer hears it (2026-12-17); only where no engine runs here does the backup take the phrase.
+   */
   async transcribe(ask: TranscribeAsk): Promise<Heard> {
+    const backup = this.speechBackup
+    if (backup && this.ownWait([ask.model]) > SHORT_WAIT_S * 1000) return backup.transcribe(ask)
+    try {
+      return await this.ownTranscribe(ask)
+    } catch (error) {
+      if (!backup || !this.handOver(error)) throw error
+      this.o.say?.('speech: the model is out, the backup hears it')
+      return backup.transcribe(ask)
+    }
+  }
+
+  private async ownTranscribe(ask: TranscribeAsk): Promise<Heard> {
     if (!ask.audio.byteLength) throw new Error('No sound was recorded.')
     if (ask.audio.byteLength > MAX_AUDIO_BYTES) throw new Error(`The recording is too long for one request to ${this.service.name}.`)
     const model = this.service.model(ask.model)
