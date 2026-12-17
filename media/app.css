@@ -189,6 +189,71 @@ button:disabled {
   border-width: 1px;
 }
 
+/* The sidebar's foot: a newer version when one is out, then which Kryakl this is and when it was built. */
+.sfoot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+  padding-top: 8px;
+}
+
+.sfoot .ver {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  text-align: left;
+  color: var(--muted);
+}
+
+.sfoot .ver:hover {
+  background: var(--selected);
+}
+
+.sfoot .vn {
+  font: 500 12px / 1.2 var(--mono);
+  color: var(--text);
+}
+
+.sfoot .vb {
+  font: 400 11px / 1.2 var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A newer version: the duck's yellow, as Download on Home. */
+.sfoot .vnew {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 13px / 1 var(--font);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sfoot .vnew:hover {
+  background: var(--accent-hover);
+}
+
+.sfoot .vnew[hidden] {
+  display: none;
+}
+
+.sfoot .vnew .lb {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* The sidebar's groups, split by hairlines. */
 .dv {
   height: 1px;
@@ -403,6 +468,8 @@ svg.glyph {
     display: inline-flex;
   }
 
+  .sfoot .ver,
+  .sfoot .vnew .lb,
   .brand .logo,
   .find input,
   .find .key,
@@ -412,6 +479,12 @@ svg.glyph {
   }
 
   .find {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+
+  .sfoot .vnew {
     justify-content: center;
     width: 40px;
     padding: 0;

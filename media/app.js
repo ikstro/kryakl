@@ -9541,13 +9541,28 @@
       tree.append(el("button", { class: "it", "data-nav": page, title: i.title, onclick: () => page === "home" ? goHome() : go(page) }, lucide(i.icon), el("span", { class: "lb" }, i.title), value));
     }
   });
+  var sideVersion = el("button", { class: "ver", onclick: () => go("about") });
+  var sideNew = el("button", { class: "vnew", onclick: openNewVersion });
+  var sideFoot = el("div", { class: "sfoot" }, sideNew, sideVersion);
+  function updateFoot(v) {
+    const name = `${t("app.name")} ${versionText(v.version)}${v.dev ? " dev" : ""}`;
+    const built = v.build ? t("settings.built", { build: v.build }) : "";
+    sideVersion.replaceChildren(el("span", { class: "vn" }, name), built ? el("span", { class: "vb" }, built) : "");
+    sideVersion.title = [name, built].filter(Boolean).join("\n");
+    sideNew.hidden = !v.newVersion;
+    if (!v.newVersion) return;
+    const label = t("version.out", { version: v.newVersion });
+    sideNew.replaceChildren(lucide("download", "s"), el("span", { class: "lb" }, label));
+    sideNew.title = `${label} \xB7 ${t("version.download")}`;
+  }
   var side = el(
     "aside",
     { class: "side" },
     // The text logo; a narrow sidebar has room for the icon only.
     el("div", { class: "brand" }, logo(), tile(28)),
     el("label", { class: "find", title: t("search.title") }, lucide("search", "s"), findField, el("span", { class: "key" }, "Ctrl F")),
-    tree
+    tree,
+    sideFoot
   );
   var maxButton = el("button", { class: "icon-btn max", title: t("common.maximize"), "aria-label": t("common.maximize"), onclick: () => post({ type: "window", action: "maximize" }) }, glyph("maximize"));
   var winButtons = el(
@@ -9577,6 +9592,7 @@
     for (const b of tree.querySelectorAll(".it")) b.classList.toggle("on", b.dataset.nav === lit);
     const v = view;
     if (!v) return;
+    updateFoot(v);
     for (const g of NAV) for (const i of g) if (i.value) navValues.get(i.page)?.replaceChildren(i.value(v));
     const busy3 = running(v) ? v.speech.health?.busy : null;
     const live = navValues.get("recordings");

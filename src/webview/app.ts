@@ -259,6 +259,24 @@ NAV.forEach((items, at) => {
     tree.append(el('button', { class: 'it', 'data-nav': page, title: i.title, onclick: () => (page === 'home' ? goHome() : go(page)) }, lucide(i.icon), el('span', { class: 'lb' }, i.title), value))
   }
 })
+// The sidebar's foot (the owner, 2026-12-17): which Kryakl this is, when it was built, and a newer version when one is out.
+// A click on the version opens About, the newer one its download page; a narrow sidebar keeps only the newer one's arrow.
+const sideVersion = el('button', { class: 'ver', onclick: () => go('about') })
+const sideNew = el('button', { class: 'vnew', onclick: openNewVersion })
+const sideFoot = el('div', { class: 'sfoot' }, sideNew, sideVersion)
+
+function updateFoot(v: AppView): void {
+  const name = `${t('app.name')} ${versionText(v.version)}${v.dev ? ' dev' : ''}`
+  const built = v.build ? t('settings.built', { build: v.build }) : ''
+  sideVersion.replaceChildren(el('span', { class: 'vn' }, name), built ? el('span', { class: 'vb' }, built) : '')
+  sideVersion.title = [name, built].filter(Boolean).join('\n')
+  sideNew.hidden = !v.newVersion
+  if (!v.newVersion) return
+  const label = t('version.out', { version: v.newVersion })
+  sideNew.replaceChildren(lucide('download', 's'), el('span', { class: 'lb' }, label))
+  sideNew.title = `${label} · ${t('version.download')}`
+}
+
 const side = el(
   'aside',
   { class: 'side' },
@@ -266,6 +284,7 @@ const side = el(
   el('div', { class: 'brand' }, logo(), tile(28)),
   el('label', { class: 'find', title: t('search.title') }, lucide('search', 's'), findField, el('span', { class: 'key' }, 'Ctrl F')),
   tree,
+  sideFoot,
 )
 
 const maxButton = el('button', { class: 'icon-btn max', title: t('common.maximize'), 'aria-label': t('common.maximize'), onclick: () => post({ type: 'window', action: 'maximize' }) }, glyph('maximize'))
@@ -304,6 +323,7 @@ function updateNav(): void {
   for (const b of tree.querySelectorAll<HTMLElement>('.it')) b.classList.toggle('on', b.dataset.nav === lit)
   const v = view
   if (!v) return
+  updateFoot(v)
   for (const g of NAV) for (const i of g) if (i.value) navValues.get(i.page)?.replaceChildren(i.value(v))
   const busy = running(v) ? v.speech.health?.busy : null
   const live = navValues.get('recordings')
