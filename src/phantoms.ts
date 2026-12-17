@@ -8,6 +8,7 @@
 //   or as all of it; a dictation never ends so, so they are cut always.
 // - thanks ("Спасибо.", "Thank you."): only when they are all of the text and the sound does not carry it.
 // - murmurs ("you", "come on"): all of a dictated phrase, always cut.
+// - hesitation sounds ("Э-э", "Эм", "um"): cut wherever they stand (`hesitations`).
 //
 // Python's \b and \w are Unicode-aware, JavaScript's are not, so `B`, `E` and `W` stand for them.
 
@@ -50,27 +51,28 @@ const SIGN_OFFS = whole([
   '(?:и )?подпишись на (?:наш |мой )?канал',
   '(?:ставьте|ставим) лайк(?:и)?(?: и подписывайтесь на (?:наш |мой )?канал)?',
   'до (?:встречи|скорой встречи) в (?:следующем|новом) (?:видео|выпуске)',
+  // A talk's last words, not a dictation's (2026-12-17): DeepInfra typed them, which says nothing of its sound.
+  '(?:всем )?(?:большое )?спасибо (?:вам )?за (?:ваше )?внимание',
   // uk
   '(?:всім )?дякую за перегляд',
   'далі буде',
   'продовження (?:буде|слідує)',
   '(?:і )?підписуй(?:те)?с[ья] на (?:наш |мій )?канал',
   '(?:ставте|ставимо) лайк(?:и)?(?: і підписуйтеся на канал)?',
+  '(?:всім )?(?:щиро )?дякую (?:вам )?за (?:вашу )?увагу',
   // en
   '(?:thank you|thanks)(?: (?:so|very) much)? for watching',
   '(?:please )?(?:like and )?subscribe(?: to (?:my|our|the) channel)?',
   'see you in the next (?:video|one|episode)',
   'to be continued',
+  '(?:thank you|thanks)(?: (?:so|very) much)? for your attention',
 ])
 
 const THANKS = whole([
   '(?:большое )?спасибо(?: большое| вам)?',
-  'спасибо за внимание',
   '(?:щиро )?дякую(?: вам)?',
-  'дякую за увагу',
   'thank you(?: (?:so|very) much)?',
   'thanks(?: a lot)?',
-  'thank you for your attention',
 ])
 
 // engine/phantoms.py MURMURS: what Whisper writes for a breath; never a dictated phrase on its own.
@@ -199,9 +201,10 @@ function without(text: string, spans: Span[]): string {
 }
 
 /** A dictated phrase as Whisper wrote it, without what nobody said. `cut`: what was removed, as short labels for a log (never the person's words beyond the phantom itself). */
-export function cleanDictated(text: string, o: { segments?: readonly HeardSegment[]; seconds?: number }): { text: string; cut: string[] } {
+export function cleanDictated(heardText: string, o: { segments?: readonly HeardSegment[]; seconds?: number }): { text: string; cut: string[] } {
   // engine/asr.py `_said`: the seconds of speech, the worst no-speech chance, the lowest mean log probability.
   // With no segments, phantoms.Sound()'s defaults: nothing says the sound is weak.
+  let text = heardText
   const segments = o.segments ?? []
   const sound: Sound = segments.length
     ? {
@@ -211,11 +214,41 @@ export function cleanDictated(text: string, o: { segments?: readonly HeardSegmen
         endWeak: segments.length > 1 && weak({ noSpeech: segments.at(-1)!.noSpeech, logprob: segments.at(-1)!.avgLogprob }),
       }
     : { seconds: o.seconds, noSpeech: 0, logprob: 0 }
+  const hesitant = hesitations(text)
+  text = hesitant.text
   const found = phantoms(text, sound, true)
   const { spans, labels } = middleSignOffs(text, found)
   const cleaned = spans.length ? without(text, spans) : text
   const mended = mend(cleaned)
-  return { text: mended.text, cut: [...labels, ...mended.labels] }
+  return { text: mended.text, cut: [...hesitant.labels, ...labels, ...mended.labels] }
+}
+
+// engine/phantoms.py _HESITATION (2026-12-17, the owner: "слова-паразиты"): sounds only, never a word that means
+// something ("ну", "типа" are Text editing's to drop); "ее" is "её" without its dots, "хм" and "hmm" are meant.
+const HESITATION = new RegExp(
+  `${B}(?:э+(?:-э+)+|э{2,}|эм+|э-м+|м-м+|м{3,}|е-е+(?:-е+)*|uh+|uhm+|um+|erm+|ehm+)${E}[,.…]*\\s*`,
+  'giu',
+)
+
+/** engine/phantoms.py `hesitations`: a dictated text without the hesitation sounds Whisper wrote ("Э-э, я думаю" → "Я думаю"). */
+export function hesitations(text: string): { text: string; labels: string[] } {
+  const found = [...text.matchAll(HESITATION)]
+  if (!found.length) return { text, labels: [] }
+  let out = ''
+  let at = 0
+  for (const m of found) {
+    out += text.slice(at, m.index!)
+    at = m.index! + m[0].length
+    // A sentence the sound opened opens with its next word, in a capital.
+    const next = text[at]
+    if (next && /(?:^|[.!?…])\s*$/u.test(out) && /^\p{Ll}$/u.test(next)) text = text.slice(0, at) + next.toUpperCase() + text.slice(at + 1)
+  }
+  out += text.slice(at)
+  out = stripChars(out.split(/\s+/u).filter(Boolean).join(' ').replace(/\s+([,.!?…;:])/gu, '$1'), ' ,;:—-')
+  // "Думаю, эм.": the sentence's own end mark stays.
+  const mark = /[.!?…]+$/u.exec(text.trimEnd())?.[0]
+  if (out && mark && !/[.!?…]$/u.test(out)) out += mark
+  return { text: out, labels: found.map(() => 'hesitation') }
 }
 
 // A pause is not a mark (engine/phantoms.py, 2026-11-20): an ellipsis a sentence goes on after in a

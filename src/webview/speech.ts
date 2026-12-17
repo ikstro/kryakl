@@ -31,9 +31,9 @@ export type Row = {
   snippet?: string
   /**
    * What recognized it when the graphics card was busy (the engine's jobs.py): a lighter model, or the processor;
-   * `device: 'groq'` while Groq hears it; `why: 'offline'`, this computer's model did, Groq not answering.
+   * `device: 'groq'` while Groq hears it; `why: 'offline'`, this computer's model did, Groq not answering; `'limit'`, Groq's free limit out (2026-12-17).
    */
-  ran?: { model: string; device?: string; why: '' | 'compact' | 'lighter' | 'processor' | 'offline' }
+  ran?: { model: string; device?: string; why: '' | 'compact' | 'lighter' | 'processor' | 'offline' | 'limit' }
   /** Recognized by Groq with the person's own key. */
   by?: 'groq'
   /** While `stage` is `waiting`: when the job goes on (epoch seconds). */

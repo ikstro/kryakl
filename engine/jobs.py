@@ -239,8 +239,10 @@ class Worker:
         key = self.settings.secret("groqKey")
         if not (self.settings["remoteTranscribe"] and key):
             return None
-        # DeepInfra, Groq's paid backup: takes a piece once Groq's limit is out for more than a minute.
-        return asr.GroqWhisper(key, on_wait=on_wait, backup=self.settings.secret("deepinfraKey"))
+        # Past Groq's limit (more than a minute) DeepInfra, Groq's paid backup, takes each piece; when it cannot, the
+        # model picked here takes the whole job once downloaded (2026-12-17); else Groq is waited for.
+        here = asr.downloaded(self.entry("transcripts")[1]["model"])
+        return asr.GroqWhisper(key, on_wait=on_wait, backup=self.settings.secret("deepinfraKey"), here=here)
 
     def words_model(self) -> Transcriber:
         self._load(self.transcriber, "transcripts")
@@ -450,6 +452,8 @@ class Worker:
         lighter: str | None = None
         # Groq could not be reached, so this computer recognized the whole job: the transcript says so.
         offline: str | None = None
+        # Groq's limit, not a lost connection, sent the job here.
+        limited = False
         ran: dict = {}
 
         def waiting(until: float | None) -> None:
@@ -470,7 +474,7 @@ class Worker:
                 segments, spoken = remote.transcribe(samples, language, hotwords, lambda p: progress("words", a + (b - a) * p))
                 return vocab.correct_segments(segments, settings["vocabulary"]), spoken
             t = self.words_model()
-            why = "offline" if offline else self.gave_way.get("transcripts", "")
+            why = ("limit" if limited else "offline") if offline else self.gave_way.get("transcripts", "")
             if why == "lighter":
                 lighter = t.name
             ran = {"model": t.name, "device": t.device, "why": why}
@@ -512,6 +516,7 @@ class Worker:
             # Never the words, never the key: what failed and what takes over.
             log.warning("groq: %s; job %s recognized here instead with %s", error, id, local)
             offline = str(error)
+            limited = isinstance(error, asr.GroqLimited)
             progress("words")
             heard = every_track(None)
         finally:
@@ -578,7 +583,7 @@ class Worker:
             if item.get("temp"):
                 Path(item["path"]).unlink(missing_ok=True)
         shutil.rmtree(store.folder(id) / "incoming", ignore_errors=True)
-        kept_ran = {"ran": {"model": ran.get("model"), "why": "offline"}} if offline else {"ran": {"model": lighter, "why": "lighter"}} if lighter else {}
+        kept_ran = {"ran": {"model": ran.get("model"), "why": "limit" if limited else "offline"}} if offline else {"ran": {"model": lighter, "why": "lighter"}} if lighter else {}
         store.update(id, status="done", stage="", progress=1.0, speakers_status=speakers_status, job={"kind": kind, **kept_ran})
 
     def _resplit(self, id: str, row: dict) -> None:

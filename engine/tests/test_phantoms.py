@@ -2,7 +2,7 @@
 
 import pytest
 
-from phantoms import Sound, clean, clean_segment, open_ended, pauses
+from phantoms import Sound, clean, clean_segment, hesitations, open_ended, pauses
 
 HEARD = Sound(seconds=3.0, no_speech=0.02, logprob=-0.2)  # the sound carries the text
 SILENT = Sound(seconds=1.0, no_speech=0.7, logprob=-0.4)  # a breath, a pause
@@ -57,7 +57,6 @@ def test_a_recording_drops_a_sign_off_too_long_for_its_sound():
     "Спасибо большое!",
     "Thank you.",
     "Дякую.",
-    "Спасибо за внимание.",
 ])
 def test_thanks_said_are_kept(said):
     assert clean(said, HEARD, dictation=True) == said
@@ -191,3 +190,44 @@ def test_a_sign_off_in_the_middle_of_a_dictation_goes():
     assert clean(said, Sound(), dictation=True) == "А не будет ли вообще это? Нам в минус."
     own = "Продолжение следует читать во второй главе. Это важно."
     assert clean(own, Sound(), dictation=True) == own
+
+
+@pytest.mark.parametrize("said, written", [
+    ("Сделаем так. Спасибо за внимание.", "Сделаем так."),
+    ("Спасибо за внимание.", ""),
+    ("Всем большое спасибо за ваше внимание!", ""),
+    ("Зроблю завтра. Дякую за увагу.", "Зроблю завтра."),
+    ("I will do it tomorrow. Thank you for your attention.", "I will do it tomorrow."),
+    ("Это всё. Спасибо за внимание. Нам в минус.", "Это всё. Нам в минус."),
+])
+def test_a_talks_thanks_end_no_dictation_heard_or_not(said, written):
+    """2026-12-17: DeepInfra typed them, and its answer says nothing of the sound."""
+    assert clean(said, HEARD, dictation=True) == written
+    assert clean(said, Sound(), dictation=True) == written
+
+
+def test_a_talks_thanks_heard_in_a_recording_stay():
+    assert clean("Это всё. Спасибо за внимание.", HEARD, dictation=False) == "Это всё. Спасибо за внимание."
+
+
+@pytest.mark.parametrize("said, written", [
+    ("Э-э, я думаю, что да.", "Я думаю, что да."),
+    ("Привет. Эм, как дела?", "Привет. Как дела?"),
+    ("Я думаю, э-э, что да.", "Я думаю, что да."),
+    ("Ну, ммм, давай.", "Ну, давай."),
+    ("Думаю, эм.", "Думаю."),
+    ("Um, I think so.", "I think so."),
+    ("Е-е, зроблю.", "Зроблю."),
+])
+def test_hesitation_sounds_go_from_a_dictation(said, written):
+    assert clean(said, HEARD, dictation=True) == written
+    assert hesitations(said) == written
+
+
+@pytest.mark.parametrize("said", ["Это её дело, ее нет.", "Хм, странно.", "Hmm, odd.", "Ну, давай.", "Эмма придёт.", "Это мой эмэйл.", "В какой-то момент... я увидел"])
+def test_words_stay(said):
+    assert hesitations(said) == said
+
+
+def test_a_recording_keeps_its_hesitations():
+    assert clean("Э-э, я думаю.", HEARD, dictation=False) == "Э-э, я думаю."

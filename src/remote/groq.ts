@@ -286,6 +286,9 @@ export class Groq implements RemoteChat {
     return !!this.service.vision
   }
 
+  /** Whether the log has said if this service tells how sure Whisper was of each segment. */
+  private scoresTold = false
+
   /** The backup, when its key is saved. */
   private get backup(): Backup | undefined {
     const backup = this.o.backup?.()
@@ -376,6 +379,13 @@ export class Groq implements RemoteChat {
           compression: num(s.compression_ratio),
         }))
       : []
+    // Whether the service says how sure Whisper was of each segment, which a "Спасибо." over silence is told by
+    // (phantoms.ts); once a start in the log, so a problem report answers it for DeepInfra (2026-12-17).
+    if (segments.length && !this.scoresTold) {
+      this.scoresTold = true
+      const scored = (raw!.segments as Record<string, unknown>[]).some(s => typeof s.avg_logprob === 'number' && typeof s.no_speech_prob === 'number')
+      this.o.say?.(scored ? 'segments say how sure Whisper was' : 'segments come without how sure Whisper was: thanks over silence are not told apart')
+    }
     const words: Word[] = Array.isArray(raw?.words)
       ? (raw.words as Record<string, unknown>[]).map(w => ({ word: typeof w.word === 'string' ? w.word : '', start: num(w.start), end: num(w.end) })).filter(w => w.word)
       : []

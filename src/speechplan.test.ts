@@ -112,12 +112,14 @@ describe('planSpeech', () => {
     expect(processorPreview(planSpeech(input({ profile: weakLaptop })), [])).toBeUndefined()
   })
 
-  it('an action Groq does takes a model here, never one to download, and Groq\'s dictation falls to the processor', () => {
+  it('an action Groq does takes a model here, never one to download; past Groq\'s limit the card\'s model types when it is here', async () => {
     const remote = { dictation: true, transcripts: true }
     const both = planSpeech(input({ cuda: true, downloaded: ['large-v3-turbo', 'parakeet-tdt-0.6b-v3'], languages: ['ru', 'en'], remote }))
-    // Dictation: Parakeet, which previews the phrase anyway; turbo stays only for recordings.
-    expect(both.engine.cuda?.dictation.model).toBe('parakeet-tdt-0.6b-v3')
+    // Dictation: turbo on the card, here already (2026-12-17); the processor's Parakeet still previews a phrase going to Groq.
+    expect(both.engine.cuda?.dictation.model).toBe('large-v3-turbo')
     expect(both.engine.cuda?.transcripts.model).toBe('large-v3-turbo')
+    const { processorPreview } = await import('./speechplan')
+    expect(processorPreview(both, ['large-v3-turbo', 'parakeet-tdt-0.6b-v3'])).toBe('parakeet-tdt-0.6b-v3')
     // The spare turbo removed: dictation keeps Parakeet, nothing chosen to download where something is here.
     const left = planSpeech(input({ cuda: true, downloaded: ['parakeet-tdt-0.6b-v3', 'base'], languages: ['ru', 'en'], remote }))
     expect(left.engine.cuda?.dictation.model).toBe('parakeet-tdt-0.6b-v3')

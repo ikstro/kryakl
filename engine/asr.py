@@ -525,14 +525,14 @@ class Parakeet:
         if speech is None:
             return "", language or "", 0.0
         if PARAKEET_FLOOR is None:
-            return phantoms.pauses(str(self._model.recognize(speech)).strip()), language or "", 0.0
+            return phantoms.pauses(phantoms.hesitations(str(self._model.recognize(speech)).strip())), language or "", 0.0
         heard = self._model.with_timestamps().recognize(speech)
         logprobs = heard.logprobs or []
         mean = float(np.mean(logprobs)) if logprobs else 0.0
         if logprobs and mean < PARAKEET_FLOOR:
             log.info("parakeet: dropped %.1f s it was not sure of (%.2f)", len(speech) / RATE, mean)
             return "", language or "", 0.0
-        return phantoms.pauses(heard.text.strip()), language or "", 0.0
+        return phantoms.pauses(phantoms.hesitations(heard.text.strip())), language or "", 0.0
 
     def warm(self) -> None:
         if self._warm == self._key:
@@ -593,6 +593,11 @@ class GroqRejected(Exception):
 class GroqUnreachable(Exception):
     """No answer from Groq that could be used (no connection, 5xx after the retries, a piece refused):
     jobs.py recognizes the whole job here instead, when the local model is downloaded."""
+
+
+class GroqLimited(GroqUnreachable):
+    """Groq's limit is out for longer than GROQ_HAND_OVER, DeepInfra did not take the piece (no key, refused, no
+    answer) and the local model is downloaded: jobs.py recognizes the whole job here instead of waiting (2026-12-17)."""
 
 
 def groq_post(key: str, fields: list[tuple[str, str]], audio_bytes: bytes, filename: str, mime: str, timeout: float = GROQ_TIMEOUT, url: str = GROQ_URL) -> tuple[int, dict, bytes]:
@@ -800,9 +805,11 @@ class GroqWhisper:
     device = "groq"
     compute = None
 
-    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = ""):
+    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = "", here: bool = False):
         import time as _time
 
+        # The local model is downloaded: a long limit no cloud takes hands the job to this computer (GroqLimited).
+        self._here = here
         self._key = key
         self._post = post
         # DeepInfra's key, Groq's backup ('' none), and until when it is not asked (a refusal).
@@ -911,6 +918,11 @@ class GroqWhisper:
                     if answer is not None:
                         log.info("groq: the limit is reached for %.0f s, the piece went to DeepInfra", wait)
                         return answer
+                # Every cloud out (2026-12-17, the owner: the model picked in settings comes after the cloud models):
+                # this computer takes the job when its model is downloaded, rather than waiting for Groq's limit.
+                if wait > GROQ_HAND_OVER and self._here:
+                    log.info("groq: the limit is reached for %.0f s and no cloud takes it, this computer takes the job", wait)
+                    raise GroqLimited("Groq's free limit is out.")
                 log.info("groq: the limit is reached, waiting %.0f s", wait)
                 self._wait(wait)
                 continue
