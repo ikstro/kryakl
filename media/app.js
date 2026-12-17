@@ -147,8 +147,8 @@
     "tray.fromScreen": "From the screen",
     "tray.layoutMenu": "Keyboard layout",
     "tray.keepThis": "Keep \u201C{word}\u201D, not \u201C{fixed}\u201D",
-    "tray.groqToday": "Groq: {n} % of today\u2019s free limit used",
-    "tray.groqUnused": "Groq: nothing used today",
+    "tray.groqToday": "Groq: {n} % of the free limit used in 24 hours",
+    "tray.groqUnused": "Groq: nothing used in 24 hours",
     "tray.groqSettings": "Groq settings\u2026",
     "tray.reportProblem": "Report a problem\u2026",
     "tray.listenCopied": "Translate and read aloud",
@@ -1113,8 +1113,8 @@
     "apikeys.partLlmNote": "accurate translation, Check my English, Talk and text editing; Fast translation stays here",
     "apikeys.partScreen": "Text from screenshots by Groq",
     "apikeys.partScreenNote": "the picture goes to Groq, which reads it far better than Windows; not part of \u201CUse for everything\u201D, as a screen may show anything. Without a connection, Windows reads it",
-    "apikeys.usage": "Today on Groq",
-    "apikeys.usageNone": "Nothing sent to Groq today",
+    "apikeys.usage": "Groq in the last 24 hours",
+    "apikeys.usageNone": "Nothing sent to Groq in 24 hours",
     "apikeys.usageNoneNote": "the free plan counts the last 24 hours",
     "apikeys.useDictation": "Dictation",
     "apikeys.useRecordings": "Recordings and meetings",
@@ -1896,8 +1896,8 @@
     "tray.fromScreen": "\u0421 \u044D\u043A\u0440\u0430\u043D\u0430",
     "tray.layoutMenu": "\u0420\u0430\u0441\u043A\u043B\u0430\u0434\u043A\u0430",
     "tray.keepThis": "\u041E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \xAB{word}\xBB, \u043D\u0435 \xAB{fixed}\xBB",
-    "tray.groqToday": "Groq: \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u0434\u043D\u0435\u0432\u043D\u043E\u0433\u043E \u043B\u0438\u043C\u0438\u0442\u0430",
-    "tray.groqUnused": "Groq: \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
+    "tray.groqToday": "Groq: \u0437\u0430 24 \u0447\u0430\u0441\u0430 \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0438\u043C\u0438\u0442\u0430",
+    "tray.groqUnused": "Groq: \u0437\u0430 24 \u0447\u0430\u0441\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
     "tray.groqSettings": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 Groq\u2026",
     "tray.reportProblem": "\u0421\u043E\u043E\u0431\u0449\u0438\u0442\u044C \u043E \u043F\u0440\u043E\u0431\u043B\u0435\u043C\u0435\u2026",
     "tray.listenCopied": "\u041F\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438 \u0438 \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0432\u0441\u043B\u0443\u0445",
@@ -2862,8 +2862,8 @@
     "apikeys.partLlmNote": "\u0442\u043E\u0447\u043D\u044B\u0439 \u043F\u0435\u0440\u0435\u0432\u043E\u0434, \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u0430\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u043E\u0433\u043E, \u0420\u0430\u0437\u0433\u043E\u0432\u043E\u0440 \u0438 \u043F\u0440\u0430\u0432\u043A\u0430 \u0442\u0435\u043A\u0441\u0442\u0430; \xAB\u0411\u044B\u0441\u0442\u0440\u044B\u0439\xBB \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0437\u0434\u0435\u0441\u044C",
     "apikeys.partScreen": "\u0422\u0435\u043A\u0441\u0442 \u0441\u043E \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u043E\u0432 \u0447\u0435\u0440\u0435\u0437 Groq",
     "apikeys.partScreenNote": "\u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0443\u0445\u043E\u0434\u0438\u0442 \u0432 Groq, \u043E\u043D \u0447\u0438\u0442\u0430\u0435\u0442 \u0435\u0451 \u043D\u0430\u043C\u043D\u043E\u0433\u043E \u043B\u0443\u0447\u0448\u0435 Windows; \u043D\u0435 \u0432\u0445\u043E\u0434\u0438\u0442 \u0432 \xAB\u0414\u043B\u044F \u0432\u0441\u0435\u0433\u043E\xBB, \u0432\u0435\u0434\u044C \u043D\u0430 \u044D\u043A\u0440\u0430\u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0447\u0442\u043E \u0443\u0433\u043E\u0434\u043D\u043E. \u0411\u0435\u0437 \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0430 \u0447\u0438\u0442\u0430\u0435\u0442 Windows",
-    "apikeys.usage": "\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u0432 Groq",
-    "apikeys.usageNone": "\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u0432 Groq \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0443\u0445\u043E\u0434\u0438\u043B\u043E",
+    "apikeys.usage": "Groq \u0437\u0430 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 24 \u0447\u0430\u0441\u0430",
+    "apikeys.usageNone": "\u0417\u0430 24 \u0447\u0430\u0441\u0430 \u0432 Groq \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0443\u0445\u043E\u0434\u0438\u043B\u043E",
     "apikeys.usageNoneNote": "\u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u044B\u0439 \u0442\u0430\u0440\u0438\u0444 \u0441\u0447\u0438\u0442\u0430\u0435\u0442 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 24 \u0447\u0430\u0441\u0430",
     "apikeys.useDictation": "\u0414\u0438\u043A\u0442\u043E\u0432\u043A\u0430",
     "apikeys.useRecordings": "\u0417\u0430\u043F\u0438\u0441\u0438 \u0438 \u0432\u0441\u0442\u0440\u0435\u0447\u0438",
@@ -3645,8 +3645,8 @@
     "tray.fromScreen": "\u0417 \u0435\u043A\u0440\u0430\u043D\u0430",
     "tray.layoutMenu": "\u0420\u043E\u0437\u043A\u043B\u0430\u0434\u043A\u0430",
     "tray.keepThis": "\u0417\u0430\u043B\u0438\u0448\u0438\u0442\u0438 \xAB{word}\xBB, \u043D\u0435 \xAB{fixed}\xBB",
-    "tray.groqToday": "Groq: \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0437\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u0434\u0435\u043D\u043D\u043E\u0433\u043E \u043B\u0456\u043C\u0456\u0442\u0443",
-    "tray.groqUnused": "Groq: \u0441\u044C\u043E\u0433\u043E\u0434\u043D\u0456 \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
+    "tray.groqToday": "Groq: \u0437\u0430 24 \u0433\u043E\u0434\u0438\u043D\u0438 \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E {n} % \u0431\u0435\u0437\u043F\u043B\u0430\u0442\u043D\u043E\u0433\u043E \u043B\u0456\u043C\u0456\u0442\u0443",
+    "tray.groqUnused": "Groq: \u0437\u0430 24 \u0433\u043E\u0434\u0438\u043D\u0438 \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u0432\u0438\u0442\u0440\u0430\u0447\u0435\u043D\u043E",
     "tray.groqSettings": "\u041D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u043D\u044F Groq\u2026",
     "tray.reportProblem": "\u041F\u043E\u0432\u0456\u0434\u043E\u043C\u0438\u0442\u0438 \u043F\u0440\u043E \u043F\u0440\u043E\u0431\u043B\u0435\u043C\u0443\u2026",
     "tray.listenCopied": "\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0441\u0442\u0438 \u0439 \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u0438 \u0432\u0433\u043E\u043B\u043E\u0441",
@@ -4611,8 +4611,8 @@
     "apikeys.partLlmNote": "\u0442\u043E\u0447\u043D\u0438\u0439 \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434, \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430 \u0430\u043D\u0433\u043B\u0456\u0439\u0441\u044C\u043A\u043E\u0457, \u0420\u043E\u0437\u043C\u043E\u0432\u0430 \u0456 \u0440\u0435\u0434\u0430\u0433\u0443\u0432\u0430\u043D\u043D\u044F \u0442\u0435\u043A\u0441\u0442\u0443; \xAB\u0428\u0432\u0438\u0434\u043A\u0438\u0439\xBB \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434 \u043B\u0438\u0448\u0430\u0454\u0442\u044C\u0441\u044F \u0442\u0443\u0442",
     "apikeys.partScreen": "\u0422\u0435\u043A\u0441\u0442 \u0437\u0456 \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u0456\u0432 \u0447\u0435\u0440\u0435\u0437 Groq",
     "apikeys.partScreenNote": "\u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0439\u0434\u0435 \u0432 Groq, \u0432\u0456\u043D \u0447\u0438\u0442\u0430\u0454 \u0457\u0457 \u043D\u0430\u0431\u0430\u0433\u0430\u0442\u043E \u043A\u0440\u0430\u0449\u0435 \u0437\u0430 Windows; \u043D\u0435 \u0432\u0445\u043E\u0434\u0438\u0442\u044C \u0443 \xAB\u0414\u043B\u044F \u0432\u0441\u044C\u043E\u0433\u043E\xBB, \u0430\u0434\u0436\u0435 \u043D\u0430 \u0435\u043A\u0440\u0430\u043D\u0456 \u043C\u043E\u0436\u0435 \u0431\u0443\u0442\u0438 \u0449\u043E \u0437\u0430\u0432\u0433\u043E\u0434\u043D\u043E. \u0411\u0435\u0437 \u0456\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0443 \u0447\u0438\u0442\u0430\u0454 Windows",
-    "apikeys.usage": "\u0421\u044C\u043E\u0433\u043E\u0434\u043D\u0456 \u0432 Groq",
-    "apikeys.usageNone": "\u0421\u044C\u043E\u0433\u043E\u0434\u043D\u0456 \u0434\u043E Groq \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u043B\u043E\u0441\u044F",
+    "apikeys.usage": "Groq \u0437\u0430 \u043E\u0441\u0442\u0430\u043D\u043D\u0456 24 \u0433\u043E\u0434\u0438\u043D\u0438",
+    "apikeys.usageNone": "\u0417\u0430 24 \u0433\u043E\u0434\u0438\u043D\u0438 \u0434\u043E Groq \u043D\u0456\u0447\u043E\u0433\u043E \u043D\u0435 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u043B\u043E\u0441\u044F",
     "apikeys.usageNoneNote": "\u0431\u0435\u0437\u043A\u043E\u0448\u0442\u043E\u0432\u043D\u0438\u0439 \u0442\u0430\u0440\u0438\u0444 \u0440\u0430\u0445\u0443\u0454 \u043E\u0441\u0442\u0430\u043D\u043D\u0456 24 \u0433\u043E\u0434\u0438\u043D\u0438",
     "apikeys.useDictation": "\u0414\u0438\u043A\u0442\u0443\u0432\u0430\u043D\u043D\u044F",
     "apikeys.useRecordings": "\u0417\u0430\u043F\u0438\u0441\u0438 \u0439 \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0456",
@@ -7069,7 +7069,7 @@
     return usage2.filter((u) => u.day.requests > 0).map((u) => {
       const speech = isSpeechModel(u.model);
       const plan = speech ? GROQ_FREE.speech : GROQ_FREE.chat;
-      const requests = t("apikeys.requests", { n: numberText(u.day.requests), of: numberText(u.limit ?? plan.perDay) });
+      const requests = t("apikeys.requests", { n: numberText(u.day.requests), of: numberText(plan.perDay) });
       const amount = speech ? t("apikeys.sound", { used: duration(u.day.seconds), of: duration(GROQ_FREE.speech.secondsPerDay) }) : t("apikeys.tokens", { used: numberText(Math.round(u.day.tokens / 1e3)), of: numberText(GROQ_FREE.chat.tokensPerDay / 1e3) });
       const left = u.left !== void 0 ? t("apikeys.groqLeft", { n: numberText(u.left) }) : void 0;
       return { model: u.model, job: MODEL_JOB[u.model]?.() ?? u.model, line: `${requests} \xB7 ${amount}`, left };
@@ -9398,13 +9398,28 @@
       tree.append(el("button", { class: "it", "data-nav": page, title: i.title, onclick: () => page === "home" ? goHome() : go(page) }, lucide(i.icon), el("span", { class: "lb" }, i.title), value));
     }
   });
+  var sideVersion = el("button", { class: "ver", onclick: () => go("about") });
+  var sideNew = el("button", { class: "vnew", onclick: openNewVersion });
+  var sideFoot = el("div", { class: "sfoot" }, sideNew, sideVersion);
+  function updateFoot(v) {
+    const name = `${t("app.name")} ${versionText(v.version)}${v.dev ? " dev" : ""}`;
+    const built = v.build ? t("settings.built", { build: v.build }) : "";
+    sideVersion.replaceChildren(el("span", { class: "vn" }, name), built ? el("span", { class: "vb" }, built) : "");
+    sideVersion.title = [name, built].filter(Boolean).join("\n");
+    sideNew.hidden = !v.newVersion;
+    if (!v.newVersion) return;
+    const label = t("version.out", { version: v.newVersion });
+    sideNew.replaceChildren(lucide("download", "s"), el("span", { class: "lb" }, label));
+    sideNew.title = `${label} \xB7 ${t("version.download")}`;
+  }
   var side = el(
     "aside",
     { class: "side" },
     // The text logo; a narrow sidebar has room for the icon only.
     el("div", { class: "brand" }, logo(), tile(28)),
     el("label", { class: "find", title: t("search.title") }, lucide("search", "s"), findField, el("span", { class: "key" }, "Ctrl F")),
-    tree
+    tree,
+    sideFoot
   );
   var maxButton = el("button", { class: "icon-btn max", title: t("common.maximize"), "aria-label": t("common.maximize"), onclick: () => post({ type: "window", action: "maximize" }) }, glyph("maximize"));
   var winButtons = el(
@@ -9434,6 +9449,7 @@
     for (const b of tree.querySelectorAll(".it")) b.classList.toggle("on", b.dataset.nav === lit);
     const v = view;
     if (!v) return;
+    updateFoot(v);
     for (const g of NAV) for (const i of g) if (i.value) navValues.get(i.page)?.replaceChildren(i.value(v));
     const busy3 = running(v) ? v.speech.health?.busy : null;
     const live = navValues.get("recordings");
