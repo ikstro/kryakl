@@ -98,6 +98,8 @@ canvas.wave { flex: 1; min-width: 0; height: 16px; margin-left: 6px; }
   color: var(--muted);
   -webkit-app-region: no-drag;
 }
+/* No words above (the setting hides them): the line keeps clear of the fold button at its end. */
+.badge.bare .line { padding-right: 20px; }
 .tuck:hover { background: var(--raised); color: var(--strong); }
 
 .spin { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--mark); animation: spin 0.8s linear infinite; }

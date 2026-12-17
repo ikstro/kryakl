@@ -4391,6 +4391,7 @@ function setUpSpeechEngine(): void {
     polish: (text, language) => typedText(text, language, { yo: settings.dictateYo, endStop: settings.dictateEndStop }, yoDict),
     space: () => settings.dictateSpace,
     sound: () => settings.dictateSound,
+    words: () => settings.dictationWords,
     capturing: () => captures.on,
     captured: (phrase, pcm) => {
       const kept = captures.add(phrase, pcm)

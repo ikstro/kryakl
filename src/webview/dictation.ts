@@ -51,6 +51,8 @@ let preview = false
 /** While such a phrase is spoken: the preview's words, and Groq's text so far, which is what will be typed. */
 let previewText = ''
 let groqText = ''
+/** The panel shows the words heard (the default); off, only the wave, the time and what happens (the owner, 2026-12-17). */
+let wordsOn = true
 
 /** Dictation's two sounds: recording began, the text is typed. Made once, so the second play does not load again. */
 const SOUNDS = { start: new Audio('dictation-start.wav'), done: new Audio('dictation-done.wav') }
@@ -70,7 +72,9 @@ function clock(seconds: number): string {
 
 /** The panel: the words on top (none when there are none to show), the status line under them. */
 function show(kind: string, text: HTMLElement | null, ...line: (Node | string)[]): void {
-  root.className = `badge ${kind}`
+  // Words hidden: the phrase never shows, while it is spoken, typed or done; what went wrong still does.
+  if (!wordsOn && kind !== 'error') text = null
+  root.className = `badge ${kind}${text ? '' : ' bare'}`
   root.replaceChildren(...(text ? [text] : []), el('div', { class: 'line' }, ...line), ...(kind === 'rec' || kind === 'busy' ? [tuckButton()] : []))
   if (text) toEnd(text)
 }
@@ -141,7 +145,7 @@ function heardByGroq(heard: string, pending: number): void {
   }
   if (recorder) return onStatus({ heard, pending })
   const text = heard.trim()
-  if (!text || !root.classList.contains('busy')) return
+  if (!text || !wordsOn || !root.classList.contains('busy')) return
   said = text
   const shown = root.querySelector<HTMLElement>('.words')
   if (shown) shown.textContent = text
@@ -204,8 +208,9 @@ function recording(): void {
   heard.start()
 }
 
-async function start(next: DictationMode, session?: string, expected: string[] = [], keep = false, sound = false, byGroq = false): Promise<void> {
+async function start(next: DictationMode, session?: string, expected: string[] = [], keep = false, sound = false, byGroq = false, shown = true): Promise<void> {
   mode = next
+  wordsOn = shown
   dropped = false
   keeping = keep
   sounds = sound
@@ -299,7 +304,7 @@ window.addEventListener('message', event => {
   const message = event.data as ToView
   if (event.source !== window || !message || typeof message.type !== 'string') return
   if (message.type === 'dictation') {
-    if (message.command === 'start') void start(message.mode, message.session, message.expected, message.keep, message.sound, message.remote)
+    if (message.command === 'start') void start(message.mode, message.session, message.expected, message.keep, message.sound, message.remote, message.words !== false)
     else if (message.command === 'stop') void stop()
     else void cancel()
   } else if (message.type === 'dictationSound') {

@@ -213,6 +213,8 @@ export type Settings = {
   dictationBadge: { dx: number; dy: number }
   /** The badge shows while a phrase is dictated; off, only the tray's red dot does, and the badge comes up only to say what went wrong. */
   dictationPanel: boolean
+  /** The panel shows the words as they are heard; off, only the wave of the voice, the time and what happens (the owner, 2026-12-17). */
+  dictationWords: boolean
   /**
    * Words dictation and transcripts spell as written, one line each as the
    * person typed it: the word, then what it may be heard as in parentheses
@@ -351,6 +353,7 @@ export const DEFAULTS: Settings = {
   talkBounds: null,
   dictationBadge: { dx: 0, dy: 0 },
   dictationPanel: true,
+  dictationWords: true,
   vocabulary: [],
   translationLevel: 'fast',
   model: 'accurate',
@@ -596,6 +599,7 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     talkBounds: windowBounds(r.talkBounds),
     dictationBadge: badgeOffset(r.dictationBadge),
     dictationPanel: flag(r.dictationPanel, DEFAULTS.dictationPanel),
+    dictationWords: flag(r.dictationWords, DEFAULTS.dictationWords),
     vocabulary: vocabularyLines(r.vocabulary),
     ...levelAndModel(r.translationLevel, r.model),
     speechPrefer: r.speechPrefer === 'speed' ? 'speed' : 'accuracy',
