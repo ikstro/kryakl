@@ -289,7 +289,8 @@
     "dict.fastCard": "Typed with Fast: the graphics card is busy",
     "dict.fastProcessor": "Typed with Fast: the processor is busy",
     "dict.fastRemote": "Typed with Fast: Groq did not answer",
-    "dict.byGroq": "Heard by Groq \xB7 {model}, with your key: the sound leaves this computer",
+    "dict.byGroq": "Heard by {service}, with your key: the sound leaves this computer",
+    "dict.byHere": "Heard on this computer: the sound stays here",
     "dict.byGroqPauses": "Listening\u2026 Groq writes it down at each pause",
     "dict.groqRests": "Groq\u2019s free limit is out: this computer types until {time}",
     "dict.remoteHere": "Groq did not answer, so this computer heard it",
@@ -2081,7 +2082,8 @@
     "dict.fastCard": "\u041D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D\u043E \xAB\u0411\u044B\u0441\u0442\u0440\u044B\u043C\xBB: \u0432\u0438\u0434\u0435\u043E\u043A\u0430\u0440\u0442\u0430 \u0437\u0430\u043D\u044F\u0442\u0430",
     "dict.fastProcessor": "\u041D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D\u043E \xAB\u0411\u044B\u0441\u0442\u0440\u044B\u043C\xBB: \u043F\u0440\u043E\u0446\u0435\u0441\u0441\u043E\u0440 \u0437\u0430\u043D\u044F\u0442",
     "dict.fastRemote": "\u041D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D\u043E \xAB\u0411\u044B\u0441\u0442\u0440\u044B\u043C\xBB: Groq \u043D\u0435 \u043E\u0442\u0432\u0435\u0442\u0438\u043B",
-    "dict.byGroq": "\u0420\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0451\u0442 Groq \xB7 {model}, \u043F\u043E \u0432\u0430\u0448\u0435\u043C\u0443 \u043A\u043B\u044E\u0447\u0443: \u0437\u0432\u0443\u043A \u0443\u0445\u043E\u0434\u0438\u0442 \u0441 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430",
+    "dict.byGroq": "\u0420\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0451\u0442 {service}, \u043F\u043E \u0432\u0430\u0448\u0435\u043C\u0443 \u043A\u043B\u044E\u0447\u0443: \u0437\u0432\u0443\u043A \u0443\u0445\u043E\u0434\u0438\u0442 \u0441 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430",
+    "dict.byHere": "\u0420\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u0451\u0442 \u044D\u0442\u043E\u0442 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440: \u0437\u0432\u0443\u043A \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0437\u0434\u0435\u0441\u044C",
     "dict.byGroqPauses": "\u0421\u043B\u0443\u0448\u0430\u044E\u2026 Groq \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442 \u043D\u0430 \u043A\u0430\u0436\u0434\u043E\u0439 \u043F\u0430\u0443\u0437\u0435",
     "dict.groqRests": "\u041B\u0438\u043C\u0438\u0442 Groq \u0438\u0441\u0447\u0435\u0440\u043F\u0430\u043D: \u043F\u0435\u0447\u0430\u0442\u0430\u0435\u0442 \u044D\u0442\u043E\u0442 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440 \u0434\u043E {time}",
     "dict.remoteHere": "Groq \u043D\u0435 \u043E\u0442\u0432\u0435\u0442\u0438\u043B, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0440\u0430\u0441\u043F\u043E\u0437\u043D\u0430\u043B \u044D\u0442\u043E\u0442 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440",
@@ -3873,7 +3875,8 @@
     "dict.fastCard": "\u041D\u0430\u0434\u0440\u0443\u043A\u043E\u0432\u0430\u043D\u043E \xAB\u0428\u0432\u0438\u0434\u043A\u0438\u043C\xBB: \u0432\u0456\u0434\u0435\u043E\u043A\u0430\u0440\u0442\u0430 \u0437\u0430\u0439\u043D\u044F\u0442\u0430",
     "dict.fastProcessor": "\u041D\u0430\u0434\u0440\u0443\u043A\u043E\u0432\u0430\u043D\u043E \xAB\u0428\u0432\u0438\u0434\u043A\u0438\u043C\xBB: \u043F\u0440\u043E\u0446\u0435\u0441\u043E\u0440 \u0437\u0430\u0439\u043D\u044F\u0442\u0438\u0439",
     "dict.fastRemote": "\u041D\u0430\u0434\u0440\u0443\u043A\u043E\u0432\u0430\u043D\u043E \xAB\u0428\u0432\u0438\u0434\u043A\u0438\u043C\xBB: Groq \u043D\u0435 \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0432",
-    "dict.byGroq": "\u0420\u043E\u0437\u043F\u0456\u0437\u043D\u0430\u0454 Groq \xB7 {model}, \u0437\u0430 \u0432\u0430\u0448\u0438\u043C \u043A\u043B\u044E\u0447\u0435\u043C: \u0437\u0432\u0443\u043A \u0456\u0434\u0435 \u0437 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0430",
+    "dict.byGroq": "\u0420\u043E\u0437\u043F\u0456\u0437\u043D\u0430\u0454 {service}, \u0437\u0430 \u0432\u0430\u0448\u0438\u043C \u043A\u043B\u044E\u0447\u0435\u043C: \u0437\u0432\u0443\u043A \u0456\u0434\u0435 \u0437 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440\u0430",
+    "dict.byHere": "\u0420\u043E\u0437\u043F\u0456\u0437\u043D\u0430\u0454 \u0446\u0435\u0439 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440: \u0437\u0432\u0443\u043A \u043B\u0438\u0448\u0430\u0454\u0442\u044C\u0441\u044F \u0442\u0443\u0442",
     "dict.byGroqPauses": "\u0421\u043B\u0443\u0445\u0430\u044E\u2026 Groq \u0437\u0430\u043F\u0438\u0441\u0443\u0454 \u043D\u0430 \u043A\u043E\u0436\u043D\u0456\u0439 \u043F\u0430\u0443\u0437\u0456",
     "dict.groqRests": "\u041B\u0456\u043C\u0456\u0442 Groq \u0432\u0438\u0447\u0435\u0440\u043F\u0430\u043D\u043E: \u0434\u0440\u0443\u043A\u0443\u0454 \u0446\u0435\u0439 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440 \u0434\u043E {time}",
     "dict.remoteHere": "Groq \u043D\u0435 \u0432\u0456\u0434\u043F\u043E\u0432\u0456\u0432, \u0442\u043E\u043C\u0443 \u0440\u043E\u0437\u043F\u0456\u0437\u043D\u0430\u0432 \u0446\u0435\u0439 \u043A\u043E\u043C\u043F\u2019\u044E\u0442\u0435\u0440",
@@ -5515,14 +5518,6 @@
     return node;
   }
 
-  // src/remote/plan.ts
-  var GROQ_SPEECH = { dictation: "whisper-large-v3", recordings: "whisper-large-v3-turbo" };
-  function speechModelName(id) {
-    const m = /^whisper-(.+?)(-turbo)?$/.exec(id);
-    return m ? `Whisper ${m[1]}${m[2] ? " turbo" : ""}` : id;
-  }
-  var GROQ_MODELS = [GROQ_SPEECH.dictation, GROQ_SPEECH.recordings, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
-
   // src/webview/lucide.ts
   var LUCIDE = {
     "volume-2": '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />',
@@ -6128,6 +6123,8 @@
   var keeping = false;
   var sounds = false;
   var remote = false;
+  var engine = "";
+  var byEl;
   var preview = false;
   var previewText = "";
   var groqText = "";
@@ -6238,7 +6235,8 @@
     said = "";
     fetching = false;
     const kept = keeping ? [el("span", { class: "kept", title: t("dict.kept") }, lucide("bug", "s"))] : [];
-    const away = remote ? [el("span", { class: "kept", title: t("dict.byGroq", { model: speechModelName(GROQ_SPEECH.dictation) }) }, lucide("cloud", "s"))] : [];
+    byEl = engine ? el("span", { class: "by", title: remote ? t("dict.byGroq", { service: engine }) : t("dict.byHere") }, lucide(remote ? "cloud" : "laptop", "s"), el("span", { class: "byname" }, engine)) : void 0;
+    const away = byEl ? [byEl] : [];
     if (remote) words = wordsOf("", t("dict.byGroqPauses"));
     show("rec", words, dot, el("span", { class: "what" }, t(TITLES[mode])), ...kept, ...away, time, heard.canvas);
     if (sounds) play("start");
@@ -6251,7 +6249,8 @@
     }, 50);
     heard.start();
   }
-  async function start(next, session, expected = [], keep = false, sound = false, byGroq = false, shown = true) {
+  async function start(next, session, expected = [], keep = false, sound = false, byGroq = false, shown = true, by = "") {
+    engine = by;
     mode = next;
     wordsOn = shown;
     dropped = false;
@@ -6334,12 +6333,18 @@
     const message = event.data;
     if (event.source !== window || !message || typeof message.type !== "string") return;
     if (message.type === "dictation") {
-      if (message.command === "start") void start(message.mode, message.session, message.expected, message.keep, message.sound, message.remote, message.words !== false);
+      if (message.command === "start") void start(message.mode, message.session, message.expected, message.keep, message.sound, message.remote, message.words !== false, message.engine ?? "");
       else if (message.command === "stop") void stop();
       else void cancel();
     } else if (message.type === "dictationSound") {
       play(message.sound);
     } else if (message.type === "dictationHeard") {
+      if (message.by && message.by !== engine) {
+        engine = message.by;
+        const name = byEl?.querySelector(".byname");
+        if (name) name.textContent = engine;
+        if (byEl) byEl.title = t("dict.byGroq", { service: engine });
+      }
       heardByGroq(message.heard, message.pending);
     } else if (message.type === "dictationEditing") {
       show("busy", said ? wordsOf(said) : null, el("span", { class: "spin" }), el("span", { class: "what" }, t("dict.editing")));

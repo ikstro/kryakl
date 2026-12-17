@@ -71,6 +71,10 @@ body { font: 400 var(--t-body) / 1.45 var(--font); color: var(--text); user-sele
 /* This phrase is kept for a problem report (the person turned that on): a quiet mark all the while. */
 .kept { display: inline-flex; flex: none; color: var(--muted); }
 .kept svg { width: 13px; height: 13px; }
+/* Who hears the phrase: a cloud and Groq or DeepInfra, or this computer and its model; quiet, never cut short of its icon. */
+.by { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; color: var(--muted); white-space: nowrap; }
+.by svg { flex: none; width: 13px; height: 13px; }
+.byname { overflow: hidden; text-overflow: ellipsis; }
 
 .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--rec); animation: blink 1s step-end infinite; }
 /* The voice is ahead of the engine: amber until it catches up. */

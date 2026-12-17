@@ -68,8 +68,10 @@ export type DictationOptions = {
     /** How long (ms) until Groq takes a dictated phrase again, 0 when it does now: its free limit said so (a 429's retry-after). */
     waits?: () => number
     hear: (audio: Uint8Array, mime: string, seconds: number, expected: string[], signal: AbortSignal) => Promise<{ text: string; language: string }>
-    /** The phrase heard while it is spoken, piece by piece at its pauses (remote/dictstream.ts); `onText`, the text so far and the speech still waiting. */
-    stream: (expected: string[], onText: (text: string, pending: number) => void) => RemoteStream
+    /** The phrase heard while it is spoken, piece by piece at its pauses (remote/dictstream.ts); `onText`, the text so far, the speech still waiting and the service that heard it. */
+    stream: (expected: string[], onText: (text: string, pending: number, by?: string) => void) => RemoteStream
+    /** The service a phrase goes to now: Groq, or DeepInfra once Groq's limit is out (said in the panel). */
+    by?: () => string
   }
   /** Types the text in the program in front, the clipboard kept. */
   paste: (text: string) => Promise<void>
@@ -82,6 +84,8 @@ export type DictationOptions = {
   editing: () => boolean
   /** The phrase as the person has it typed (ё, the full stop of one sentence); `language` is the text's. */
   polish: (text: string, language: string) => string
+  /** The name of the model this computer dictates with now ("Whisper turbo", "Parakeet"), said in the panel; '' when not known. */
+  here?: () => string
   /** Whether a space follows a typed phrase. */
   space: () => boolean
   /** Whether a sound marks the recording's start and the typed text. */
@@ -208,6 +212,11 @@ export class Dictation {
     else if (this.state === 'recording') this.stop()
   }
 
+  /** Who hears the phrase, said in the panel's status line (the owner, 2026-12-17: Groq or DeepInfra could not be told apart): the cloud's service, else this computer's model. */
+  private engineName(remote: boolean): string {
+    return remote ? (this.o.remote?.by?.() ?? 'Groq') : (this.o.here?.() ?? '')
+  }
+
   private async start(mode: DictationMode, key: string): Promise<void> {
     // Groq hears it: no engine here is needed; the badge sends the sound here as it records, heard piece by piece at its pauses.
     const wait = mode !== 'note' && this.remoteOn ? (this.o.remote?.waits?.() ?? 0) : 0
@@ -271,8 +280,8 @@ export class Dictation {
     // Kept for a report only when the person turned that on, and only a phrase that is typed (never a note or practice).
     const keep = (!!session || remote) && (mode === 'type' || mode === 'english') && this.o.capturing()
     this.keeping = keep
-    if (remote && this.o.remote) this.stream = this.o.remote.stream(expected, (heard, pending) => this.send({ type: 'dictationHeard', heard, pending }))
-    this.send({ type: 'dictation', command: 'start', mode, key, ...(session ? { session } : {}), expected, keep, sound: this.o.sound(), ...(remote ? { remote: true } : {}), ...(this.o.words?.() === false ? { words: false } : {}) })
+    if (remote && this.o.remote) this.stream = this.o.remote.stream(expected, (heard, pending, by) => this.send({ type: 'dictationHeard', heard, pending, ...(by ? { by } : {}) }))
+    this.send({ type: 'dictation', command: 'start', mode, key, ...(session ? { session } : {}), expected, keep, sound: this.o.sound(), ...(remote ? { remote: true } : {}), ...(this.engineName(remote) ? { engine: this.engineName(remote) } : {}), ...(this.o.words?.() === false ? { words: false } : {}) })
     globalShortcut.register('Escape', () => this.cancel())
   }
 

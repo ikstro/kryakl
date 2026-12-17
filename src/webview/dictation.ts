@@ -9,7 +9,6 @@ import { engineMessage } from '../i18n/engine'
 import type { DictationMode, ToView, TutorHost } from '../protocol'
 import { draftTail } from '../drafttail'
 import { el } from './dom'
-import { GROQ_SPEECH, speechModelName } from '../remote/plan'
 import { lucide } from './lucide'
 import { ChunkRecorder, micTrouble, PhraseRecorder, StreamRecorder, type StreamStatus } from './recorder'
 import { Wave } from './wave'
@@ -46,6 +45,10 @@ let keeping = false
 let sounds = false
 /** This phrase is heard by Groq, by the person's own key. */
 let remote = false
+/** Who hears this phrase: Groq, DeepInfra, or this computer's model ("Whisper turbo"); '' when not known. */
+let engine = ''
+/** Its mark in the status line, renamed when a piece goes to another service mid-phrase. */
+let byEl: HTMLElement | undefined
 /** A phrase heard by Groq that the engine here previews while it is spoken: its words, not Groq's pieces, are shown meanwhile. */
 let preview = false
 /** While such a phrase is spoken: the preview's words, and Groq's text so far, which is what will be typed. */
@@ -188,8 +191,10 @@ function recording(): void {
   fetching = false
   // Kept for a report: said in the status line all the while, so the person never records a phrase for it unknowingly.
   const kept = keeping ? [el('span', { class: 'kept', title: t('dict.kept') }, lucide('bug', 's'))] : []
-  // Heard by Groq: said all the while too, as the sound leaves the computer.
-  const away = remote ? [el('span', { class: 'kept', title: t('dict.byGroq', { model: speechModelName(GROQ_SPEECH.dictation) }) }, lucide('cloud', 's'))] : []
+  // Who hears it, said all the while (the owner, 2026-12-17: Groq and DeepInfra could not be told apart): a cloud
+  // and the service when the sound leaves the computer, else this computer's model.
+  byEl = engine ? el('span', { class: 'by', title: remote ? t('dict.byGroq', { service: engine }) : t('dict.byHere') }, lucide(remote ? 'cloud' : 'laptop', 's'), el('span', { class: 'byname' }, engine)) : undefined
+  const away = byEl ? [byEl] : []
   // Groq hears it piece by piece, at the pauses (remote/dictstream.ts): said until the first words come,
   // this computer's preview or Groq's first piece.
   if (remote) words = wordsOf('', t('dict.byGroqPauses'))
@@ -208,7 +213,8 @@ function recording(): void {
   heard.start()
 }
 
-async function start(next: DictationMode, session?: string, expected: string[] = [], keep = false, sound = false, byGroq = false, shown = true): Promise<void> {
+async function start(next: DictationMode, session?: string, expected: string[] = [], keep = false, sound = false, byGroq = false, shown = true, by = ''): Promise<void> {
+  engine = by
   mode = next
   wordsOn = shown
   dropped = false
@@ -304,12 +310,18 @@ window.addEventListener('message', event => {
   const message = event.data as ToView
   if (event.source !== window || !message || typeof message.type !== 'string') return
   if (message.type === 'dictation') {
-    if (message.command === 'start') void start(message.mode, message.session, message.expected, message.keep, message.sound, message.remote, message.words !== false)
+    if (message.command === 'start') void start(message.mode, message.session, message.expected, message.keep, message.sound, message.remote, message.words !== false, message.engine ?? '')
     else if (message.command === 'stop') void stop()
     else void cancel()
   } else if (message.type === 'dictationSound') {
     play(message.sound)
   } else if (message.type === 'dictationHeard') {
+    if (message.by && message.by !== engine) {
+      engine = message.by
+      const name = byEl?.querySelector('.byname')
+      if (name) name.textContent = engine
+      if (byEl) byEl.title = t('dict.byGroq', { service: engine })
+    }
     heardByGroq(message.heard, message.pending)
   } else if (message.type === 'dictationEditing') {
     show('busy', said ? wordsOf(said) : null, el('span', { class: 'spin' }), el('span', { class: 'what' }, t('dict.editing')))

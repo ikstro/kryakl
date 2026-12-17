@@ -305,6 +305,11 @@ export class Groq implements RemoteChat {
     return isRemoteError(error) && error.fault === 'limit' && !!this.backup
   }
 
+  /** The service a job on `models` goes to now: this one, or its backup once this one's limit is out for longer than a short wait. */
+  goesTo(models: readonly string[]): Service['name'] {
+    return this.toBackup(models) ? 'DeepInfra' : this.service.name
+  }
+
   /** When the first of `models` is free again (ms from now), 0 when one is free now or the backup takes the job. */
   waitFor(models: readonly string[]): number {
     const own = this.ownWait(models)

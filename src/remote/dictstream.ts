@@ -28,8 +28,8 @@ export type StreamAsk = {
   expected: readonly string[]
   vocabulary: readonly VocabularyEntry[]
   ordinary?: ReadonlySet<string>
-  /** The text heard so far, and the seconds of speech still waiting to be heard. */
-  onText?: (text: string, pending: number) => void
+  /** The text heard so far, the seconds of speech still waiting to be heard, and the service that heard the last piece (Groq or DeepInfra). */
+  onText?: (text: string, pending: number, by?: string) => void
 }
 
 export type Streamed = { text: string; language: string; cut: string[]; asked: number; pieces: number; by?: string }
@@ -148,6 +148,6 @@ export class GroqStream {
     const clean = cleanDictated(heard.text, { segments: segmentsOf(heard), seconds: heard.seconds })
     this.cut.push(...clean.cut)
     if (clean.text) this.texts.push(clean.text)
-    if (!this.cancelled) this.ask.onText?.(this.text(), Math.max(0, this.waiting))
+    if (!this.cancelled) this.ask.onText?.(this.text(), Math.max(0, this.waiting), this.by)
   }
 }

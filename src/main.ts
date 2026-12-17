@@ -4499,6 +4499,7 @@ function setUpSpeechEngine(): void {
     remote: {
       on: remoteDictate,
       waits: () => groq.waitFor([GROQ_SPEECH.dictation]),
+      by: () => groq.goesTo([GROQ_SPEECH.dictation]),
       hear: async (audio, mime, seconds, expected, signal) => {
         const began = Date.now()
         try {
@@ -4535,6 +4536,7 @@ function setUpSpeechEngine(): void {
         }
       },
     },
+    here: () => speech.plan.dictation.chosen.label,
     check: practice,
     expected: () => myLanguages(settings),
     languageOf: text => languageOf(text, settings.native, languageWords(), myLanguages(settings)),

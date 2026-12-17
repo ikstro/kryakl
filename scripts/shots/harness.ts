@@ -1022,7 +1022,7 @@ async function badgeShots(theme: 'dark' | 'light'): Promise<void> {
       window.releaseTestMic = () => get(options).then(resolve, reject)
     })
   })()`)
-  send(w, { type: 'dictation', command: 'start', mode: 'type', key: 'Control+Alt+D', session: 's1', expected: ['ru'] })
+  send(w, { type: 'dictation', command: 'start', mode: 'type', key: 'Control+Alt+D', session: 's1', expected: ['ru'], engine: 'Whisper turbo' })
   await fit()
   if (!await js(w, `document.querySelector('#badge').classList.contains('busy')`)) throw new Error('Microphone startup must stay busy')
   await sleep(400)
