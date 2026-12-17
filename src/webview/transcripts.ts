@@ -638,8 +638,8 @@ function updateProgress(card: HTMLElement, r: Row): void {
   const why = r.status === 'working' ? r.ran?.why : undefined
   if (held) {
     const groq = r.status === 'working' && r.ran?.device === 'groq'
-    held.hidden = why !== 'lighter' && why !== 'processor' && why !== 'offline' && !groq
-    held.textContent = groq ? t('tr.byGroqNow') : why === 'offline' ? t('tr.groqOffline') : why === 'lighter' ? t('tr.busyLighter', { model: modelLabel(r.ran?.model) }) : why === 'processor' ? t('tr.busyProcessor') : ''
+    held.hidden = why !== 'lighter' && why !== 'processor' && why !== 'offline' && why !== 'limit' && !groq
+    held.textContent = groq ? t('tr.byGroqNow') : why === 'offline' ? t('tr.groqOffline') : why === 'limit' ? t('tr.groqLimit') : why === 'lighter' ? t('tr.busyLighter', { model: modelLabel(r.ran?.model) }) : why === 'processor' ? t('tr.busyProcessor') : ''
   }
 }
 
@@ -814,8 +814,8 @@ function notices(v: AppView, r: Row, tr: Transcript): HTMLElement[] {
 function lighterNotice(r: Row, tr: Transcript): HTMLElement | null {
   // What left the computer says so, as the card and the dictation panel do.
   if (tr.by === 'groq' || r.by === 'groq') return aside('cloud', t('tr.byGroqDone'))
-  if (r.ran?.why !== 'lighter' && r.ran?.why !== 'offline') return null
-  const said = r.ran.why === 'offline' ? t('tr.groqOfflineDone', { model: modelLabel(r.ran.model) }) : t('tr.lighterDone', { model: modelLabel(r.ran.model) })
+  if (r.ran?.why !== 'lighter' && r.ran?.why !== 'offline' && r.ran?.why !== 'limit') return null
+  const said = r.ran.why === 'offline' ? t('tr.groqOfflineDone', { model: modelLabel(r.ran.model) }) : r.ran.why === 'limit' ? t('tr.groqLimitDone', { model: modelLabel(r.ran.model) }) : t('tr.lighterDone', { model: modelLabel(r.ran.model) })
   // A meeting's two tracks are not kept apart, so it cannot be recognized again.
   if (tr.source === 'meet') return aside('info', said)
   if (tx.againing) {

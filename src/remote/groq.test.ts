@@ -300,6 +300,17 @@ describe('DeepInfra after Groq', () => {
     expect(groq.waitFor(['whisper-large-v3'])).toBeGreaterThan(0)
   })
 
+  test('this computer before DeepInfra: a phrase asked with no backup is a limit fault, and dictation waits for Groq', async () => {
+    const { groq, urls } = pair(async () => limit('900'), async () => new Response(heardBody, { status: 200 }))
+    expect((await groq.transcribe({ ...audio, backup: false }).catch(e => e)).fault).toBe('limit')
+    expect(urls.some(u => u.includes('deepinfra'))).toBe(false)
+    // Groq known to be out: no backup asked, so the wait is Groq's own (this computer types meanwhile).
+    expect(groq.waitFor(['whisper-large-v3'], false)).toBeGreaterThan(0)
+    expect(groq.waitFor(['whisper-large-v3'])).toBe(0)
+    await groq.transcribe({ ...audio, backup: false }).catch(() => undefined)
+    expect(urls.some(u => u.includes('deepinfra'))).toBe(false)
+  })
+
   test('texts go to DeepInfra\'s gpt-oss-120b, with the standard reasoning switch alone', async () => {
     let sent: Record<string, unknown> = {}
     const { groq } = pair(

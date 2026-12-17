@@ -69,7 +69,7 @@ import { createLlmTranslators, ModelSlow, type LlmTranslator, type LlmTranslator
 import { dictateByGroq } from './remote/dictate'
 import { GroqStream } from './remote/dictstream'
 import { ordinaryWords } from './vocabcorrect'
-import { DEEPINFRA, Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
+import { DEEPINFRA, Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError, type TranscribeAsk } from './remote/groq'
 import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyService } from './remote/keys'
 import { createRemoteTranslator } from './remote/llm'
 import { Usage } from './remote/usage'
@@ -2125,6 +2125,11 @@ let groq: Groq
 /** DeepInfra, Groq's paid backup (2026-12-16): asked once Groq's limit is out; its own count of what went there. */
 let deepinfra: Groq
 let deepinfraUsage: Usage
+/**
+ * Groq for a dictated phrase: past its limit, this computer before DeepInfra when its model is here (the phrase then
+ * fails over to the engine, Dictation's `resting`); DeepInfra only when this computer cannot.
+ */
+const dictationHears = { transcribe: (ask: TranscribeAsk) => groq.transcribe(speech?.dictatesHere ? { ...ask, backup: false } : ask) }
 /** Accurate translation by Groq: a text's sentences in a few requests (remote/llm.ts). */
 let remoteTranslator: LlmTranslator
 
@@ -4405,11 +4410,12 @@ function setUpSpeechEngine(): void {
     },
     remote: {
       on: remoteDictate,
-      waits: () => groq.waitFor([GROQ_SPEECH.dictation]),
+      // Past Groq's limit this computer types when its model is here, before DeepInfra (paid, slower).
+      waits: () => groq.waitFor([GROQ_SPEECH.dictation], !speech?.dictatesHere),
       hear: async (audio, mime, seconds, expected, signal) => {
         const began = Date.now()
         try {
-          const out = await dictateByGroq(groq, { audio, mime: mime === 'audio/wav' ? 'audio/wav' : 'audio/webm', seconds, expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), signal })
+          const out = await dictateByGroq(dictationHears, { audio, mime: mime === 'audio/wav' ? 'audio/wav' : 'audio/webm', seconds, expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), signal })
           // Never the words: the sound's length, the wait, what was cut.
           log(`dictation: ${seconds.toFixed(1)} s of sound by ${out.by ?? 'Groq'}, ${((Date.now() - began) / 1000).toFixed(1)} s${out.asked > 1 ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
           postApp()
@@ -4421,7 +4427,7 @@ function setUpSpeechEngine(): void {
       },
       stream: (expected, onText) => {
         const began = Date.now()
-        const stream = new GroqStream(groq, { expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), onText })
+        const stream = new GroqStream(dictationHears, { expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), onText })
         return {
           push: pcm => stream.push(pcm),
           cancel: () => stream.cancel(),

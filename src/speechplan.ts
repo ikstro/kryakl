@@ -362,8 +362,10 @@ function forDevice(device: Device, input: PlanInput): Record<Feature, FeaturePla
   const transcripts = decide('transcripts', device, input)
   let dictation = decide('dictation', device, input)
   if (device !== 'cuda' || dictation.pinned) return { dictation, transcripts }
-  // Groq dictates: the processor's model is the fallback (it previews the phrase anyway), never the card's turbo.
-  if (input.remote?.dictation) return { dictation: decide('dictation', 'cpu', input), transcripts }
+  // Groq dictates: the fallback is the card's model when it is here already (Groq's free day is 100 phrases, so this
+  // computer types the rest: 2026-12-17, the owner wants Whisper turbo then), else the processor's, which previews the
+  // phrase anyway; never a download for the card.
+  if (input.remote?.dictation) return { dictation: dictation.chosen.downloaded ? dictation : decide('dictation', 'cpu', input), transcripts }
   // The most accurate model quick enough dictates, on the card too (2026-11-21, the owner: "да, меняй правило";
   // Parakeet on the processor, which dictated on every card's computer from 2026-10-31, gets twice turbo's
   // words wrong: 34.6 against 15.4 in a hundred on the owner's reading). The card is still the person's

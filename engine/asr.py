@@ -595,6 +595,11 @@ class GroqUnreachable(Exception):
     jobs.py recognizes the whole job here instead, when the local model is downloaded."""
 
 
+class GroqLimited(GroqUnreachable):
+    """Groq's limit is out for longer than GROQ_HAND_OVER and the local model is downloaded: jobs.py recognizes the
+    whole job here, before DeepInfra (paid, slower) and before waiting for Groq (2026-12-17, the owner)."""
+
+
 def groq_post(key: str, fields: list[tuple[str, str]], audio_bytes: bytes, filename: str, mime: str, timeout: float = GROQ_TIMEOUT, url: str = GROQ_URL) -> tuple[int, dict, bytes]:
     """One multipart POST to Groq's transcriptions: (status, headers in lower case, body). A network
     error raises OSError. The key goes in the header alone, never into the address or an error's text."""
@@ -800,9 +805,11 @@ class GroqWhisper:
     device = "groq"
     compute = None
 
-    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = ""):
+    def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = "", here: bool = False):
         import time as _time
 
+        # The local model is downloaded: a long limit hands the job to this computer (GroqLimited), not DeepInfra.
+        self._here = here
         self._key = key
         self._post = post
         # DeepInfra's key, Groq's backup ('' none), and until when it is not asked (a refusal).
@@ -906,6 +913,9 @@ class GroqWhisper:
                 raise GroqRejected("Groq did not accept the saved key.")
             if status == 429:
                 wait = _retry_after(headers.get("retry-after"))
+                if wait > GROQ_HAND_OVER and self._here:
+                    log.info("groq: the limit is reached for %.0f s, this computer takes the job", wait)
+                    raise GroqLimited("Groq's free limit is out.")
                 if wait > GROQ_HAND_OVER and self._backup:
                     answer = self._deepinfra(fields, data, filename, mime)
                     if answer is not None:
