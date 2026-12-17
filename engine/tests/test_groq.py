@@ -410,15 +410,29 @@ def test_a_short_groq_limit_is_waited_for_with_deepinfra_saved(speech):
     assert slept == [7.0] and all(a["url"] == asr.GROQ_URL for a in post.asked)
 
 
-def test_a_long_groq_limit_hands_the_job_to_this_computer_before_deepinfra(speech):
+def test_a_long_groq_limit_goes_to_deepinfra_first_with_the_local_model_here(speech):
     speech[:] = [chunk(0, 2)]
     slept = []
     post = FakeGroq((429, {"retry-after": "900"}, b"{}"), answer([("Hello", 0.1, 0.5)], "Hello."))
     g = groq(post, sleep=slept.append, clock=lambda: 1000.0, backup="di_key_abcdefghijklmnop", here=True)
+    g.transcribe(tone(3, []), None, "")
+    assert slept == [] and post.asked[1]["url"] == asr.DEEPINFRA_URL
+
+
+def test_every_cloud_out_hands_the_job_to_this_computer(speech):
+    speech[:] = [chunk(0, 2)]
+    slept = []
+    # Groq's limit, then DeepInfra's spent account: neither takes it, so the model here does (jobs.py), with no wait.
+    post = FakeGroq((429, {"retry-after": "900"}, b"{}"), (402, {}, b"{}"))
+    g = groq(post, sleep=slept.append, clock=lambda: 1000.0, backup="di_key_abcdefghijklmnop", here=True)
     with pytest.raises(asr.GroqLimited):
         g.transcribe(tone(3, []), None, "")
-    # Neither DeepInfra nor a wait: jobs.py recognizes it here (GroqLimited is a GroqUnreachable).
-    assert slept == [] and len(post.asked) == 1 and issubclass(asr.GroqLimited, asr.GroqUnreachable)
+    assert slept == [] and issubclass(asr.GroqLimited, asr.GroqUnreachable)
+    # No DeepInfra key at all: the same.
+    post = FakeGroq((429, {"retry-after": "900"}, b"{}"))
+    with pytest.raises(asr.GroqLimited):
+        groq(post, sleep=slept.append, clock=lambda: 1000.0, here=True).transcribe(tone(3, []), None, "")
+    assert len(post.asked) == 1
 
 
 def test_a_short_groq_limit_is_waited_for_with_the_local_model_here(speech):

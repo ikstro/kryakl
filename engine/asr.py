@@ -596,8 +596,8 @@ class GroqUnreachable(Exception):
 
 
 class GroqLimited(GroqUnreachable):
-    """Groq's limit is out for longer than GROQ_HAND_OVER and the local model is downloaded: jobs.py recognizes the
-    whole job here, before DeepInfra (paid, slower) and before waiting for Groq (2026-12-17, the owner)."""
+    """Groq's limit is out for longer than GROQ_HAND_OVER, DeepInfra did not take the piece (no key, refused, no
+    answer) and the local model is downloaded: jobs.py recognizes the whole job here instead of waiting (2026-12-17)."""
 
 
 def groq_post(key: str, fields: list[tuple[str, str]], audio_bytes: bytes, filename: str, mime: str, timeout: float = GROQ_TIMEOUT, url: str = GROQ_URL) -> tuple[int, dict, bytes]:
@@ -808,7 +808,7 @@ class GroqWhisper:
     def __init__(self, key: str, post=None, sleep=None, clock=None, on_wait=None, encode=None, backup: str = "", here: bool = False):
         import time as _time
 
-        # The local model is downloaded: a long limit hands the job to this computer (GroqLimited), not DeepInfra.
+        # The local model is downloaded: a long limit no cloud takes hands the job to this computer (GroqLimited).
         self._here = here
         self._key = key
         self._post = post
@@ -913,14 +913,16 @@ class GroqWhisper:
                 raise GroqRejected("Groq did not accept the saved key.")
             if status == 429:
                 wait = _retry_after(headers.get("retry-after"))
-                if wait > GROQ_HAND_OVER and self._here:
-                    log.info("groq: the limit is reached for %.0f s, this computer takes the job", wait)
-                    raise GroqLimited("Groq's free limit is out.")
                 if wait > GROQ_HAND_OVER and self._backup:
                     answer = self._deepinfra(fields, data, filename, mime)
                     if answer is not None:
                         log.info("groq: the limit is reached for %.0f s, the piece went to DeepInfra", wait)
                         return answer
+                # Every cloud out (2026-12-17, the owner: the model picked in settings comes after the cloud models):
+                # this computer takes the job when its model is downloaded, rather than waiting for Groq's limit.
+                if wait > GROQ_HAND_OVER and self._here:
+                    log.info("groq: the limit is reached for %.0f s and no cloud takes it, this computer takes the job", wait)
+                    raise GroqLimited("Groq's free limit is out.")
                 log.info("groq: the limit is reached, waiting %.0f s", wait)
                 self._wait(wait)
                 continue

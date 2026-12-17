@@ -32,7 +32,7 @@ export type Dictated = { text: string; language: string; cut: string[]; asked: n
 
 const segmentsOf = (heard: Heard): HeardSegment[] => heard.segments.map(s => ({ start: s.start, end: s.end, text: s.text, avgLogprob: s.avgLogprob, noSpeech: s.noSpeech }))
 
-export async function dictateByGroq(groq: Pick<Groq, 'transcribe'>, ask: DictateAsk): Promise<Dictated> {
+export async function dictateByGroq(groq: Groq, ask: DictateAsk): Promise<Dictated> {
   const own = ask.expected[0] ?? ''
   const only = ask.expected.length === 1 ? own : undefined
   const prompt = namesPrompt(ask.vocabulary.map(entry => entry.word))

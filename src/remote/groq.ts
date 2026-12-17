@@ -168,8 +168,6 @@ export type TranscribeAsk = {
   words?: boolean
   signal?: AbortSignal
   timeoutMs?: number
-  /** false: never the backup, as this computer takes over Groq's limit itself (its own model is here; 2026-12-17). */
-  backup?: boolean
 }
 
 /** What takes over when Groq cannot: the same jobs, asked the same way (a Groq client of DeepInfra). */
@@ -305,9 +303,9 @@ export class Groq implements RemoteChat {
   }
 
   /** When the first of `models` is free again (ms from now), 0 when one is free now or the backup takes the job. */
-  waitFor(models: readonly string[], backup = true): number {
+  waitFor(models: readonly string[]): number {
     const own = this.ownWait(models)
-    return own && backup && this.backup ? 0 : own
+    return own && this.backup ? 0 : own
   }
 
   /** This service's own wait for the first of `models`, the backup left out. */
@@ -335,12 +333,12 @@ export class Groq implements RemoteChat {
 
   /** Speech into text: the words, the language Whisper heard, and each segment with how sure it was; the backup's once Groq's limit is out. */
   async transcribe(ask: TranscribeAsk): Promise<Heard> {
-    const backup = ask.backup === false ? undefined : this.backup
+    const backup = this.backup
     if (backup && this.toBackup([ask.model])) return backup.transcribe(ask)
     try {
       return await this.ownTranscribe(ask)
     } catch (error) {
-      if (!backup || !isRemoteError(error) || error.fault !== 'limit') throw error
+      if (!backup || !this.handOver(error)) throw error
       this.o.say?.(`${ask.model} out, the phrase goes to the backup`)
       return backup.transcribe(ask)
     }

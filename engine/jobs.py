@@ -239,8 +239,8 @@ class Worker:
         key = self.settings.secret("groqKey")
         if not (self.settings["remoteTranscribe"] and key):
             return None
-        # Past Groq's limit (more than a minute) this computer takes the job when its model is downloaded (2026-12-17);
-        # else DeepInfra, Groq's paid backup, takes each piece; else Groq is waited for.
+        # Past Groq's limit (more than a minute) DeepInfra, Groq's paid backup, takes each piece; when it cannot, the
+        # model picked here takes the whole job once downloaded (2026-12-17); else Groq is waited for.
         here = asr.downloaded(self.entry("transcripts")[1]["model"])
         return asr.GroqWhisper(key, on_wait=on_wait, backup=self.settings.secret("deepinfraKey"), here=here)
 

@@ -1841,7 +1841,8 @@ function speechChoicePage(v: AppView, feature: Feature): HTMLElement[] {
   return [
     ...where,
     testOffer(v),
-    grp(t('models.speechWith', { name })),
+    // With the cloud on, the model picked here is the next after it (2026-12-17, the owner): the heading says so.
+    grp(t(groq ? 'models.speechAfterCloud' : 'models.speechWith', { name })),
     ...speechChoiceRows(v, feature),
     grp(t('models.options')),
     preferRow(v),

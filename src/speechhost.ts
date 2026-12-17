@@ -180,15 +180,6 @@ export class SpeechHost {
     return processorPreview(this.plan, this.service.health?.downloaded ?? [])
   }
 
-  /**
-   * Whether this computer can dictate right now with no download: the engine runs and has the plan's dictation
-   * model. Past Groq's limit it then types before DeepInfra, which is paid and slower (2026-12-17, the owner:
-   * "при окончании лимитов … распознавал на вишпер турбо локально").
-   */
-  get dictatesHere(): boolean {
-    return this.planned && (this.service.health?.downloaded ?? []).includes(this.plan.dictation.chosen.model)
-  }
-
   /** The engine is of 0.2 or later: it takes a plan and runs the speed test. */
   private get planned(): boolean {
     const [major = 0, minor = 0] = (this.service.health?.version ?? '0').split('.').map(Number)
