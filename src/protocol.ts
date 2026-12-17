@@ -437,7 +437,7 @@ export type ToView =
    * `session`: the engine's dictation heard while spoken (engine/stream.py), when the engine has them;
    * `expected`: the languages the person uses (their own, English, the others named); the phrase is one of them.
    */
-  | { type: 'dictation'; command: 'start' | 'stop' | 'cancel'; mode: DictationMode; key: string; session?: string; expected?: string[]; keep?: boolean; sound?: boolean; remote?: boolean }
+  | { type: 'dictation'; command: 'start' | 'stop' | 'cancel'; mode: DictationMode; key: string; session?: string; expected?: string[]; keep?: boolean; sound?: boolean; remote?: boolean; words?: boolean }
   /** The badge plays a sound: the text is typed (the start's sound it plays itself, as recording begins). */
   | { type: 'dictationSound'; sound: 'start' | 'done' }
   /** `note`: said in place of "Typed" (Fast translated it, the model too slow just now). */

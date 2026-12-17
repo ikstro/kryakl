@@ -19,6 +19,8 @@ describe('normalize', () => {
     expect(normalize({}).dictationPanel).toBe(true)
     expect(normalize({ dictationPanel: false }).dictationPanel).toBe(false)
     expect(normalize({ dictationPanel: 'no' }).dictationPanel).toBe(true)
+    expect(normalize({}).dictationWords).toBe(true)
+    expect(normalize({ dictationWords: false }).dictationWords).toBe(false)
   })
 
   test('keeps text editing off until it is turned on, with a known style and a short own instruction', () => {
