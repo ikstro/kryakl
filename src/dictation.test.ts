@@ -309,6 +309,8 @@ describe('the panel while a phrase is dictated', () => {
     }
     expect(await begun({})).toMatchObject({ command: 'start', keep: false, sound: false })
     expect(await begun({ capturing: () => true, sound: () => true })).toMatchObject({ command: 'start', keep: true, sound: true })
+    expect((await begun({})) as { words?: boolean }).not.toHaveProperty('words')
+    expect(await begun({ words: () => false })).toMatchObject({ command: 'start', words: false })
   })
 
   it('shows it for a phrase', async () => {

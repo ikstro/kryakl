@@ -84,6 +84,8 @@ export type DictationOptions = {
   space: () => boolean
   /** Whether a sound marks the recording's start and the typed text. */
   sound: () => boolean
+  /** The panel shows the words heard; off, only the wave. */
+  words?: () => boolean
   /** Whether this phrase is kept for a problem report, and the phrase kept with its sound (16-bit PCM at 16 kHz). */
   capturing: () => boolean
   captured: (phrase: Omit<Capture, 'id' | 'at' | 'seconds'>, pcm: Uint8Array) => void
@@ -258,7 +260,7 @@ export class Dictation {
     const keep = (!!session || remote) && (mode === 'type' || mode === 'english') && this.o.capturing()
     this.keeping = keep
     if (remote && this.o.remote) this.stream = this.o.remote.stream(expected, (heard, pending) => this.send({ type: 'dictationHeard', heard, pending }))
-    this.send({ type: 'dictation', command: 'start', mode, key, ...(session ? { session } : {}), expected, keep, sound: this.o.sound(), ...(remote ? { remote: true } : {}) })
+    this.send({ type: 'dictation', command: 'start', mode, key, ...(session ? { session } : {}), expected, keep, sound: this.o.sound(), ...(remote ? { remote: true } : {}), ...(this.o.words?.() === false ? { words: false } : {}) })
     globalShortcut.register('Escape', () => this.cancel())
   }
 

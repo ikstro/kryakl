@@ -1329,6 +1329,8 @@ export const en = {
   'dictate.againNote': 'repeats it where the cursor is',
   'dictate.panel': 'Show the panel while dictating',
   'dictate.panelNote': 'off: the red dot in the tray shows the recording; an error still comes up for a moment',
+  'dictate.words': 'Show the words as I speak',
+  'dictate.wordsNote': 'off: the panel shows only the wave of your voice and the time; the text is still typed where the cursor is',
   'dictate.escNote': 'The words appear as you speak. Esc cancels the phrase before it is typed.',
   'dictate.sound': 'Sounds at the start and when the text is typed',
   'dictate.soundNote': 'a quiet note as recording begins and another once the text is typed, for when you are not looking at the screen',

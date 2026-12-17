@@ -2340,6 +2340,7 @@ function voicePage(v: AppView): HTMLElement[] {
     keyRow('againKey', t('dictate.againKey'), t('dictate.againNote'), !k.again),
     keyRow('noteKey', t('dict.note'), t('dictate.noteNote'), !k.note),
     toggle(t('dictate.panel'), s.dictationPanel, dictationPanel => save({ dictationPanel }), t('dictate.panelNote')),
+    ...(s.dictationPanel ? [toggle(t('dictate.words'), s.dictationWords, dictationWords => save({ dictationWords }), t('dictate.wordsNote'))] : []),
     toggle(
       t('dictate.sound'),
       s.dictateSound,
