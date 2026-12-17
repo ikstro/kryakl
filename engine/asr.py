@@ -525,14 +525,14 @@ class Parakeet:
         if speech is None:
             return "", language or "", 0.0
         if PARAKEET_FLOOR is None:
-            return phantoms.pauses(str(self._model.recognize(speech)).strip()), language or "", 0.0
+            return phantoms.pauses(phantoms.hesitations(str(self._model.recognize(speech)).strip())), language or "", 0.0
         heard = self._model.with_timestamps().recognize(speech)
         logprobs = heard.logprobs or []
         mean = float(np.mean(logprobs)) if logprobs else 0.0
         if logprobs and mean < PARAKEET_FLOOR:
             log.info("parakeet: dropped %.1f s it was not sure of (%.2f)", len(speech) / RATE, mean)
             return "", language or "", 0.0
-        return phantoms.pauses(heard.text.strip()), language or "", 0.0
+        return phantoms.pauses(phantoms.hesitations(heard.text.strip())), language or "", 0.0
 
     def warm(self) -> None:
         if self._warm == self._key:

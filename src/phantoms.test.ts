@@ -38,7 +38,7 @@ describe('what Whisper writes where nobody spoke, in a dictated phrase', () => {
     expect(clean(said, heard)).toBe(written)
   })
 
-  it.each(['Спасибо.', 'Спасибо большое!', 'Thank you.', 'Дякую.', 'Спасибо за внимание.'])('thanks said are kept: %s', (said) => {
+  it.each(['Спасибо.', 'Спасибо большое!', 'Thank you.', 'Дякую.'])('thanks said are kept: %s', (said) => {
     expect(clean(said, heard)).toBe(said)
   })
 
@@ -169,5 +169,38 @@ describe('a sign-off in the middle of a dictated phrase (2026-12-16)', () => {
   })
   it('stays inside the person’s own sentence', () => {
     expect(cleanDictated('Продолжение следует читать во второй главе. Это важно.', {}).text).toBe('Продолжение следует читать во второй главе. Это важно.')
+  })
+})
+
+describe('a talk’s last words and hesitation sounds (2026-12-17: DeepInfra typed them)', () => {
+  it.each([
+    ['Сделаем так. Спасибо за внимание.', 'Сделаем так.'],
+    ['Спасибо за внимание.', ''],
+    ['Всем большое спасибо за ваше внимание!', ''],
+    ['Зроблю завтра. Дякую за увагу.', 'Зроблю завтра.'],
+    ['I will do it tomorrow. Thank you for your attention.', 'I will do it tomorrow.'],
+    ['Это всё. Спасибо за внимание. Нам в минус.', 'Это всё. Нам в минус.'],
+  ])('a talk’s thanks end no dictation, heard or not: %s', (said, written) => {
+    expect(cleanDictated(said, {}).text).toBe(written)
+  })
+
+  it('a plain thanks heard as speech stays, with no measures of the sound', () => {
+    expect(cleanDictated('Посмотри, пожалуйста. Спасибо.', {}).text).toBe('Посмотри, пожалуйста. Спасибо.')
+  })
+
+  it.each([
+    ['Э-э, я думаю, что да.', 'Я думаю, что да.'],
+    ['Привет. Эм, как дела?', 'Привет. Как дела?'],
+    ['Я думаю, э-э, что да.', 'Я думаю, что да.'],
+    ['Ну, ммм, давай.', 'Ну, давай.'],
+    ['Думаю, эм.', 'Думаю.'],
+    ['Um, I think so.', 'I think so.'],
+    ['Е-е, зроблю.', 'Зроблю.'],
+  ])('hesitation sounds go: %s', (said, written) => {
+    expect(cleanDictated(said, {}).text).toBe(written)
+  })
+
+  it.each(['Это её дело, ее нет.', 'Хм, странно.', 'Hmm, odd.', 'Ну, давай.', 'Эмма придёт.', 'Это мой эмэйл.', 'В какой-то момент... Я увидел'])('words stay: %s', (said) => {
+    expect(cleanDictated(said, {}).text).toBe(said)
   })
 })

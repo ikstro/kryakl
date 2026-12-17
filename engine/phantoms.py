@@ -8,17 +8,19 @@ Three kinds, each cut on its own terms:
 - credits ("Субтитры сделал DimaTorzok", "Редактор субтитров А.Синецкая",
   "Subtitles by the Amara.org community"): nobody says them; cut wherever they are.
 - sign-offs of a video ("Спасибо за просмотр!", "Продолжение следует...",
-  "Подписывайтесь на канал", "Thanks for watching!"): at the end of the text or as
+  "Подписывайтесь на канал", "Thanks for watching!", a talk's "Спасибо за внимание"): at the end of the text or as
   all of it. A dictation never ends so, so there they are cut always; in a
   recording someone may say them, so only when the sound does not carry them
   (`Sound.weak`) or there is more text than sound (`Sound.too_fast`).
-- thanks ("Спасибо.", "Thank you.", "Спасибо за внимание."): people say them all
+- thanks ("Спасибо.", "Thank you."): people say them all
   the time, so only when they are all of the text and the sound does not carry it;
   in dictation also at the end of a longer text when the last of two or more pieces
   Whisper heard does not carry it (`Sound.end_weak`; Groq wrote "…сделать. Спасибо."
   over a phrase's trailing silence, 2026-11-23).
 - murmurs ("you"): a lone word Whisper writes for a breath; all of a dictated phrase,
   always cut; in a recording only when the sound does not carry it.
+- hesitations ("Э-э", "Эм", "um"): sounds, not words; cut wherever they stand in a
+  dictated phrase (`hesitations`), never in a recording, which keeps what was said.
 
 The thresholds are first guesses, to be tuned on the owner's recordings (bench.py):
 the app log counts every cut (never its words).
@@ -61,27 +63,29 @@ SIGN_OFFS = [re.compile(p) for p in (
     r"(?:и )?подпишись на (?:наш |мой )?канал",
     r"(?:ставьте|ставим) лайк(?:и)?(?: и подписывайтесь на (?:наш |мой )?канал)?",
     r"до (?:встречи|скорой встречи) в (?:следующем|новом) (?:видео|выпуске)",
+    # A talk's last words, not a dictation's (2026-12-17, the owner: DeepInfra typed them, which says nothing of
+    # its sound, so `end_weak` could not hold them back as thanks).
+    r"(?:всем )?(?:большое )?спасибо (?:вам )?за (?:ваше )?внимание",
     # uk
     r"(?:всім )?дякую за перегляд",
     r"далі буде",
     r"продовження (?:буде|слідує)",
     r"(?:і )?підписуй(?:те)?с[ья] на (?:наш |мій )?канал",
     r"(?:ставте|ставимо) лайк(?:и)?(?: і підписуйтеся на канал)?",
+    r"(?:всім )?(?:щиро )?дякую (?:вам )?за (?:вашу )?увагу",
     # en
     r"(?:thank you|thanks)(?: (?:so|very) much)? for watching",
     r"(?:please )?(?:like and )?subscribe(?: to (?:my|our|the) channel)?",
     r"see you in the next (?:video|one|episode)",
     r"to be continued",
+    r"(?:thank you|thanks)(?: (?:so|very) much)? for your attention",
 )]
 
 THANKS = [re.compile(p) for p in (
     r"(?:большое )?спасибо(?: большое| вам)?",
-    r"спасибо за внимание",
     r"(?:щиро )?дякую(?: вам)?",
-    r"дякую за увагу",
     r"thank you(?: (?:so|very) much)?",
     r"thanks(?: a lot)?",
-    r"thank you for your attention",
 )]
 
 # What Whisper writes for a breath or a murmur it could not read: never a dictated phrase on its
@@ -190,6 +194,8 @@ def _without(text: str, spans: list[tuple[int, int]]) -> str:
 
 def clean(text: str, sound: Sound, dictation: bool) -> str:
     """The text without what Whisper made up (see the module's note)."""
+    if dictation:
+        text = hesitations(text)
     spans = phantoms(text, sound, dictation)
     if not spans:
         return text
@@ -238,6 +244,37 @@ def pauses(text: str) -> str:
     if mended:
         log.info("a pause was not a mark: %d ellipsis(es) a sentence went on after", mended)
     return out.strip()
+
+
+# Hesitation sounds Whisper sometimes writes in a dictated phrase (2026-12-17, the owner: "слова-паразиты"):
+# sounds only, never a word that means something ("ну", "типа", "как бы" are Text editing's to drop);
+# "ее" is "её" without its dots and "хм", "hmm" are written on purpose, so they stay.
+_HESITATION = re.compile(
+    r"(?<!\w)(?:э+(?:-э+)+|э{2,}|эм+|э-м+|м-м+|м{3,}|е-е+(?:-е+)*|uh+|uhm+|um+|erm+|ehm+)(?!\w)[,.…]*\s*",
+    re.IGNORECASE,
+)
+
+
+def hesitations(text: str) -> str:
+    """A dictated text without the hesitation sounds Whisper wrote ("Э-э, я думаю" → "Я думаю")."""
+    found = list(_HESITATION.finditer(text))
+    if not found:
+        return text
+    out, at = "", 0
+    for m in found:
+        out += text[at:m.start()]
+        at = m.end()
+        # A sentence the sound opened opens with its next word, in a capital.
+        if at < len(text) and re.search(r"(?:^|[.!?…])\s*$", out) and text[at].islower():
+            text = text[:at] + text[at].upper() + text[at + 1:]
+    out += text[at:]
+    out = re.sub(r"\s+([,.!?…;:])", r"\1", " ".join(out.split())).strip(" ,;:—-")
+    # "Думаю, эм.": the sentence's own end mark stays.
+    mark = re.search(r"[.!?…]+$", text.rstrip())
+    if out and mark and not re.search(r"[.!?…]$", out):
+        out += mark.group()
+    log.info("hesitation sounds cut: %d", len(found))
+    return out
 
 
 def open_ended(text: str) -> str:
