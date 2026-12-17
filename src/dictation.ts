@@ -276,7 +276,7 @@ export class Dictation {
     this.height = this.asked = BADGE.min
     this.tucked = !this.o.panel()
     if (this.tucked) log('badge: not shown, as the setting says')
-    else this.present(badge, remote ? `by Groq, preview ${session ? 'yes' : 'no'}` : `session ${session ? 'yes' : 'no'}${this.resting ? ', here while Groq\'s limit is out' : ''}`)
+    else this.present(badge, remote ? `by ${this.engineName(true)}, preview ${session ? 'yes' : 'no'}` : `session ${session ? 'yes' : 'no'}${this.resting ? ', here while Groq\'s limit is out' : ''}`)
     // Kept for a report only when the person turned that on, and only a phrase that is typed (never a note or practice).
     const keep = (!!session || remote) && (mode === 'type' || mode === 'english') && this.o.capturing()
     this.keeping = keep

@@ -15,6 +15,7 @@
 // where a phrase Groq could not take goes (dictation.ts).
 
 import { wavOf } from '../dictcapture'
+import { ownSentences } from './background'
 import { lift } from './lift'
 import { cleanDictated, joinedPieces, openEnded, type HeardSegment } from '../phantoms'
 import { correct } from '../vocabcorrect'
@@ -57,6 +58,8 @@ export class GroqStream {
   private asked = 0
   private sent = 0
   private by: string | undefined
+  /** The person's voice in this phrase so far: its loudest sentence, in dBFS as recorded (background.ts). */
+  private voice = -Infinity
   private waiting = 0
   private chain: Promise<void> = Promise.resolve()
   private failure: unknown
@@ -145,6 +148,13 @@ export class GroqStream {
       this.spoken = heard.language && this.ask.expected.includes(heard.language) ? heard.language : ''
       this.language = this.spoken || this.own || undefined
     } else if (!this.spoken && heard.language && this.ask.expected.includes(heard.language)) this.spoken = heard.language
+    // Talk far behind the voice (a radio in the next room, raised with the phrase): its sentences go (background.ts).
+    const own = ownSentences(piece.pcm, heard.segments, this.voice)
+    this.voice = own.voice
+    if (own.dropped) {
+      heard = { ...heard, text: own.kept.map(s => s.text.trim()).filter(Boolean).join(' '), segments: own.kept }
+      this.cut.push(...Array.from({ length: own.dropped }, () => 'background'))
+    }
     const clean = cleanDictated(heard.text, { segments: segmentsOf(heard), seconds: heard.seconds })
     this.cut.push(...clean.cut)
     if (clean.text) this.texts.push(clean.text)
