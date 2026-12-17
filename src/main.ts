@@ -2148,15 +2148,6 @@ const remoteLlm = (): boolean => settings.remote.llm && groqKey()
 const remoteDictate = (): boolean => settings.remote.dictate && groqKey()
 /** Recordings and meetings go to Groq, by the speech engine (it holds the key in memory only). */
 const remoteTranscribe = (): boolean => settings.remote.transcribe && groqKey()
-/**
- * This computer's graphics card dictates quicker than the backup cloud answers (2026-12-17, the owner's RTX 2080
- * SUPER: Whisper turbo 0.2–0.3 s a phrase, DeepInfra 1.5–3 s): the dictation model planned here is on the card,
- * downloaded, and a phrase takes it a second at most.
- */
-function cardDictates(): boolean {
-  const here = speech.plan.dictation.chosen
-  return here.device === 'cuda' && here.downloaded && !here.why && here.estimate <= 1
-}
 /** A screenshot's text is read by Groq's vision model, Windows' reader standing by. */
 const remoteScreen = (): boolean => settings.remote.screen && groqKey()
 
@@ -4466,7 +4457,7 @@ function setUpSpeechEngine(): void {
     ...(TEST_HOME ? { testHome: TEST_HOME } : {}),
     settings: () => settings,
     // Groq's key goes to the engine only while recordings go to Groq.
-    secrets: () => ({ hfToken: keys?.get('huggingface') ?? '', groqKey: remoteTranscribe() ? (keys.get('groq') ?? '') : '', deepinfraKey: remoteTranscribe() ? (keys.get('deepinfra') ?? '') : '' }),
+    secrets: () => ({ hfToken: keys?.get('huggingface') ?? '', groqKey: remoteTranscribe() ? (keys.get('groq') ?? '') : '', deepinfraKey: '' }),
     remoteTranscribe,
     remoteDictate,
     onChange: () => {
@@ -4507,10 +4498,9 @@ function setUpSpeechEngine(): void {
     },
     remote: {
       on: remoteDictate,
-      // Groq's limit out: where this computer's graphics card dictates (a phrase in a fraction of a second), it goes
-      // next and the backup cloud is left for a phrase it cannot take (2026-12-17: DeepInfra took 1.5–3 s a phrase).
-      waits: () => (cardDictates() ? groq.ownWait([GROQ_SPEECH.dictation]) : groq.waitFor([GROQ_SPEECH.dictation])),
-      by: () => groq.goesTo([GROQ_SPEECH.dictation]),
+      // Groq's limit out: this computer hears the phrase from its start (2026-12-17, the owner: no DeepInfra for speech).
+      waits: () => groq.ownWait([GROQ_SPEECH.dictation]),
+      by: () => 'Groq',
       hear: async (audio, mime, seconds, expected, signal) => {
         const began = Date.now()
         try {

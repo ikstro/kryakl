@@ -127,8 +127,8 @@ describe('Groq.ask requests', () => {
     tried.length = 0
     await groq.ask('translate', ask)
     expect(tried[0]).toBe(second)
-    expect(groq.waitFor([first])).toBe(60_000)
-    expect(groq.waitFor([first, second])).toBe(0)
+    expect(groq.ownWait([first])).toBe(60_000)
+    expect(groq.ownWait([first, second])).toBe(0)
   })
 
   test('a 413 is a limit too, so the next model may take it', async () => {
@@ -268,23 +268,12 @@ describe('DeepInfra after Groq', () => {
 
   const audio = { model: 'whisper-large-v3', audio: new Uint8Array([1, 2, 3]), mime: 'audio/wav', name: 'a.wav', seconds: 4 }
 
-  test('a phrase Groq has no room for goes to DeepInfra, by its own model name', async () => {
-    let model = ''
-    const { groq, deepUsage, urls } = pair(
-      async () => limit('900'),
-      async (_url, init) => ((model = String((init.body as FormData).get('model'))), new Response(heardBody, { status: 200 })),
-    )
-    const heard = await groq.transcribe(audio)
-    expect(heard.text).toBe('привет')
-    expect(heard.by).toBe('DeepInfra')
-    expect(model).toBe('openai/whisper-large-v3')
-    expect(urls[1]).toBe('https://api.deepinfra.com/v1/openai/audio/transcriptions')
-    // DeepInfra bills what was sent, not ten seconds at the least.
-    expect(deepUsage.view(['whisper-large-v3'])[0]?.day.seconds).toBe(4)
-    // Groq known to be out: the next phrase goes straight to DeepInfra, and dictation does not wait.
-    expect(groq.waitFor(['whisper-large-v3'])).toBe(0)
-    await groq.transcribe(audio)
-    expect(urls.filter(u => u.includes('groq'))).toHaveLength(1)
+  test('a phrase Groq has no room for never goes to DeepInfra: this computer is next (2026-12-17)', async () => {
+    const { groq, urls } = pair(async () => limit('900'), async () => new Response(heardBody, { status: 200 }))
+    expect((await groq.transcribe(audio).catch(e => e)).fault).toBe('limit')
+    expect(urls.every(u => u.includes('groq'))).toBe(true)
+    // Dictation is told Groq's own wait, so the next phrase goes to this computer from its start.
+    expect(groq.ownWait(['whisper-large-v3'])).toBeGreaterThan(0)
   })
 
   test('a short Groq limit is waited for, never handed over', async () => {
@@ -297,7 +286,7 @@ describe('DeepInfra after Groq', () => {
   test('no DeepInfra key: Groq\'s limit is a limit fault as before, and dictation waits', async () => {
     const { groq } = pair(async () => limit('900'), async () => new Response(heardBody, { status: 200 }), () => undefined)
     expect((await groq.transcribe(audio).catch(e => e)).fault).toBe('limit')
-    expect(groq.waitFor(['whisper-large-v3'])).toBeGreaterThan(0)
+    expect(groq.ownWait(['whisper-large-v3'])).toBeGreaterThan(0)
   })
 
   test('texts go to DeepInfra\'s gpt-oss-120b, with the standard reasoning switch alone', async () => {
@@ -314,6 +303,6 @@ describe('DeepInfra after Groq', () => {
 
   test('a spent DeepInfra account is a key fault', async () => {
     const { groq } = pair(async () => limit('900'), async () => new Response('', { status: 402 }))
-    expect((await groq.transcribe(audio).catch(e => e)).fault).toBe('key')
+    expect((await groq.ask('translate', ask).catch(e => e)).fault).toBe('key')
   })
 })

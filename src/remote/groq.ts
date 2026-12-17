@@ -80,19 +80,15 @@ export const GROQ: Service = {
 }
 
 /**
- * DeepInfra (deepinfra.com, paid by the use, no free day): the same Whisper and gpt-oss-120b as Groq, so the
- * same words and answers. $0.0002 a minute of sound for Whisper turbo (2026-12-16), "zero retention".
- * Dictation keeps large-v3 (2026-12-16): on read clips turbo was as good (8.5/6.2/5.5 % against 8.5/5.6/5.9),
- * but the owner's own phrases on turbo came out clearly worse, so it went back the same hour.
+ * DeepInfra (deepinfra.com, paid by the use, no free day): the same gpt-oss-120b as Groq, so the same answers,
+ * "zero retention". Texts only since 2026-12-17 (the owner: "DeepInfra вообще убрать", this computer's Whisper
+ * turbo being much quicker): its Whisper took 1.2–3 s a phrase and wrote subtitle credits over his words, so
+ * speech goes Groq, then the model picked here.
  */
-const DEEPINFRA_SPEECH: Readonly<Record<string, string>> = {
-  'whisper-large-v3': 'openai/whisper-large-v3',
-  'whisper-large-v3-turbo': 'openai/whisper-large-v3-turbo',
-}
 export const DEEPINFRA: Service = {
   name: 'DeepInfra',
   base: `https://${DEEPINFRA_HOST}/v1/openai`,
-  model: m => DEEPINFRA_SPEECH[m] ?? (m === 'openai/gpt-oss-120b' ? m : undefined),
+  model: m => (m === 'openai/gpt-oss-120b' ? m : undefined),
   chat: { translate: ['openai/gpt-oss-120b'], check: ['openai/gpt-oss-120b'], talk: ['openai/gpt-oss-120b'], edit: ['openai/gpt-oss-120b'] },
   leastSeconds: 0,
   groqReasoning: false,
@@ -171,7 +167,7 @@ export type TranscribeAsk = {
 }
 
 /** What takes over when Groq cannot: the same jobs, asked the same way (a Groq client of DeepInfra). */
-export type Backup = Pick<Groq, 'ready' | 'waitFor' | 'transcribe' | 'ask' | 'readImage' | 'reads'>
+export type Backup = Pick<Groq, 'ready' | 'ask' | 'readImage' | 'reads'>
 
 export type GroqOptions = {
   key: () => string | undefined
@@ -305,18 +301,7 @@ export class Groq implements RemoteChat {
     return isRemoteError(error) && error.fault === 'limit' && !!this.backup
   }
 
-  /** The service a job on `models` goes to now: this one, or its backup once this one's limit is out for longer than a short wait. */
-  goesTo(models: readonly string[]): Service['name'] {
-    return this.toBackup(models) ? 'DeepInfra' : this.service.name
-  }
-
-  /** When the first of `models` is free again (ms from now), 0 when one is free now or the backup takes the job. */
-  waitFor(models: readonly string[]): number {
-    const own = this.ownWait(models)
-    return own && this.backup ? 0 : own
-  }
-
-  /** This service's own wait for the first of `models`, the backup left out. */
+  /** When the first of `models` is free again (ms from now), 0 when one is free now; the backup left out. */
   ownWait(models: readonly string[]): number {
     const now = this.now()
     let soonest = Infinity
@@ -339,20 +324,8 @@ export class Groq implements RemoteChat {
     }
   }
 
-  /** Speech into text: the words, the language Whisper heard, and each segment with how sure it was; the backup's once Groq's limit is out. */
+  /** Speech into text: the words, the language Whisper heard, and each segment with how sure it was. Never the backup's (2026-12-17): past Groq's limit this computer hears it. */
   async transcribe(ask: TranscribeAsk): Promise<Heard> {
-    const backup = this.backup
-    if (backup && this.toBackup([ask.model])) return backup.transcribe(ask)
-    try {
-      return await this.ownTranscribe(ask)
-    } catch (error) {
-      if (!backup || !this.handOver(error)) throw error
-      this.o.say?.(`${ask.model} out, the phrase goes to the backup`)
-      return backup.transcribe(ask)
-    }
-  }
-
-  private async ownTranscribe(ask: TranscribeAsk): Promise<Heard> {
     if (!ask.audio.byteLength) throw new Error('No sound was recorded.')
     if (ask.audio.byteLength > MAX_AUDIO_BYTES) throw new Error(`The recording is too long for one request to ${this.service.name}.`)
     const model = this.service.model(ask.model)

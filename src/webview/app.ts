@@ -1882,7 +1882,7 @@ function speechChoicePage(v: AppView, feature: Feature): HTMLElement[] {
       t(feature === 'dictation' ? 'models.speechGroqDictate' : 'models.speechGroqTranscribe'),
       t('models.groqNote', { what: t('models.groqSound') }),
     ]),
-    groq ? aside('info', t(v.keys.deepinfra.set ? 'models.groqStandbyDi' : 'models.groqStandby')) : null,
+    groq ? aside('info', t('models.groqStandby')) : null,
   ].filter((n): n is HTMLElement => n !== null)
   // engineRows takes the feature's English id and words the offer itself (speech.ts).
   const offer = engineRows(v, feature === 'transcripts' ? 'Transcribe' : groqDictate(v) ? 'Notes' : 'Dictate')
