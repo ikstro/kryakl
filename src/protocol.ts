@@ -15,6 +15,7 @@ import type { Choice, Feature, FeaturePlan, SpeechPlan } from './speechplan'
 import type { SpeechHealth, SpeechResult, SpeechServiceState } from './speechservice'
 import type { TalkState, TalkTurn } from './talk'
 import type { TalkRecord, TalkSummary } from './talks'
+import type { TextLine } from './translate'
 import type { TranslationEntry } from './translationlog'
 import type { TranslatorState } from './translator'
 import type { MistakeEntry } from './mistakes'
@@ -452,6 +453,8 @@ export type ToView =
   | { type: 'dictationRest' }
   /** Kryakl's menu on one key: what it draws now. */
   | { type: 'menu'; view: MenuView }
+  /** The translation over the selection: what it draws now; none when it is put away. */
+  | { type: 'tip'; view: TipView | null }
   /** A screenshot: this monitor as it was at the press, in its physical pixels (`rgba`, handed over to the page), how wide the window is in CSS pixels, and the windows on it, the top one first; `video`: opened to record; `quick`: only for the text in a frame. */
   | { type: 'shotFrame'; width: number; height: number; cssWidth: number; rgba: Uint8Array; windows: ShotTarget[]; style: ShotStyle; tool: Tool | ''; video: boolean; quick: boolean; sound: VideoSound; effects: VideoEffects; shutter: boolean; cursor?: ShotPointer; cursorOn: boolean; take?: number; dim?: boolean; stitched?: boolean; frame?: Box }
   /** The parts the program names there, the narrowest first, as panels of that window. */
@@ -509,6 +512,14 @@ export type RecordAction = 'stop' | 'cancel' | 'open' | 'folder' | 'copy' | 'del
 
 /** The menu on one key: its groups of items by letter and name, the one lit, and the one just picked (-1 for none); both count through all the groups. */
 export type MenuView = { groups: { letter: string; label: string }[][]; lit: number; fired: number }
+
+/**
+ * The translation over the selection (tipwindow.ts): its sentences as they come,
+ * Fast's draft first while a model or Groq improves it, or none yet (`waiting`);
+ * `groq`: Groq translated it; `note`: Fast stood in, and why ('' for none);
+ * `cut`: only the start of a long selection was translated.
+ */
+export type TipView = { lines: TextLine[]; waiting: boolean; note: string; cut: boolean }
 
 export type ToHost =
   | { type: 'lookup'; word: string }
@@ -586,6 +597,9 @@ export type ToHost =
   | { type: 'menuHeight'; px: number }
   | { type: 'menuHover'; index: number }
   | { type: 'menuPick'; index: number }
+  // The translation over the selection (tipwindow.ts): its page is ready; what it shows is this big, in CSS pixels.
+  | { type: 'tipReady' }
+  | { type: 'tipSize'; width: number; height: number }
   // A screenshot (shotwindow.ts): its page is ready; it has drawn the frozen screen; a frame was begun on it; Esc; the look of what is drawn; the finished picture, as a PNG, and what to do with it.
   | { type: 'shotReady' }
   | { type: 'shotShown' }

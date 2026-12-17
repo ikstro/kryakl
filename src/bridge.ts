@@ -9,9 +9,19 @@ import * as path from 'node:path'
 
 import type { HostCall, ToHost } from './protocol'
 
-export type Page = 'app' | 'card' | 'dictation' | 'talk' | 'menu' | 'shot' | 'shots' | 'record' | 'other'
+export type Page = 'app' | 'card' | 'dictation' | 'talk' | 'menu' | 'tip' | 'shot' | 'shots' | 'record' | 'other'
 
-const PAGES: Record<string, Page> = { 'app.html': 'app', 'card.html': 'card', 'dictation.html': 'dictation', 'talk.html': 'talk', 'menu.html': 'menu', 'shot.html': 'shot', 'shots.html': 'shots', 'record.html': 'record' }
+const PAGES: Record<string, Page> = {
+  'app.html': 'app',
+  'card.html': 'card',
+  'dictation.html': 'dictation',
+  'talk.html': 'talk',
+  'menu.html': 'menu',
+  'tip.html': 'tip',
+  'shot.html': 'shot',
+  'shots.html': 'shots',
+  'record.html': 'record',
+}
 
 /** The page a window shows, by its file (media/<page>.html, with or without a query); 'other' for anything else. */
 export function pageOf(url: string): Page {
@@ -103,6 +113,9 @@ const TALK_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>([
 /** Messages only the menu on one key sends, and the only ones it may: it is drawn over any program, so it asks for nothing but its own items. */
 const MENU_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>(['menuReady', 'menuHeight', 'menuHover', 'menuPick'])
 
+/** Messages only the translation over the selection sends, and the only ones it may: it shows text from any program, and only says it is ready and how big it is. */
+const TIP_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>(['tipReady', 'tipSize'])
+
 /** Messages only a screenshot's page sends, and the only ones it may: it holds a picture of the whole screen, and asks for nothing but to hand over what the person made of it. */
 const SHOT_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>(['shotReady', 'shotShown', 'shotBegan', 'shotHover', 'shotCancel', 'shotEffects', 'shotDone', 'shotRecord', 'shotSound', 'shotProbe', 'shotSpan', 'shotCursor', 'shotKeep'])
 
@@ -124,6 +137,8 @@ export function messageAllowed(page: Page, type: string): boolean {
   if (page === 'record') return false
   if (MENU_ONLY.has(type as ToHost['type'])) return page === 'menu'
   if (page === 'menu') return false
+  if (TIP_ONLY.has(type as ToHost['type'])) return page === 'tip'
+  if (page === 'tip') return false
   if (TALK_ONLY.has(type as ToHost['type'])) return page === 'talk'
   // A phrase's sound for a problem report comes from the badge that recorded it, and from no other page.
   if (type === 'dictationKept' || type === 'dictationPcm') return page === 'dictation'

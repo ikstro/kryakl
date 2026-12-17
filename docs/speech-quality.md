@@ -513,3 +513,67 @@ phrase, 30 phrases a language, clean, fan
 Groq spent: groq:whisper-large-v3-turbo 180 requests, 2139 s billed
 
 Groq against local turbo, 2026-11-23 (the three tables above, the same 180 phrases each: FLEURS ru, uk, en, 30 a language, clean and fan; names hint as the app gives it). Local turbo ran on this computer's GTX 1660 Ti in int8_float16 (the format the plan takes there), not the RTX 2080 SUPER. Groq went through `quality/groqrec.py` the way the app's dictation asks it (WAV, no language set for several, asked again in the person's own when heard as another, phantoms cut); its seconds are the round trip with the 3.1 s pacing left out. The same sets were run once before, with the pacing counted in the time: the same words, so each Groq model spent twice: 364 and 360 requests, 4318 and 4278 billed seconds of the day's 28,800.
+
+## 2026-11-29: шумодав перед распознаванием
+
+**Зачем.** Владелец часто диктует в шумной комнате и попросил шумодав. В ноябре шумодав Chromium стоил слов (2026-11-10), но шумные условия тогда отдельно не смотрели. Проверено, помогает ли чистка звука до распознавания там, где шумно.
+
+**Как мерили.** Ноутбук владельца (GTX 1660 Ti), коммит 736ee1a, `engine/quality/denoise.py`. 40 фраз FLEURS на язык (ru, uk, en) в четырёх условиях: чисто, вентилятор (`fan`, 10 дБ под голосом), гомон людей вокруг (`babble`, 5 дБ под голосом) и новое условие `music`: песня с вокалом, 10 дБ под голосом (шесть песен Jamendo с Internet Archive, CC BY 3.0, две на русском, четыре на английском; `quality/music.py`). Каждую фразу сохранили, почистили и распознали так же, как стенд распознаёт обычную (`--set quality.conditions.DENOISED=<имя>`). Шумодавы:
+
+- **webrtc**: шумодав WebRTC (тот, что включает `noiseSuppression` в Chromium), сборка livekit;
+- **rnnoise**: RNNoise (Xiph), маленькая сеть для звонков;
+- **dfn3**: DeepFilterNet3, самый сильный из трёх; **dfn3-lifted**: он же после подъёма тихой фразы до −25 дБ (без подъёма он целиком глушил тихую речь, 155 фраз не записаны).
+
+Whisper turbo на карте (int8_float16, как на этом ноутбуке), доля неверных слов на сотню; `input` — без шумодава:
+
+| | input | webrtc | rnnoise | dfn3 | dfn3-lifted |
+|---|---|---|---|---|---|
+| clean ru | 4.6 | 4.4 | 4.8 | 15.6 | 4.8 |
+| clean uk | 8.9 | 9.2 | 14.6 | 31.3 | 11.8 |
+| clean en | 6.8 | 7.0 | 13.2 | 65.8 | 11.6 |
+| **clean** | 6.7 | 6.8 | 10.8 | 38.6 | 9.4 |
+| fan ru | 6.4 | 5.8 | 6.7 | 17.6 | 5.5 |
+| fan uk | 10.8 | 12.8 | 17.0 | 32.1 | 13.5 |
+| fan en | 5.7 | 7.7 | 14.2 | 66.4 | 10.9 |
+| **fan** | 7.5 | 8.6 | 12.6 | 39.7 | 9.9 |
+| babble ru | 21.0 | 23.8 | 80.1 | 43.8 | 40.3 |
+| babble uk | 24.6 | 25.8 | 84.2 | 58.7 | 50.4 |
+| babble en | 21.5 | 23.8 | 69.5 | 78.6 | 38.7 |
+| **babble** | 22.3 | 24.4 | 77.5 | 61.0 | 42.8 |
+| music ru | 8.6 | 7.1 | 36.8 | 23.8 | 12.1 |
+| music uk | 14.9 | 15.9 | 41.4 | 40.0 | 22.7 |
+| music en | 8.9 | 11.2 | 27.5 | 68.6 | 14.4 |
+| **music** | 10.6 | 11.3 | 34.8 | 45.0 | 16.2 |
+| **noise, all** | 13.5 | 14.8 | 41.6 | 48.6 | 23.0 |
+| phrases lost | 4 | 3 | 33 | 155 | 8 |
+| wrong language | 1 | 1 | 10 | 9 | 3 |
+
+Parakeet на процессоре (RNNoise не мерили: на turbo он выбыл):
+
+| | input | webrtc | dfn3 | dfn3-lifted |
+|---|---|---|---|---|
+| clean ru | 5.9 | 5.3 | 16.6 | 6.8 |
+| clean uk | 14.2 | 17.2 | 32.1 | 15.8 |
+| clean en | 10.5 | 11.1 | 67.1 | 14.4 |
+| **clean** | 10.1 | 11.0 | 39.6 | 12.3 |
+| fan ru | 9.5 | 7.5 | 19.3 | 8.2 |
+| fan uk | 18.0 | 20.4 | 33.8 | 18.9 |
+| fan en | 11.8 | 10.4 | 67.3 | 15.6 |
+| **fan** | 12.9 | 12.5 | 41.1 | 14.1 |
+| babble ru | 35.0 | 39.5 | 58.7 | 57.3 |
+| babble uk | 53.7 | 61.8 | 78.3 | 78.3 |
+| babble en | 53.4 | 60.6 | 88.2 | 64.8 |
+| **babble** | 47.3 | 53.9 | 75.4 | 66.4 |
+| music ru | 10.4 | 11.6 | 29.6 | 17.5 |
+| music uk | 23.8 | 27.0 | 45.1 | 34.2 |
+| music en | 16.9 | 16.3 | 72.5 | 26.2 |
+| **music** | 16.8 | 18.0 | 49.9 | 25.7 |
+| **noise, all** | 25.7 | 28.1 | 55.5 | 35.4 |
+| phrases lost | 34 | 50 | 198 | 66 |
+| wrong language | 2 | 2 | 1 | 2 |
+
+**Итог.** Ни один шумодав не помог ни одной модели. Ближе всех WebRTC: turbo в шуме 14,8 против 13,5, Parakeet 28,1 против 25,7. Выигрыш только в одной клетке, Parakeet на вентиляторе (12,5 против 12,9), и он в пределах разброса. Хуже всего чистка там, где шум — это голоса: гомон и песня. Шумодав не отличает чужой голос от вашего и режет оба. Whisper учился на шумном звуке, и почищенный звук ему незнаком. Переключателя нет, правило 2026-11-10 стоит.
+
+**Что помогает в шумной комнате.** Модель важнее чистки: при голосах вокруг turbo ошибается в 22 % слов, Parakeet в 47 %; при песне 10,6 против 16,8. Плеер, который сам приглушается на время фразы (настройка «Звук других программ», тот же день), убирает песню совсем.
+
+**Чего замер не знает.** Шум подмешан, а не записан в комнате. Песня на 10 дБ тише голоса: громче она не мерилась. Хватит десяти фраз владельца, прочитанных в его комнате, чтобы это проверить.

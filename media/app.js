@@ -1427,6 +1427,15 @@
     "dictate.escNote": "The words appear as you speak. Esc cancels the phrase before it is typed.",
     "dictate.sound": "Sounds at the start and when the text is typed",
     "dictate.soundNote": "a quiet note as recording begins and another once the text is typed, for when you are not looking at the screen",
+    "dictate.others": "Other programs' sound while you dictate",
+    "dictate.othersKeep": "Leave as it is",
+    "dictate.othersKeepNote": "music in the room reaches the microphone, and its words may be typed",
+    "dictate.othersLower": "Lower",
+    "dictate.othersLowerNote": "every program goes down to a fifth of its volume and comes back at the key; a program in a call and a screen recording with sound are left alone",
+    "dictate.othersMute": "Mute",
+    "dictate.othersMuteNote": "every program is silent until the key; a program in a call and a screen recording with sound are left alone",
+    "dictate.othersPause": "Pause the player",
+    "dictate.othersPauseNote": "players in Windows' volume panel (Spotify, a video in the browser) pause and play on after the phrase; other programs are lowered",
     "typed.title": "The typed text",
     "typed.titleNote": "the space after a phrase, the full stop, the letter \u0451",
     "typed.space": "A space after each phrase",
@@ -1831,6 +1840,12 @@
     "act.listenNote": "the English is read aloud, the translation under it",
     "act.inPlace": "Replace with translation",
     "act.inPlaceNote": "no window, right in the text",
+    "tip.title": "Translate in a tooltip",
+    "tip.note": "Select text with the mouse while holding {key}: the translation shows above it when you let go",
+    "tip.key": "Key to hold",
+    "tip.keyNote": "while the mouse selects; it translates with the same model as Translate",
+    "tip.withMouse": "+ select",
+    "tip.cut": "Only the beginning is translated",
     "act.selected": "Selected text",
     "act.screen": "Text on the screen",
     "act.screenNote": "draw a box around the text",
@@ -3204,6 +3219,15 @@
     "dictate.escNote": "\u0421\u043B\u043E\u0432\u0430 \u043F\u043E\u044F\u0432\u043B\u044F\u044E\u0442\u0441\u044F, \u043F\u043E\u043A\u0430 \u0432\u044B \u0433\u043E\u0432\u043E\u0440\u0438\u0442\u0435. Esc \u043E\u0442\u043C\u0435\u043D\u044F\u0435\u0442 \u0444\u0440\u0430\u0437\u0443, \u043F\u043E\u043A\u0430 \u0435\u0451 \u043D\u0435 \u043D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043B\u0438.",
     "dictate.sound": "\u0417\u0432\u0443\u043A\u0438 \u0432 \u043D\u0430\u0447\u0430\u043B\u0435 \u0438 \u043A\u043E\u0433\u0434\u0430 \u0442\u0435\u043A\u0441\u0442 \u043D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D",
     "dictate.soundNote": "\u0442\u0438\u0445\u0430\u044F \u043D\u043E\u0442\u0430, \u043A\u043E\u0433\u0434\u0430 \u043D\u0430\u0447\u0430\u043B\u0430\u0441\u044C \u0437\u0430\u043F\u0438\u0441\u044C, \u0438 \u0435\u0449\u0451 \u043E\u0434\u043D\u0430, \u043A\u043E\u0433\u0434\u0430 \u0442\u0435\u043A\u0441\u0442 \u043D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D: \u0447\u0442\u043E\u0431\u044B \u043D\u0435 \u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u043D\u0430 \u044D\u043A\u0440\u0430\u043D",
+    "dictate.others": "\u0417\u0432\u0443\u043A \u0434\u0440\u0443\u0433\u0438\u0445 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C, \u043F\u043E\u043A\u0430 \u0432\u044B \u0434\u0438\u043A\u0442\u0443\u0435\u0442\u0435",
+    "dictate.othersKeep": "\u041D\u0435 \u0442\u0440\u043E\u0433\u0430\u0442\u044C",
+    "dictate.othersKeepNote": "\u043C\u0443\u0437\u044B\u043A\u0443 \u0432 \u043A\u043E\u043C\u043D\u0430\u0442\u0435 \u0441\u043B\u044B\u0448\u0438\u0442 \u043C\u0438\u043A\u0440\u043E\u0444\u043E\u043D, \u0438 \u0435\u0451 \u0441\u043B\u043E\u0432\u0430 \u043C\u043E\u0433\u0443\u0442 \u043D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u0442\u044C\u0441\u044F",
+    "dictate.othersLower": "\u041F\u0440\u0438\u0433\u043B\u0443\u0448\u0430\u0442\u044C",
+    "dictate.othersLowerNote": "\u043A\u0430\u0436\u0434\u0430\u044F \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0441\u044F \u0432 \u043F\u044F\u0442\u044C \u0440\u0430\u0437 \u0442\u0438\u0448\u0435 \u0438 \u0432\u043E\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442\u0441\u044F \u043F\u043E\u0441\u043B\u0435 \u043A\u043B\u0430\u0432\u0438\u0448\u0438; \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u0432 \u0437\u0432\u043E\u043D\u043A\u0435 \u0438 \u0437\u0430\u043F\u0438\u0441\u044C \u044D\u043A\u0440\u0430\u043D\u0430 \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0435\u043C",
+    "dictate.othersMute": "\u0412\u044B\u043A\u043B\u044E\u0447\u0430\u0442\u044C \u0437\u0432\u0443\u043A",
+    "dictate.othersMuteNote": "\u0432\u0441\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u043C\u043E\u043B\u0447\u0430\u0442 \u0434\u043E \u043A\u043B\u0430\u0432\u0438\u0448\u0438; \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u0432 \u0437\u0432\u043E\u043D\u043A\u0435 \u0438 \u0437\u0430\u043F\u0438\u0441\u044C \u044D\u043A\u0440\u0430\u043D\u0430 \u0441\u043E \u0437\u0432\u0443\u043A\u043E\u043C \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0435\u043C",
+    "dictate.othersPause": "\u0421\u0442\u0430\u0432\u0438\u0442\u044C \u043F\u043B\u0435\u0435\u0440 \u043D\u0430 \u043F\u0430\u0443\u0437\u0443",
+    "dictate.othersPauseNote": "\u043F\u043B\u0435\u0435\u0440\u044B \u0438\u0437 \u043F\u0430\u043D\u0435\u043B\u0438 \u0433\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u0438 Windows (Spotify, \u0432\u0438\u0434\u0435\u043E \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435) \u0432\u0441\u0442\u0430\u044E\u0442 \u043D\u0430 \u043F\u0430\u0443\u0437\u0443 \u0438 \u0438\u0433\u0440\u0430\u044E\u0442 \u0434\u0430\u043B\u044C\u0448\u0435 \u043F\u043E\u0441\u043B\u0435 \u0444\u0440\u0430\u0437\u044B; \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u044B\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u043F\u0440\u0438\u0433\u043B\u0443\u0448\u0430\u044E\u0442\u0441\u044F",
     "typed.title": "\u041D\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u043D\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442",
     "typed.titleNote": "\u043F\u0440\u043E\u0431\u0435\u043B \u043F\u043E\u0441\u043B\u0435 \u0444\u0440\u0430\u0437\u044B, \u0442\u043E\u0447\u043A\u0430 \u0432 \u043A\u043E\u043D\u0446\u0435, \u0431\u0443\u043A\u0432\u0430 \u0451",
     "typed.space": "\u041F\u0440\u043E\u0431\u0435\u043B \u043F\u043E\u0441\u043B\u0435 \u043A\u0430\u0436\u0434\u043E\u0439 \u0444\u0440\u0430\u0437\u044B",
@@ -3608,6 +3632,12 @@
     "act.listenNote": "\u0430\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0439 \u0437\u0432\u0443\u0447\u0438\u0442, \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043F\u043E\u0434 \u043D\u0438\u043C",
     "act.inPlace": "\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u043E\u043C",
     "act.inPlaceNote": "\u0431\u0435\u0437 \u043E\u043A\u043D\u0430, \u043F\u0440\u044F\u043C\u043E \u0432 \u0442\u0435\u043A\u0441\u0442\u0435",
+    "tip.title": "\u041F\u0435\u0440\u0435\u0432\u043E\u0434 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u043E\u0439 \u043F\u0440\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0438",
+    "tip.note": "\u0412\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u043C\u044B\u0448\u044C\u044E, \u0434\u0435\u0440\u0436\u0430 {key}: \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u043D\u0430\u0434 \u043D\u0438\u043C, \u043A\u043E\u0433\u0434\u0430 \u043E\u0442\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043A\u043B\u0430\u0432\u0438\u0448\u0443",
+    "tip.key": "\u041A\u043B\u0430\u0432\u0438\u0448\u0430, \u043A\u043E\u0442\u043E\u0440\u0443\u044E \u0434\u0435\u0440\u0436\u0430\u0442\u044C",
+    "tip.keyNote": "\u043F\u043E\u043A\u0430 \u0432\u044B\u0434\u0435\u043B\u044F\u0435\u0442\u0435 \u043C\u044B\u0448\u044C\u044E; \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u0438\u0442 \u0442\u0430 \u0436\u0435 \u043C\u043E\u0434\u0435\u043B\u044C, \u0447\u0442\u043E \u0438 \xAB\u041F\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438\xBB",
+    "tip.withMouse": "+ \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435",
+    "tip.cut": "\u041F\u0435\u0440\u0435\u0432\u0435\u0434\u0435\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430\u0447\u0430\u043B\u043E",
     "act.selected": "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442",
     "act.screen": "\u0422\u0435\u043A\u0441\u0442 \u0441 \u044D\u043A\u0440\u0430\u043D\u0430",
     "act.screenNote": "\u043E\u0431\u0432\u0435\u0434\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u0440\u0430\u043C\u043A\u043E\u0439",
@@ -4981,6 +5011,15 @@
     "dictate.escNote": "\u0421\u043B\u043E\u0432\u0430 \u0437\u2019\u044F\u0432\u043B\u044F\u044E\u0442\u044C\u0441\u044F, \u043F\u043E\u043A\u0438 \u0432\u0438 \u0433\u043E\u0432\u043E\u0440\u0438\u0442\u0435. Esc \u0441\u043A\u0430\u0441\u043E\u0432\u0443\u0454 \u0444\u0440\u0430\u0437\u0443, \u0434\u043E\u043A\u0438 \u0457\u0457 \u043D\u0435 \u043D\u0430\u0434\u0440\u0443\u043A\u043E\u0432\u0430\u043D\u043E.",
     "dictate.sound": "\u0417\u0432\u0443\u043A\u0438 \u043D\u0430 \u043F\u043E\u0447\u0430\u0442\u043A\u0443 \u0456 \u043A\u043E\u043B\u0438 \u0442\u0435\u043A\u0441\u0442 \u043D\u0430\u0434\u0440\u0443\u043A\u043E\u0432\u0430\u043D\u043E",
     "dictate.soundNote": "\u0442\u0438\u0445\u0430 \u043D\u043E\u0442\u0430, \u043A\u043E\u043B\u0438 \u043F\u043E\u0447\u0430\u0432\u0441\u044F \u0437\u0430\u043F\u0438\u0441, \u0456 \u0449\u0435 \u043E\u0434\u043D\u0430, \u043A\u043E\u043B\u0438 \u0442\u0435\u043A\u0441\u0442 \u043D\u0430\u0434\u0440\u0443\u043A\u043E\u0432\u0430\u043D\u043E: \u0449\u043E\u0431 \u043D\u0435 \u0434\u0438\u0432\u0438\u0442\u0438\u0441\u044F \u043D\u0430 \u0435\u043A\u0440\u0430\u043D",
+    "dictate.others": "\u0417\u0432\u0443\u043A \u0456\u043D\u0448\u0438\u0445 \u043F\u0440\u043E\u0433\u0440\u0430\u043C, \u043F\u043E\u043A\u0438 \u0432\u0438 \u0434\u0438\u043A\u0442\u0443\u0454\u0442\u0435",
+    "dictate.othersKeep": "\u041D\u0435 \u0447\u0456\u043F\u0430\u0442\u0438",
+    "dictate.othersKeepNote": "\u043C\u0443\u0437\u0438\u043A\u0443 \u0432 \u043A\u0456\u043C\u043D\u0430\u0442\u0456 \u0447\u0443\u0454 \u043C\u0456\u043A\u0440\u043E\u0444\u043E\u043D, \u0456 \u0457\u0457 \u0441\u043B\u043E\u0432\u0430 \u043C\u043E\u0436\u0443\u0442\u044C \u043D\u0430\u0434\u0440\u0443\u043A\u0443\u0432\u0430\u0442\u0438\u0441\u044F",
+    "dictate.othersLower": "\u041F\u0440\u0438\u0433\u043B\u0443\u0448\u0443\u0432\u0430\u0442\u0438",
+    "dictate.othersLowerNote": "\u043A\u043E\u0436\u043D\u0430 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u0430 \u0441\u0442\u0430\u0454 \u0432\u043F\u2019\u044F\u0442\u0435\u0440\u043E \u0442\u0438\u0445\u0456\u0448\u043E\u044E \u0456 \u043F\u043E\u0432\u0435\u0440\u0442\u0430\u0454\u0442\u044C\u0441\u044F \u043F\u0456\u0441\u043B\u044F \u043A\u043B\u0430\u0432\u0456\u0448\u0456; \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u0443 \u0432 \u0434\u0437\u0432\u0456\u043D\u043A\u0443 \u0442\u0430 \u0437\u0430\u043F\u0438\u0441 \u0435\u043A\u0440\u0430\u043D\u0430 \u0437\u0456 \u0437\u0432\u0443\u043A\u043E\u043C \u043D\u0435 \u0447\u0456\u043F\u0430\u0454\u043C\u043E",
+    "dictate.othersMute": "\u0412\u0438\u043C\u0438\u043A\u0430\u0442\u0438 \u0437\u0432\u0443\u043A",
+    "dictate.othersMuteNote": "\u0443\u0441\u0456 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u0438 \u043C\u043E\u0432\u0447\u0430\u0442\u044C \u0434\u043E \u043A\u043B\u0430\u0432\u0456\u0448\u0456; \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u0443 \u0432 \u0434\u0437\u0432\u0456\u043D\u043A\u0443 \u0442\u0430 \u0437\u0430\u043F\u0438\u0441 \u0435\u043A\u0440\u0430\u043D\u0430 \u0437\u0456 \u0437\u0432\u0443\u043A\u043E\u043C \u043D\u0435 \u0447\u0456\u043F\u0430\u0454\u043C\u043E",
+    "dictate.othersPause": "\u0421\u0442\u0430\u0432\u0438\u0442\u0438 \u043F\u043B\u0435\u0454\u0440 \u043D\u0430 \u043F\u0430\u0443\u0437\u0443",
+    "dictate.othersPauseNote": "\u043F\u043B\u0435\u0454\u0440\u0438 \u0437 \u043F\u0430\u043D\u0435\u043B\u0456 \u0433\u0443\u0447\u043D\u043E\u0441\u0442\u0456 Windows (Spotify, \u0432\u0456\u0434\u0435\u043E \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0456) \u0441\u0442\u0430\u044E\u0442\u044C \u043D\u0430 \u043F\u0430\u0443\u0437\u0443 \u0456 \u0433\u0440\u0430\u044E\u0442\u044C \u0434\u0430\u043B\u0456 \u043F\u0456\u0441\u043B\u044F \u0444\u0440\u0430\u0437\u0438; \u0456\u043D\u0448\u0456 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u0438 \u043F\u0440\u0438\u0433\u043B\u0443\u0448\u0443\u044E\u0442\u044C\u0441\u044F",
     "typed.title": "\u041D\u0430\u0434\u0440\u0443\u043A\u043E\u0432\u0430\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442",
     "typed.titleNote": "\u043F\u0440\u043E\u0431\u0456\u043B \u043F\u0456\u0441\u043B\u044F \u0444\u0440\u0430\u0437\u0438, \u043A\u0440\u0430\u043F\u043A\u0430 \u0432 \u043A\u0456\u043D\u0446\u0456, \u0440\u043E\u0441\u0456\u0439\u0441\u044C\u043A\u0430 \u043B\u0456\u0442\u0435\u0440\u0430 \u0451",
     "typed.space": "\u041F\u0440\u043E\u0431\u0456\u043B \u043F\u0456\u0441\u043B\u044F \u043A\u043E\u0436\u043D\u043E\u0457 \u0444\u0440\u0430\u0437\u0438",
@@ -5385,6 +5424,12 @@
     "act.listenNote": "\u0430\u043D\u0433\u043B\u0456\u0439\u0441\u044C\u043A\u0430 \u0437\u0432\u0443\u0447\u0438\u0442\u044C, \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434 \u043F\u0456\u0434 \u043D\u0435\u044E",
     "act.inPlace": "\u0417\u0430\u043C\u0456\u043D\u0438\u0442\u0438 \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u043E\u043C",
     "act.inPlaceNote": "\u0431\u0435\u0437 \u0432\u0456\u043A\u043D\u0430, \u043F\u0440\u043E\u0441\u0442\u043E \u0432 \u0442\u0435\u043A\u0441\u0442\u0456",
+    "tip.title": "\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0434 \u043F\u0456\u0434\u043A\u0430\u0437\u043A\u043E\u044E \u043F\u0456\u0434 \u0447\u0430\u0441 \u0432\u0438\u0434\u0456\u043B\u0435\u043D\u043D\u044F",
+    "tip.note": "\u0412\u0438\u0434\u0456\u043B\u0456\u0442\u044C \u0442\u0435\u043A\u0441\u0442 \u043C\u0438\u0448\u0435\u044E, \u0442\u0440\u0438\u043C\u0430\u044E\u0447\u0438 {key}: \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434 \u0437\u2019\u044F\u0432\u0438\u0442\u044C\u0441\u044F \u043D\u0430\u0434 \u043D\u0438\u043C, \u0449\u043E\u0439\u043D\u043E \u0432\u0456\u0434\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043A\u043B\u0430\u0432\u0456\u0448\u0443",
+    "tip.key": "\u041A\u043B\u0430\u0432\u0456\u0448\u0430, \u044F\u043A\u0443 \u0442\u0440\u0438\u043C\u0430\u0442\u0438",
+    "tip.keyNote": "\u043F\u043E\u043A\u0438 \u0432\u0438\u0434\u0456\u043B\u044F\u0454\u0442\u0435 \u043C\u0438\u0448\u0435\u044E; \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u0430\u0454 \u0442\u0430 \u0441\u0430\u043C\u0430 \u043C\u043E\u0434\u0435\u043B\u044C, \u0449\u043E \u0439 \xAB\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0441\u0442\u0438\xBB",
+    "tip.withMouse": "+ \u0432\u0438\u0434\u0456\u043B\u0435\u043D\u043D\u044F",
+    "tip.cut": "\u041F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u0435\u043D\u043E \u043B\u0438\u0448\u0435 \u043F\u043E\u0447\u0430\u0442\u043E\u043A",
     "act.selected": "\u0412\u0438\u0434\u0456\u043B\u0435\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442",
     "act.screen": "\u0422\u0435\u043A\u0441\u0442 \u0437 \u0435\u043A\u0440\u0430\u043D\u0430",
     "act.screenNote": "\u043E\u0431\u0432\u0435\u0434\u0456\u0442\u044C \u0442\u0435\u043A\u0441\u0442 \u0440\u0430\u043C\u043A\u043E\u044E",
@@ -5716,6 +5761,9 @@
   var PUNCTUATION = `[{}()|<>=_"'\xAB\xBB\u201E\u201C#$^%&*+:;,?!\\u2011\\-[\\]]`;
   var WORD = new RegExp(`[\u0410-\u042F\u0401\u0430-\u044F\u0451][\u0430-\u044F\u0451]+(?![\u0430-\u044F\u0451]|\\.[ \\u00A0\\t]+([\u0430-\u044F\u0451]|[\u0410-\u042F\u0401]{2}|${PUNCTUATION})|\\.${PUNCTUATION})`, "g");
 
+  // src/quieter.ts
+  var OTHERS_MODES = ["keep", "lower", "mute", "pause"];
+
   // src/recordmodel.ts
   var VIDEO_SOUND = { mic: false, system: true, micName: "" };
   var ZOOM_SCALES = [1.5, 2, 2.5];
@@ -5778,6 +5826,7 @@
 
   // src/settings.ts
   var RATES = [0.75, 0.9, 1, 1.15, 1.3, 1.5];
+  var TIP_MODS = ["Shift", "Control", "Alt"];
   var SWITCH_SOUNDS = ["glass", "pluck", "string", "duck"];
   var TALK_LEVELS = ["A2", "B1", "B2"];
   var TALK_ABOUT_MAX = 500;
@@ -5817,6 +5866,8 @@
     translateKey: "",
     textKey: "Control+Alt+T",
     inPlaceKey: "",
+    tipOn: true,
+    tipMod: "Shift",
     checkKey: "",
     typeKey: "",
     typeCheckKey: "",
@@ -5860,6 +5911,7 @@
     dictateYo: "heard",
     dictateSound: false,
     transcriptsKeepDays: 0,
+    dictateOthers: "keep",
     talkBounds: null,
     dictationBadge: { dx: 0, dy: 0 },
     dictationPanel: true,
@@ -9711,6 +9763,29 @@
       el("span", { class: "kc" }, caps(s[k.key], k.chain))
     );
   }
+  function withMouse(cap) {
+    cap.append(el("span", { class: "x2" }, t("tip.withMouse")));
+    return cap;
+  }
+  function tipLine(s) {
+    const open2 = () => go("translate", void 0, t("tip.title"));
+    return el(
+      "div",
+      {
+        class: "hkey",
+        role: "button",
+        tabindex: 0,
+        onclick: open2,
+        onkeydown: (event) => {
+          const key = event.key;
+          if (key === "Enter" || key === " ") event.preventDefault(), open2();
+        }
+      },
+      el("span", { class: "kn" }, t("tip.title")),
+      el("span", { class: "kw" }, `${TITLES.translate} \u203A ${t("act.selected")}`),
+      el("span", { class: "kc" }, withMouse(caps(s.tipMod)))
+    );
+  }
   function homeNodes(v) {
     const s = v.settings;
     const sample = sampleOf(s.native);
@@ -9733,8 +9808,9 @@
             d.progress !== void 0 ? pct(d.progress) : null
           )
         ),
-        grp(t("home.yourKeys"), set.length || void 0),
+        grp(t("home.yourKeys"), set.length + (s.tipOn ? 1 : 0) || void 0),
         ...set.map((k) => keyLine(k, s)),
+        s.tipOn ? tipLine(s) : null,
         unset ? el("p", { class: "unset" }, t("home.unset", { n: unset })) : null,
         el(
           "div",
@@ -10907,6 +10983,25 @@
     if (v.settings.remote.llm) return "Groq";
     return `${levelName(v.settings.model)}${stateText(v.models[v.settings.model])}`;
   }
+  function tipRows(v) {
+    const s = v.settings;
+    const key = hotkeyLabel(s.tipMod);
+    return [
+      toggle(t("tip.title"), s.tipOn, (tipOn) => save({ tipOn }), t("tip.note", { key })),
+      ...s.tipOn ? [
+        row(
+          t("tip.key"),
+          [t("tip.keyNote")],
+          seg(
+            s.tipMod,
+            TIP_MODS.map((m) => [m, hotkeyLabel(m)]),
+            (tipMod) => save({ tipMod }),
+            true
+          )
+        )
+      ] : []
+    ];
+  }
   function translatePage(v) {
     const s = v.settings;
     const [state, note] = translatorChip(v);
@@ -10920,6 +11015,7 @@
       keyRow2("translateKey", t("act.translate"), t("act.translateNote"), !v.keysOk.translate),
       keyRow2("selectKey", t("act.listen"), t("act.listenNote"), !v.keysOk.select),
       keyRow2("inPlaceKey", t("act.inPlace"), t("act.inPlaceNote"), !v.keysOk.inPlace),
+      ...tipRows(v),
       grp(t("act.screen")),
       keyRow2("textKey", t("act.translate"), t("act.screenNote"), !v.keysOk.text),
       keyRow2("snipKey", t("act.listen"), t("act.screenNote"), !v.keysOk.snip),
@@ -11184,6 +11280,7 @@ ${whenSaid(e.at, Date.now())}`,
         },
         t("dictate.soundNote")
       ),
+      othersRow(s.dictateOthers),
       navCard(null, t("typed.title"), t("typed.titleNote"), null, () => openSub("typed"), "typed"),
       aside("info", t("dictate.escNote")),
       el("p", { class: "privacy" }, lucide(groqDictate(v) ? "cloud" : "lock", "s"), t(groqDictate(v) ? "dictate.privacyGroq" : "dictate.privacy")),
@@ -11194,6 +11291,23 @@ ${whenSaid(e.at, Date.now())}`,
     for (const [name, at] of [["start", 0], ["done", 700]]) {
       setTimeout(() => void new Audio(`dictation-${name}.wav`).play().catch(() => void 0), at);
     }
+  }
+  function othersRow(mode) {
+    const names = {
+      keep: ["dictate.othersKeep", "dictate.othersKeepNote"],
+      lower: ["dictate.othersLower", "dictate.othersLowerNote"],
+      mute: ["dictate.othersMute", "dictate.othersMuteNote"],
+      pause: ["dictate.othersPause", "dictate.othersPauseNote"]
+    };
+    return row(
+      t("dictate.others"),
+      [t(names[mode][1])],
+      select(
+        mode,
+        OTHERS_MODES.map((m) => [m, t(names[m][0])]),
+        (dictateOthers) => save({ dictateOthers })
+      )
+    );
   }
   function typedPage(v) {
     const s = v.settings;

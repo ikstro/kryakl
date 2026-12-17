@@ -39,6 +39,30 @@ export function placeMenu(at: { x: number; top: number; bottom: number }, size: 
   return { x: Math.round(x), y: Math.round(y), width, height }
 }
 
+/**
+ * How far above (or below) the pointer's line a translation over the selection
+ * stands: the pointer is somewhere in a line of text, so half a line of large
+ * text (16 px) and a gap.
+ */
+export const TIP_CLEAR = 22
+
+/**
+ * A translation over the selection: centred over where the mouse went down and
+ * up, its bottom TIP_CLEAR above the higher of the two (the selection's first
+ * line); under the lower one where the screen ends above; never outside the work area.
+ */
+export function placeTip(from: Point, to: Point, size: { width: number; height: number }, area: Rect): Rect {
+  const width = Math.min(size.width, area.width)
+  const height = Math.min(size.height, area.height)
+  const right = area.x + area.width
+  const bottom = area.y + area.height
+  const x = Math.min(Math.max((from.x + to.x) / 2 - width / 2, area.x), right - width)
+  let y = Math.min(from.y, to.y) - TIP_CLEAR - height
+  if (y < area.y) y = Math.max(from.y, to.y) + TIP_CLEAR
+  y = Math.min(Math.max(y, area.y), bottom - height)
+  return { x: Math.round(x), y: Math.round(y), width, height }
+}
+
 /** The card grew or shrank: it keeps its top unless the screen ends, then moves up. */
 export function resize(bounds: Rect, height: number, area: Rect): Rect {
   const h = Math.min(height, area.height)

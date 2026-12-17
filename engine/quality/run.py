@@ -300,7 +300,7 @@ def main(argv: list[str]) -> None:
     p.add_argument("--threads", default="0", help="processor threads, comma-separated (0: the engine's default)")
     p.add_argument("--compute", default="", help="the number format on the card: float16 (the default there) or int8_float16")
     p.add_argument("--langs", default="ru,uk,en")
-    p.add_argument("--conditions", default=",".join(conditions.CONDITIONS))
+    p.add_argument("--conditions", default=",".join(conditions.DEFAULT))
     p.add_argument("--n", type=int, default=40, help="phrases per language")
     p.add_argument("--mode", default="phrase", choices=("phrase", "stream"))
     p.add_argument("--take", type=int, default=4, help="phrases in a take (stream)")

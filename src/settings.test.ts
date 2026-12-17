@@ -23,6 +23,13 @@ describe('normalize', () => {
     expect(normalize({ dictationWords: false }).dictationWords).toBe(false)
   })
 
+  test('the translation over the selection is on with Shift until changed; an older file gets it too', () => {
+    expect(normalize({})).toMatchObject({ tipOn: true, tipMod: 'Shift' })
+    expect(normalize({ tipOn: false, tipMod: 'Alt' })).toMatchObject({ tipOn: false, tipMod: 'Alt' })
+    expect(normalize({ tipMod: 'Super' }).tipMod).toBe('Shift')
+    expect(normalize({ tipOn: 'yes' }).tipOn).toBe(true)
+  })
+
   test('keeps text editing off until it is turned on, with a known style and a short own instruction', () => {
     expect(normalize({})).toMatchObject({ dictateEdit: false, dictateEditStyle: 'clean', dictateEditOwn: '' })
     expect(normalize({ dictateEdit: true, dictateEditStyle: 'aiTask' })).toMatchObject({ dictateEdit: true, dictateEditStyle: 'aiTask' })

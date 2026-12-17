@@ -127,9 +127,12 @@ const MEETING = {
 }
 
 const heights = new Map<number, number>()
-ipcMain.on('to-host', (e, m: { type: string; px?: number }) => {
+/** The translation over the selection's size, as its page measures it. */
+const tipSizes = new Map<number, { width: number; height: number }>()
+ipcMain.on('to-host', (e, m: { type: string; px?: number; width?: number; height?: number }) => {
   log.push(`to-host ${e.sender.id} ${JSON.stringify(m).slice(0, 160)}`)
   if ((m.type === 'dictationHeight' || m.type === 'menuHeight' || m.type === 'height') && m.px) heights.set(e.sender.id, m.px)
+  if (m.type === 'tipSize' && m.width && m.height) tipSizes.set(e.sender.id, { width: m.width, height: m.height })
 })
 
 // ---------------------------------------------------------------- the card
@@ -403,6 +406,13 @@ async function appShots(theme: 'dark' | 'light', narrow = false): Promise<void> 
     await page('translate', ['translations', 'card', 'screen'])
     await page('english', ['words', 'mistakes', 'aboutYou', 'talkWindow'])
     await page('voice', ['vocabulary', 'phrases', 'notes', 'edit', 'typed'])
+    // The page's end: the sounds, other programs' sound while dictating (paused players), the typed text.
+    await click(w, '.side [data-nav="voice"]')
+    send(w, { type: 'app', view: appView({ dictateOthers: 'pause' }) })
+    await sleep(400)
+    await js(w, `document.querySelector('.pbody')?.scrollTo(0, 1e6)`)
+    await sleep(200)
+    await shot(w, tag('voice-end'))
     // Text editing on, with the person's own instruction.
     await click(w, '[data-sub="edit"]')
     send(w, { type: 'app', view: appView({ dictateEdit: true, dictateEditStyle: 'own', dictateEditOwn: 'Пиши короче, без вводных слов.' }) })
@@ -573,6 +583,47 @@ async function menuShots(theme: 'dark' | 'light'): Promise<void> {
     if (h) w.setSize(300, h)
     await sleep(300)
     await shot(w, `menu-${theme}-${name}`)
+  }
+  w.destroy()
+}
+
+// ---------------------------------------------------------------- the translation over the selection
+
+async function tipShots(theme: 'dark' | 'light'): Promise<void> {
+  nativeTheme.themeSource = theme
+  const w = win('tip.html', 460, 120, colors().surface)
+  await new Promise<void>(r => w.webContents.once('did-finish-load', () => r()))
+  await sleep(1000)
+  const line = (pairs: [string, string, boolean?][]) => ({ prefix: '', pairs: pairs.map(([src, out, draft]) => ({ src, out, draft })) })
+  const base = { waiting: false, note: '', cut: false }
+  const short = [line([['Погода была пасмурной.', 'The weather was gloomy.']])]
+  const long = [
+    line([
+      ['Погода была пасмурной, поэтому мы задержались в гавани.', 'The weather was gloomy, so we lingered at the harbour.'],
+      ['Лодки проплывали мимо маяка.', 'Boats drifted past the lighthouse.'],
+    ]),
+    line([['Завтра мы отплываем на север.', 'Tomorrow we sail north.']]),
+  ]
+  const draft = [
+    line([
+      ['Погода была пасмурной, поэтому мы задержались в гавани.', 'The weather was cloudy, therefore we stayed in harbour.', true],
+      ['Лодки проплывали мимо маяка.', 'Boats drifted past the lighthouse.'],
+    ]),
+  ]
+  for (const [name, view] of [
+    ['waiting', { ...base, lines: [], waiting: true }],
+    ['short', { ...base, lines: short }],
+    ['long', { ...base, lines: long }],
+    ['draft', { ...base, lines: draft }],
+    ['busy', { ...base, lines: short, note: 'Fast · graphics card busy' }],
+    ['cut', { ...base, lines: long, cut: true }],
+  ] as const) {
+    send(w, { type: 'tip', view })
+    await sleep(700)
+    const size = tipSizes.get(w.webContents.id)
+    if (size) w.setSize(Math.ceil(size.width) + 2, Math.ceil(size.height) + 2)
+    await sleep(300)
+    await shot(w, `tip-${theme}-${name}`)
   }
   w.destroy()
 }
@@ -1004,11 +1055,11 @@ async function badgeShots(theme: 'dark' | 'light'): Promise<void> {
 
 app.whenReady().then(async () => {
   try {
-    if (process.env.SHOTS !== 'shot' && process.env.SHOTS !== 'dictation' && process.env.SHOTS !== 'app') {
+    if (process.env.SHOTS !== 'shot' && process.env.SHOTS !== 'dictation' && process.env.SHOTS !== 'app' && process.env.SHOTS !== 'tip') {
       await cardShots('dark')
       await cardShots('light')
     }
-    // SHOTS=card: the card alone; SHOTS=menu: the menu on one key; SHOTS=shot: a screenshot's page alone; SHOTS=daily: the card, the menu, the badge, the talk window and the setup.
+    // SHOTS=card: the card alone; SHOTS=menu: the menu on one key; SHOTS=tip: the translation over the selection; SHOTS=shot: a screenshot's page alone; SHOTS=daily: the card, the menu, the badge, the talk window and the setup.
     // The tray's menu is Windows' own (traymenu.ts): it cannot be pictured offscreen.
     // SHOTS=app: the app window's pages in the dark theme.
     if (process.env.SHOTS === 'transcripts') {
@@ -1029,6 +1080,9 @@ app.whenReady().then(async () => {
     } else if (process.env.SHOTS === 'menu') {
       await menuShots('dark')
       await menuShots('light')
+    } else if (process.env.SHOTS === 'tip') {
+      await tipShots('dark')
+      await tipShots('light')
     } else if (process.env.SHOTS === 'daily') {
       await setupShots('dark')
       await menuShots('dark')
@@ -1050,6 +1104,8 @@ app.whenReady().then(async () => {
       await setupShots('light')
       await menuShots('dark')
       await menuShots('light')
+      await tipShots('dark')
+      await tipShots('light')
       await badgeShots('dark')
       await badgeShots('light')
       await talkShots('dark')

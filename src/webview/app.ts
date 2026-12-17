@@ -22,10 +22,11 @@ import type { ChromeIssue, ChromeProfileCheck } from '../chromecheck'
 import type { AppTab, AppView, DiffPart, Feature, KeyboardLayout, MistakeEntry, SavedWord, Settings, StorageId, StoragePart, StorageView, ToView, TutorHost } from '../protocol'
 import { LANGUAGES } from '../languages'
 import { translationAdvice, type LevelFit } from '../hardware'
-import { COPY_TWICE_KEYS, DEFAULTS, EDIT_OWN_MAX, EDIT_STYLES, keptForm, myLanguages, RATES, SWITCH_SOUNDS, TALK_ABOUT_MAX, TALK_LEVELS, type AppRule, type LlmModel, type TalkLevel, type ThemeMode, type TranslationLevel } from '../settings'
+import { COPY_TWICE_KEYS, DEFAULTS, EDIT_OWN_MAX, EDIT_STYLES, keptForm, myLanguages, RATES, SWITCH_SOUNDS, TALK_ABOUT_MAX, TALK_LEVELS, TIP_MODS, type AppRule, type LlmModel, type TalkLevel, type ThemeMode, type TranslationLevel } from '../settings'
 import type { AppPart } from '../typist'
 // app.ts has a languageName of its own (a code's English name); the interface's is langName here.
 import { YO_MODES, type YoMode } from '../dicttext'
+import { OTHERS_MODES, type OthersMode } from '../quieter'
 import { byName, formatDate, languageName as langName, levelName, numberText, setUiLanguage, t, uiLanguage, type Key } from '../i18n'
 import { engineMessage } from '../i18n/engine'
 import { ZOOM_SCALES, type ZoomScale } from '../recordmodel'
@@ -465,6 +466,33 @@ function keyLine(k: HomeKey, s: Settings): HTMLElement {
   )
 }
 
+/** A modifier's keycap and, after it, the mouse that selects. */
+function withMouse(cap: HTMLElement): HTMLElement {
+  cap.append(el('span', { class: 'x2' }, t('tip.withMouse')))
+  return cap
+}
+
+/** The translation over the selection among the keys on Home: its modifier and the mouse; a tap opens its line on the Translate page. */
+function tipLine(s: Settings): HTMLElement {
+  const open = () => go('translate', undefined, t('tip.title'))
+  return el(
+    'div',
+    {
+      class: 'hkey',
+      role: 'button',
+      tabindex: 0,
+      onclick: open,
+      onkeydown: (event: Event) => {
+        const key = (event as KeyboardEvent).key
+        if (key === 'Enter' || key === ' ') (event.preventDefault(), open())
+      },
+    },
+    el('span', { class: 'kn' }, t('tip.title')),
+    el('span', { class: 'kw' }, `${TITLES.translate} › ${t('act.selected')}`),
+    el('span', { class: 'kc' }, withMouse(caps(s.tipMod))),
+  )
+}
+
 function homeNodes(v: AppView): HTMLElement[] {
   const s = v.settings
   const sample = sampleOf(s.native)
@@ -487,8 +515,9 @@ function homeNodes(v: AppView): HTMLElement[] {
           d.progress !== undefined ? pct(d.progress) : null,
         ),
       ),
-      grp(t('home.yourKeys'), set.length || undefined),
+      grp(t('home.yourKeys'), set.length + (s.tipOn ? 1 : 0) || undefined),
       ...set.map(k => keyLine(k, s)),
+      s.tipOn ? tipLine(s) : null,
       unset ? el('p', { class: 'unset' }, t('home.unset', { n: unset })) : null,
       el(
         'div',
@@ -2032,6 +2061,29 @@ function checkValue(v: AppView): string {
   return `${levelName(v.settings.model)}${stateText(v.models[v.settings.model])}`
 }
 
+/** The translation over the selection: a switch, and while it is on, the key held as the mouse lets go. */
+function tipRows(v: AppView): HTMLElement[] {
+  const s = v.settings
+  const key = hotkeyLabel(s.tipMod)
+  return [
+    toggle(t('tip.title'), s.tipOn, tipOn => save({ tipOn }), t('tip.note', { key })),
+    ...(s.tipOn
+      ? [
+          row(
+            t('tip.key'),
+            [t('tip.keyNote')],
+            seg(
+              s.tipMod,
+              TIP_MODS.map(m => [m, hotkeyLabel(m)]),
+              tipMod => save({ tipMod }),
+              true,
+            ),
+          ),
+        ]
+      : []),
+  ]
+}
+
 function translatePage(v: AppView): HTMLElement[] {
   const s = v.settings
   const [state, note] = translatorChip(v)
@@ -2045,6 +2097,7 @@ function translatePage(v: AppView): HTMLElement[] {
     keyRow('translateKey', t('act.translate'), t('act.translateNote'), !v.keysOk.translate),
     keyRow('selectKey', t('act.listen'), t('act.listenNote'), !v.keysOk.select),
     keyRow('inPlaceKey', t('act.inPlace'), t('act.inPlaceNote'), !v.keysOk.inPlace),
+    ...tipRows(v),
     grp(t('act.screen')),
     keyRow('textKey', t('act.translate'), t('act.screenNote'), !v.keysOk.text),
     keyRow('snipKey', t('act.listen'), t('act.screenNote'), !v.keysOk.snip),
@@ -2371,6 +2424,7 @@ function voicePage(v: AppView): HTMLElement[] {
       },
       t('dictate.soundNote'),
     ),
+    othersRow(s.dictateOthers),
     navCard(null, t('typed.title'), t('typed.titleNote'), null, () => openSub('typed'), 'typed'),
     aside('info', t('dictate.escNote')),
     el('p', { class: 'privacy' }, lucide(groqDictate(v) ? 'cloud' : 'lock', 's'), t(groqDictate(v) ? 'dictate.privacyGroq' : 'dictate.privacy')),
@@ -2383,6 +2437,25 @@ function hearDictation(): void {
   for (const [name, at] of [['start', 0], ['done', 700]] as const) {
     setTimeout(() => void new Audio(`dictation-${name}.wav`).play().catch(() => undefined), at)
   }
+}
+
+/** What a phrase does to other programs' sound (quieter.ts), the note saying what the choice does. */
+function othersRow(mode: OthersMode): HTMLElement {
+  const names: Record<OthersMode, [Key, Key]> = {
+    keep: ['dictate.othersKeep', 'dictate.othersKeepNote'],
+    lower: ['dictate.othersLower', 'dictate.othersLowerNote'],
+    mute: ['dictate.othersMute', 'dictate.othersMuteNote'],
+    pause: ['dictate.othersPause', 'dictate.othersPauseNote'],
+  }
+  return row(
+    t('dictate.others'),
+    [t(names[mode][1])],
+    select(
+      mode,
+      OTHERS_MODES.map(m => [m, t(names[m][0])] as [OthersMode, string]),
+      dictateOthers => save({ dictateOthers }),
+    ),
+  )
 }
 
 /** Voice typing › The typed text: exact rules for what is typed, with no model (dicttext.ts). */

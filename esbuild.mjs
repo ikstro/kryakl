@@ -72,6 +72,8 @@ const field = { ...keyboard, entryPoints: ['src/field-worker.ts'], outfile: 'dis
 const shotWorker = { ...keyboard, entryPoints: ['src/shot-worker.ts'], outfile: 'dist/shot-worker.js' }
 /** The parts of a window under a screenshot's pointer: UI Automation through koffi. */
 const elementsWorker = { ...keyboard, entryPoints: ['src/elements-worker.ts'], outfile: 'dist/elements-worker.js' }
+/** The sound of other programs while a phrase is dictated: Core Audio and the media panel through koffi. */
+const audioWorker = { ...keyboard, entryPoints: ['src/audio-worker.ts'], outfile: 'dist/audio-worker.js' }
 
 /** @type {import('esbuild').BuildOptions} */
 const card = {
@@ -91,6 +93,8 @@ const appWindow = { ...card, entryPoints: ['src/webview/app.ts'], outfile: 'medi
 const dictation = { ...card, entryPoints: ['src/webview/dictation.ts'], outfile: 'media/dictation.js' }
 /** Kryakl's menu on one key, by the text cursor. */
 const menuWindow = { ...card, entryPoints: ['src/webview/menu.ts'], outfile: 'media/menu.js' }
+/** The translation over the selection. */
+const tipWindow = { ...card, entryPoints: ['src/webview/tip.ts'], outfile: 'media/tip.js' }
 /** The talk window: the talk with the duck. */
 const talkWindow = { ...card, entryPoints: ['src/webview/talk.ts'], outfile: 'media/talk.js' }
 /** A screenshot: the frozen screen, the frame and the tools. */
@@ -102,7 +106,7 @@ const recordPage = { ...card, entryPoints: ['src/webview/record.ts'], outfile: '
 /** The badge's audio thread: the microphone as 16 kHz samples for the engine (an AudioWorklet, loaded by URL). */
 const pcmWorklet = { ...card, entryPoints: ['src/webview/pcm-worklet.ts'], outfile: 'media/pcm-worklet.js' }
 
-const all = [main, preload, voice, translator, keyboard, field, shotWorker, elementsWorker, card, appWindow, dictation, menuWindow, talkWindow, shotPage, shotsPage, recordPage, pcmWorklet]
+const all = [main, preload, voice, translator, keyboard, field, shotWorker, elementsWorker, audioWorker, card, appWindow, dictation, menuWindow, tipWindow, talkWindow, shotPage, shotsPage, recordPage, pcmWorklet]
 if (watch) {
   const contexts = await Promise.all(all.map(o => context(o)))
   await Promise.all(contexts.map(c => c.watch()))

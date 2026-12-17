@@ -30,6 +30,7 @@ const KBD_DEFAULTS: KbdConfig = {
   salt: 'test',
   quietFullScreen: true,
   words: {},
+  tip: '',
 }
 
 const VK_BACK = 0x08
@@ -176,6 +177,18 @@ class Desk {
   mouse(event: MouseEvent, x: number): void {
     this.time += 30
     this.typist.mouse(event, x, 0, this.time)
+  }
+
+  /** The mouse at a point of the screen. */
+  mouseAt(event: MouseEvent, x: number, y: number): void {
+    this.time += 30
+    this.typist.mouse(event, x, y, this.time)
+  }
+
+  /** Text selected by a drag between two points. */
+  drag(from: [number, number], to: [number, number]): void {
+    this.mouseAt('left-down', ...from)
+    this.mouseAt('left-up', ...to)
   }
 
   private apply(vk: number, down: boolean): void {
@@ -1516,5 +1529,161 @@ describe('the zoom key', () => {
     for (let i = 0; i < 4; i++) desk.typist.key(VK_F8, 0x42, true)
     desk.typist.key(VK_F8, 0x42, false)
     expect(zooms(desk)).toBe(1)
+  })
+})
+
+describe('the translation over the selection', () => {
+  const VK_RSHIFT = 0xa1
+  const VK_LMENU = 0xa4
+  const asked = (desk: Desk) => desk.sent.filter(m => m.type === 'tipSelected')
+
+  test('a drag with Shift held asks for it as Shift is let go, with where the mouse went down and up', () => {
+    const desk = new Desk({ tip: 'Shift' })
+    desk.event(VK_LSHIFT, true)
+    desk.drag([10, 20], [200, 60])
+    expect(asked(desk)).toEqual([])
+    desk.event(VK_LSHIFT, false)
+    expect(asked(desk)).toEqual([{ type: 'tipSelected', from: { x: 10, y: 20 }, to: { x: 200, y: 60 } }])
+  })
+
+  test('Shift pressed only at the end of the drag counts too; let go before the mouse, it does not', () => {
+    const late = new Desk({ tip: 'Shift' })
+    late.mouseAt('left-down', 10, 20)
+    late.event(VK_LSHIFT, true)
+    late.mouseAt('left-up', 200, 20)
+    late.event(VK_LSHIFT, false)
+    expect(asked(late)).toHaveLength(1)
+    const early = new Desk({ tip: 'Shift' })
+    early.event(VK_LSHIFT, true)
+    early.mouseAt('left-down', 10, 20)
+    early.event(VK_LSHIFT, false)
+    early.mouseAt('left-up', 200, 20)
+    expect(asked(early)).toEqual([])
+  })
+
+  test('both Shifts: asked once the last of them is up', () => {
+    const desk = new Desk({ tip: 'Shift' })
+    desk.event(VK_LSHIFT, true)
+    desk.event(VK_RSHIFT, true)
+    desk.drag([10, 20], [200, 20])
+    desk.event(VK_LSHIFT, false)
+    expect(asked(desk)).toEqual([])
+    desk.event(VK_RSHIFT, false)
+    expect(asked(desk)).toHaveLength(1)
+  })
+
+  test('another modifier with it, the feature off, or another key chosen: nothing', () => {
+    const both = new Desk({ tip: 'Shift' })
+    both.event(VK_LCONTROL, true)
+    both.event(VK_LSHIFT, true)
+    both.drag([10, 20], [200, 20])
+    both.event(VK_LSHIFT, false)
+    both.event(VK_LCONTROL, false)
+    expect(asked(both)).toEqual([])
+    for (const tip of ['', 'Control'] as const) {
+      const desk = new Desk({ tip })
+      desk.event(VK_LSHIFT, true)
+      desk.drag([10, 20], [200, 20])
+      desk.event(VK_LSHIFT, false)
+      expect(asked(desk)).toEqual([])
+    }
+  })
+
+  test('Shift with a plain click asks (it extends a selection); Ctrl with a plain click does not, with a drag it does', () => {
+    const shift = new Desk({ tip: 'Shift' })
+    shift.event(VK_LSHIFT, true)
+    shift.drag([10, 20], [10, 20])
+    shift.event(VK_LSHIFT, false)
+    expect(asked(shift)).toHaveLength(1)
+    const click = new Desk({ tip: 'Control' })
+    click.event(VK_LCONTROL, true)
+    click.drag([10, 20], [10, 20])
+    click.event(VK_LCONTROL, false)
+    expect(asked(click)).toEqual([])
+    const drag = new Desk({ tip: 'Control' })
+    drag.event(VK_LCONTROL, true)
+    drag.drag([10, 20], [200, 20])
+    drag.event(VK_LCONTROL, false)
+    expect(asked(drag)).toHaveLength(1)
+  })
+
+  test('Alt with a double click asks, and its key-up waits behind a key that types nothing, so no menu opens', () => {
+    const desk = new Desk({ tip: 'Alt' })
+    desk.event(VK_LMENU, true)
+    desk.drag([10, 20], [10, 20])
+    desk.drag([10, 20], [10, 20])
+    desk.event(VK_LMENU, false)
+    expect(asked(desk)).toHaveLength(1)
+    expect(desk.masked).toEqual([VK_LMENU])
+  })
+
+  test('a key typed between the mouse and Shift, another window in front, or a long wait calls it off', () => {
+    const typed = new Desk({ tip: 'Shift' })
+    typed.event(VK_LSHIFT, true)
+    typed.drag([10, 20], [200, 20])
+    typed.tap(0x41)
+    typed.event(VK_LSHIFT, false)
+    expect(asked(typed)).toEqual([])
+    const moved = new Desk({ tip: 'Shift' })
+    moved.event(VK_LSHIFT, true)
+    moved.drag([10, 20], [200, 20])
+    moved.hwnd = 2n
+    moved.event(VK_LSHIFT, false)
+    expect(asked(moved)).toEqual([])
+    const slow = new Desk({ tip: 'Shift' })
+    slow.event(VK_LSHIFT, true)
+    slow.drag([10, 20], [200, 20])
+    slow.wait(11_000)
+    slow.event(VK_LSHIFT, false)
+    expect(asked(slow)).toEqual([])
+  })
+
+  test('nothing over a full-screen program or in a program whose keys are left out', () => {
+    const full = new Desk({ tip: 'Shift' })
+    full.fullScreen = true
+    full.tick(200)
+    full.event(VK_LSHIFT, true)
+    full.drag([10, 20], [200, 20])
+    full.event(VK_LSHIFT, false)
+    expect(asked(full)).toEqual([])
+    const out = new Desk({ tip: 'Shift', apps: { 'notepad.exe': { off: ['keys'], layout: '' } } })
+    out.event(VK_LSHIFT, true)
+    out.drag([10, 20], [200, 20])
+    out.event(VK_LSHIFT, false)
+    expect(asked(out)).toEqual([])
+  })
+
+  test('the drag makes no Shift tap: Shift twice and the layout switch on a Ctrl tap stay still', () => {
+    const desk = new Desk({ tip: 'Shift', keys: { switch: 'LeftControl', translate: 'LeftShift*2' } })
+    desk.event(VK_LSHIFT, true)
+    desk.drag([10, 20], [200, 20])
+    desk.event(VK_LSHIFT, false)
+    desk.tap(VK_LSHIFT)
+    expect(desk.sent.filter(m => m.type === 'hotkey')).toEqual([])
+    const ctrl = new Desk({ tip: 'Control', keys: { switch: 'LeftControl' } })
+    ctrl.event(VK_LCONTROL, true)
+    ctrl.drag([10, 20], [200, 20])
+    ctrl.event(VK_LCONTROL, false)
+    expect(asked(ctrl)).toHaveLength(1)
+    expect(ctrl.layout).toBe('en')
+  })
+
+  test('while it shows, a click, a key or the wheel puts it away; a modifier alone does not', () => {
+    const away = (desk: Desk) => desk.sent.filter(m => m.type === 'tipAway').length
+    const desk = new Desk({ tip: 'Shift' })
+    desk.typist.tip(true)
+    desk.event(VK_LSHIFT, true)
+    desk.event(VK_LSHIFT, false)
+    expect(away(desk)).toBe(0)
+    desk.tap(0x41)
+    expect(away(desk)).toBe(1)
+    desk.tap(0x42)
+    expect(away(desk)).toBe(1)
+    desk.typist.tip(true)
+    desk.mouseAt('left-down', 5, 5)
+    expect(away(desk)).toBe(2)
+    desk.typist.tip(true)
+    desk.mouseAt('wheel', 5, 5)
+    expect(away(desk)).toBe(3)
   })
 })
