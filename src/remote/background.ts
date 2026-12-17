@@ -10,7 +10,7 @@
 import { FRAME, RATE, frameDb } from './pieces'
 
 /** A sentence this far (dB) under the phrase's voice is background talk. */
-export const QUIET_DB = 15
+export const QUIET_DB = 20
 
 /** A sentence's loudness: its loudest frames (the 90th percentile of its 30 ms frames), in dBFS, from the sound as recorded. */
 export function loudnessOf(pcm: Int16Array, start: number, end: number): number {
@@ -28,11 +28,14 @@ export type Sentence = { start: number; end: number; text: string }
 /**
  * The sentences said into the microphone: `voice` is the phrase's voice so far (dBFS, -Infinity
  * at its start), and comes back with this piece's loudest sentence counted in. `dropped`, how
- * many were background.
+ * many were background; `under`, how far (dB) each sentence is under the voice.
  */
-export function ownSentences<S extends Sentence>(pcm: Int16Array, sentences: readonly S[], voice: number): { kept: S[]; dropped: number; voice: number } {
+export function ownSentences<S extends Sentence>(pcm: Int16Array, sentences: readonly S[], voice: number): { kept: S[]; dropped: number; voice: number; under: number[] } {
   const loud = sentences.map(s => loudnessOf(pcm, s.start, s.end))
   const top = Math.max(voice, ...loud)
-  const kept = sentences.filter((_, i) => !(loud[i]! < top - QUIET_DB))
-  return { kept, dropped: sentences.length - kept.length, voice: top }
+  // The sentences after the last one in the person's voice.
+  let last = sentences.length
+  while (last > 0 && loud[last - 1]! < top - QUIET_DB) last--
+  const under = loud.map(db => (Number.isFinite(db) && Number.isFinite(top) ? Math.round(top - db) : 0))
+  return { kept: sentences.slice(0, last), dropped: sentences.length - last, voice: top, under }
 }

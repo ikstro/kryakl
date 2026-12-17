@@ -317,7 +317,7 @@ export class Groq implements RemoteChat {
   }
 
   /** This service's own wait for the first of `models`, the backup left out. */
-  private ownWait(models: readonly string[]): number {
+  ownWait(models: readonly string[]): number {
     const now = this.now()
     let soonest = Infinity
     for (const model of models) {

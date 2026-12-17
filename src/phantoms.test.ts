@@ -145,6 +145,13 @@ describe('pieces of a dictation joined (engine/stream.py joined, told)', () => {
     expect(joinedPieces(['', 'Привет.', ''])).toBe('Привет.')
   })
 
+  it('drops a full stop at a seam the sentence goes on after in a small letter (2026-12-17)', () => {
+    expect(joinedPieces(['Сейчас дипинфра. Я вижу.', 'проверим, как она тормозит или нет.'])).toBe('Сейчас дипинфра. Я вижу проверим, как она тормозит или нет.')
+    expect(joinedPieces(['Это работает хорошо.', 'А вот это плохо.'])).toBe('Это работает хорошо. А вот это плохо.')
+    expect(joinedPieces(['Почему так?', 'потому что.'])).toBe('Почему так? потому что.')
+    expect(joinedPieces(['Версия.', '20 штук.'])).toBe('Версия. 20 штук.')
+  })
+
   it('tells the next piece the text without the ellipsis it ends in', () => {
     expect(openEnded('В какой-то момент...')).toBe('В какой-то момент')
     expect(openEnded('В какой-то момент…  ')).toBe('В какой-то момент')

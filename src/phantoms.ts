@@ -285,7 +285,25 @@ export function mendPauses(text: string): string {
 
 /** engine/stream.py `joined`: the pieces' texts as one; an ellipsis at a seam the sentence goes on after was the pause, not a mark. */
 export function joinedPieces(texts: readonly string[]): string {
-  return mendPauses(texts.filter(Boolean).join(' ').trim())
+  let out = ''
+  for (const text of texts) {
+    const piece = text.trim()
+    if (!piece) continue
+    out = out ? `${seamOpen(out, piece)} ${piece}` : piece
+  }
+  return mendPauses(out)
+}
+
+/**
+ * A full stop at a seam is the piece's end, not the sentence's (2026-12-17, the owner: "Я вижу. проверим как
+ * она тормозит"): a piece cut at a pause is a whole text to Whisper, which closes it with a full stop, and the
+ * next piece goes on in a small letter. Then the stop goes; before a capital, a digit, and for "?" and "!" it stays.
+ */
+function seamOpen(before: string, next: string): string {
+  if (!MEND_PAUSES || !/(?<![.!?…])\.$/u.test(before)) return before
+  const after = next.replace(/^[«"“„'‘([]+/u, '')
+  const first = after ? String.fromCodePoint(after.codePointAt(0)!) : ''
+  return small(first) ? before.slice(0, -1) : before
 }
 
 const TRAILING = new RegExp(`\\s*${DOTS}\\s*$`, 'u')

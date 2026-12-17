@@ -338,3 +338,10 @@ def test_the_badge_shows_the_seam_as_the_finish_gives_it():
     send(s, np.concatenate([tone(5), silence(1.0)]), first=n)
     assert wait(lambda: s.status()["heard"] == "От создания списка по плану.")
     assert s.finish(b"")["text"] == "От создания списка по плану."
+
+
+def test_a_full_stop_at_a_seam_goes_when_the_sentence_goes_on_in_a_small_letter():
+    assert stream.joined(["Сейчас дипинфра. Я вижу.", "проверим, как она тормозит."]) == "Сейчас дипинфра. Я вижу проверим, как она тормозит."
+    assert stream.joined(["Это работает хорошо.", "А вот это плохо."]) == "Это работает хорошо. А вот это плохо."
+    assert stream.joined(["Почему так?", "потому что."]) == "Почему так? потому что."
+    assert stream.joined(["В какой-то момент...", "я увидел."]) == "В какой-то момент я увидел."

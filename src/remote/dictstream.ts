@@ -33,7 +33,8 @@ export type StreamAsk = {
   onText?: (text: string, pending: number, by?: string) => void
 }
 
-export type Streamed = { text: string; language: string; cut: string[]; asked: number; pieces: number; by?: string }
+/** `under`: how far (dB) each sentence heard lay under the person's voice, piece by piece, for the log (background.ts). */
+export type Streamed = { text: string; language: string; cut: string[]; asked: number; pieces: number; by?: string; under: number[] }
 
 /** The prompt of a piece: the names, then as much of the text before it as Groq's limit leaves room for. */
 export function piecePrompt(names: string, before: string, most = PROMPT_TOKENS): string {
@@ -52,6 +53,7 @@ export class GroqStream {
   private readonly only: string | undefined
   private texts: string[] = []
   private cut: string[] = []
+  private under: number[] = []
   /** The language the next pieces are told, settled by the first; and the one the phrase is said to be in, '' when Whisper named none of the person's. */
   private language: string | undefined
   private spoken = ''
@@ -94,7 +96,7 @@ export class GroqStream {
     await this.chain
     if (this.cancelled) throw new DOMException('Dictation cancelled', 'AbortError')
     if (this.failure) throw this.failure
-    return { text: this.text(), language: this.spoken, cut: this.cut, asked: this.asked, pieces: this.sent, by: this.by }
+    return { text: this.text(), language: this.spoken, cut: this.cut, asked: this.asked, pieces: this.sent, by: this.by, under: this.under }
   }
 
   /** Esc: the piece under way is dropped, and none is sent after it. */
@@ -151,6 +153,7 @@ export class GroqStream {
     // Talk far behind the voice (a radio in the next room, raised with the phrase): its sentences go (background.ts).
     const own = ownSentences(piece.pcm, heard.segments, this.voice)
     this.voice = own.voice
+    this.under.push(...own.under)
     if (own.dropped) {
       heard = { ...heard, text: own.kept.map(s => s.text.trim()).filter(Boolean).join(' '), segments: own.kept }
       this.cut.push(...Array.from({ length: own.dropped }, () => 'background'))

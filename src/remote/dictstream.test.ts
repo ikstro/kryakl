@@ -89,7 +89,7 @@ describe('a dictation heard by Groq piece by piece', () => {
     const stream = new GroqStream(groq, ASK)
     speak(stream)
     const out = await stream.finish()
-    expect(out.text).toBe('Привет. пока')
+    expect(out.text).toBe('Привет пока')
     expect(out.cut).toEqual(['credit', 'sign-off'])
   })
 

@@ -90,7 +90,12 @@ def quietest(samples: np.ndarray, start: int, end: int) -> int:
 
 def joined(texts: list[str]) -> str:
     """The pieces' texts as one: an ellipsis at a seam the sentence goes on after was the pause, not a mark."""
-    return phantoms.pauses(" ".join(t for t in texts if t).strip())
+    out = ""
+    for text in texts:
+        piece = text.strip()
+        if piece:
+            out = f"{phantoms.seam_open(out, piece)} {piece}" if out else piece
+    return phantoms.pauses(out)
 
 
 def told(texts: list[str]) -> str:

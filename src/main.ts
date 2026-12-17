@@ -2148,6 +2148,15 @@ const remoteLlm = (): boolean => settings.remote.llm && groqKey()
 const remoteDictate = (): boolean => settings.remote.dictate && groqKey()
 /** Recordings and meetings go to Groq, by the speech engine (it holds the key in memory only). */
 const remoteTranscribe = (): boolean => settings.remote.transcribe && groqKey()
+/**
+ * This computer's graphics card dictates quicker than the backup cloud answers (2026-12-17, the owner's RTX 2080
+ * SUPER: Whisper turbo 0.2–0.3 s a phrase, DeepInfra 1.5–3 s): the dictation model planned here is on the card,
+ * downloaded, and a phrase takes it a second at most.
+ */
+function cardDictates(): boolean {
+  const here = speech.plan.dictation.chosen
+  return here.device === 'cuda' && here.downloaded && !here.why && here.estimate <= 1
+}
 /** A screenshot's text is read by Groq's vision model, Windows' reader standing by. */
 const remoteScreen = (): boolean => settings.remote.screen && groqKey()
 
@@ -4498,7 +4507,9 @@ function setUpSpeechEngine(): void {
     },
     remote: {
       on: remoteDictate,
-      waits: () => groq.waitFor([GROQ_SPEECH.dictation]),
+      // Groq's limit out: where this computer's graphics card dictates (a phrase in a fraction of a second), it goes
+      // next and the backup cloud is left for a phrase it cannot take (2026-12-17: DeepInfra took 1.5–3 s a phrase).
+      waits: () => (cardDictates() ? groq.ownWait([GROQ_SPEECH.dictation]) : groq.waitFor([GROQ_SPEECH.dictation])),
       by: () => groq.goesTo([GROQ_SPEECH.dictation]),
       hear: async (audio, mime, seconds, expected, signal) => {
         const began = Date.now()
@@ -4524,7 +4535,7 @@ function setUpSpeechEngine(): void {
             try {
               const out = await stream.finish()
               // Never the words: the sound's length, the pieces, the wait after the key, what was cut.
-              log(`dictation: ${((key - began) / 1000).toFixed(1)} s of sound by ${out.by ?? 'Groq'} in ${out.pieces} piece(s), ${((Date.now() - key) / 1000).toFixed(1)} s after the key${out.asked > out.pieces ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
+              log(`dictation: ${((key - began) / 1000).toFixed(1)} s of sound by ${out.by ?? 'Groq'} in ${out.pieces} piece(s), ${((Date.now() - key) / 1000).toFixed(1)} s after the key${out.asked > out.pieces ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}${out.under.some(db => db >= 10) ? `, sentences under the voice by ${out.under.join(', ')} dB` : ''}`)
               postApp()
               return { text: out.text, language: out.language }
             } catch (error) {

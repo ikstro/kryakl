@@ -223,6 +223,17 @@ def _small(letter: str) -> bool:
     return letter.islower() and unicodedata.name(letter, "").split(" ")[0] in ("LATIN", "CYRILLIC", "GREEK", "ARMENIAN")
 
 
+def seam_open(before: str, following: str) -> str:
+    """A full stop at a seam is the piece's end, not the sentence's (2026-12-17, the owner: "Я вижу. проверим
+    как она тормозит"): a piece cut at a pause is a whole text to Whisper, which closes it with a full stop,
+    and the next piece goes on in a small letter. Then the stop goes; before a capital, a digit, and for "?"
+    and "!" it stays."""
+    if not MEND_PAUSES or not before.endswith(".") or before[-2:-1] in (".", "!", "?", "…"):
+        return before
+    after = following.lstrip("«\"“„'‘([")
+    return before[:-1] if after and _small(after[0]) else before
+
+
 def pauses(text: str) -> str:
     """A dictated text without the ellipses its sentences go on after."""
     if not MEND_PAUSES or ("…" not in text and ".." not in text):
