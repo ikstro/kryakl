@@ -5,6 +5,7 @@
 
 import { formatDate, t } from '../i18n'
 import type { AppView, Settings } from '../protocol'
+import type { KeyView } from '../remote/keys'
 import { credentialOf } from '../remote/cfkey'
 import { usageLines } from '../remote/usagetext'
 import { el } from './dom'
@@ -19,7 +20,7 @@ const CF_SIGN_UP = 'https://dash.cloudflare.com/sign-up/workers-and-pages'
 const CF_PRIVACY = 'https://developers.cloudflare.com/workers-ai/platform/privacy/'
 
 /** "Replace" was tapped: the field comes back over a saved key, per service. */
-const replacing: Record<'groq' | 'cloudflare', boolean> = { groq: false, cloudflare: false }
+const replacing: Record<'groq' | 'cloudflare' | 'gemini', boolean> = { groq: false, cloudflare: false, gemini: false }
 
 /** The free day spent, per model used today: requests, and the sound or the words. */
 function usageRows(v: AppView): HTMLElement[] {
@@ -28,15 +29,19 @@ function usageRows(v: AppView): HTMLElement[] {
   return lines.map(u => row(u.job, [u.line, ...(u.left ? [u.left] : [])], null))
 }
 
-/** The key's line: saved (its last four letters and how its check went), or the field to paste one into. */
 function groqKeyRow(v: AppView): HTMLElement[] {
-  return keyRow(v, 'groq')
+  return keyRow('groq', v.keys.groq, t('apikeys.groqKey'), 'Groq', 'gsk_…', save => [
+    el('li', {}, link(GROQ_KEYS, t('apikeys.step1')), t('apikeys.step1Rest')),
+    el('li', {}, t('apikeys.step2'), el('b', {}, 'Kryakl'), t('apikeys.step2Rest')),
+    el('li', {}, t('apikeys.step3')),
+    el('li', {}, t('apikeys.step4'), save),
+  ])
 }
 
-function keyRow(v: AppView, service: 'groq'): HTMLElement[] {
-  const k = v.keys[service]
-  const label = t('apikeys.groqKey')
-  const state = k.check === 'checking' ? t('apikeys.checking') : k.check === 'bad' ? t('apikeys.bad') : k.check === 'offline' ? t('apikeys.offline') : k.check === 'ok' ? t('apikeys.works') : ''
+/** A key's line: saved (its last four letters and how its check went), or the `steps` to get one with the field to paste it into (`save`). */
+export function keyRow(service: 'groq' | 'gemini', k: KeyView, label: string, name: string, shape: string, steps: (save: HTMLElement) => HTMLElement[]): HTMLElement[] {
+  const said = { checking: t('apikeys.checking', { service: name }), bad: t('apikeys.bad', { service: name }), offline: t('apikeys.offline', { service: name }), ok: t('apikeys.works') }
+  const state = k.check ? said[k.check] : ''
   if (k.set && !replacing[service]) {
     return [
       row(
@@ -58,7 +63,7 @@ function keyRow(v: AppView, service: 'groq'): HTMLElement[] {
   const field = el('input', {
     type: 'password',
     class: 'field wide',
-    placeholder: 'gsk_…',
+    placeholder: shape,
     autocomplete: 'off',
     spellcheck: 'false',
     'aria-label': label,
@@ -79,18 +84,11 @@ function keyRow(v: AppView, service: 'groq'): HTMLElement[] {
       redraw()
     }
   })
-  const note = k.check === 'checking' ? t('apikeys.checking') : k.check === 'bad' ? t('apikeys.bad') : t('apikeys.notSaved')
+  const note = k.check === 'checking' || k.check === 'bad' ? state : t('apikeys.notSaved')
   const save = el('span', { class: 'kline' }, el('span', { class: 'kchg' }, field, btn(t('apikeys.save'), send, 'primary')))
   return [
     row(label, [el('small', { class: k.check === 'bad' ? 'kstate bad' : 'kstate' }, note)], null),
-    el(
-      'ol',
-      { class: 'steps' },
-      el('li', {}, link(GROQ_KEYS, t('apikeys.step1')), t('apikeys.step1Rest')),
-      el('li', {}, t('apikeys.step2'), el('b', {}, 'Kryakl'), t('apikeys.step2Rest')),
-      el('li', {}, t('apikeys.step3')),
-      el('li', {}, t('apikeys.step4'), save),
-    ),
+    el('ol', { class: 'steps' }, ...steps(save)),
   ]
 }
 
@@ -106,6 +104,11 @@ function partRows(s: Settings): HTMLElement[] {
 }
 
 let redraw: () => void = () => undefined
+
+/** A page that shows a key's field: how it is drawn anew. */
+export function onRedraw(again: () => void): void {
+  redraw = again
+}
 
 /** Models › Groq; `again` draws it anew (the field's Replace and Escape). */
 export function groqPage(v: AppView, again: () => void): HTMLElement[] {
@@ -136,7 +139,7 @@ export function groqPage(v: AppView, again: () => void): HTMLElement[] {
 /** Cloudflare's key: saved (the token's last four letters), or the account's id and the token to paste, with the steps to get them. */
 function cloudflareKeyRows(v: AppView): HTMLElement[] {
   const k = v.keys.cloudflare
-  const state = k.check === 'checking' ? t('apikeys.checking') : k.check === 'bad' ? t('apikeys.cfBad') : k.check === 'offline' ? t('apikeys.offline') : k.check === 'ok' ? t('apikeys.works') : ''
+  const state = k.check === 'checking' ? t('apikeys.checking', { service: 'Cloudflare' }) : k.check === 'bad' ? t('apikeys.cfBad') : k.check === 'offline' ? t('apikeys.offline', { service: 'Cloudflare' }) : k.check === 'ok' ? t('apikeys.works') : ''
   if (k.set && !replacing.cloudflare) {
     return [
       row(
@@ -236,14 +239,35 @@ export function groqValue(v: AppView): string {
   return parts.length ? parts.join(', ') : t('models.groqOff')
 }
 
+/** The subscriptions that answer texts, in the person's order (Settings › Use your Google and OpenAI subscriptions). */
+export function textSubs(v: AppView): string[] {
+  const s = v.settings.subscriptions
+  const c = v.subscriptions.chatgpt
+  const on = [...(s.chatgptLlm && (c.connected || c.lapsed) ? ['ChatGPT'] : []), ...(s.geminiLlm && v.subscriptions.gemini.set ? ['Gemini'] : [])]
+  return s.texts === 'gemini' ? on.reverse() : on
+}
+
+/** The one that hears dictated phrases: Gemini alone, as a ChatGPT plan has no speech. */
+export const speechSubs = (v: AppView): string[] => (v.settings.subscriptions.geminiDictate && v.subscriptions.gemini.set ? ['Gemini'] : [])
+
+/** Who does an action online, the first asked first; empty while this computer does it. */
+export function cloudsOf(v: AppView, part: 'llm' | 'dictate'): string[] {
+  const groq = v.keys.groq.set && v.settings.remote[part] ? ['Groq'] : []
+  const subs = part === 'llm' ? textSubs(v) : speechSubs(v)
+  return v.settings.subscriptions.first ? [...subs, ...groq] : [...groq, ...subs]
+}
+
+/** Something goes online now. */
+export const cloudOn = (v: AppView): boolean => groqOn(v) || cloudLlm(v) || cloudDictate(v)
+
 /** Groq works for something now: its line is marked. */
 export const groqOn = (v: AppView): boolean => v.keys.groq.set && v.keys.groq.check !== 'bad' && Object.values(v.settings.remote).some(Boolean)
 
-/** Groq does the language model's work (Talk, Check, text editing): pages then ask for no model here. */
-export const groqLlm = (v: AppView): boolean => v.keys.groq.set && v.settings.remote.llm
+/** The language model's work (Talk, Check, text editing) goes online: pages then ask for no model here. */
+export const cloudLlm = (v: AppView): boolean => cloudsOf(v, 'llm').length > 0
 
-/** Groq hears dictated phrases: their keys work with no speech engine here (notes and Talk still need it). */
-export const groqDictate = (v: AppView): boolean => v.keys.groq.set && v.settings.remote.dictate
+/** Dictated phrases are heard online: their keys work with no speech engine here (notes and Talk still need it). */
+export const cloudDictate = (v: AppView): boolean => cloudsOf(v, 'dictate').length > 0
 
 /** Groq reads a screenshot's text (Windows when it cannot). */
 export const groqScreen = (v: AppView): boolean => v.keys.groq.set && !!v.settings.remote.screen

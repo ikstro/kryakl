@@ -34,6 +34,7 @@ function view(profile: DeviceProfile, over: Partial<AppView> = {}): AppView {
     newVersion: '',
     versionCheck: { latest: '', lookedAt: 0, failed: false, checking: false },
     keys: { groq: { set: false }, huggingface: { set: false }, cloudflare: { set: false }, usable: true, usage: [], cloudflareDay: { requests: 0, percent: 0, resets: 0 } },
+    subscriptions: { gemini: { set: false, spent: { today: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 0, tokens: 0 } }, month: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 0, tokens: 0 } } }, empty: false, free: false }, chatgpt: { connected: false, lapsed: false, busy: false, email: '', models: [], using: '', spent: { today: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 0, tokens: 0 } }, month: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 0, tokens: 0 } } } }, usual: {} },
     natural: { status: 'absent', progress: 0, size: 170, dismissed: false },
     hostVoices: [],
     languages: [],

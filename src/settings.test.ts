@@ -146,3 +146,8 @@ describe('Where Save opens', () => {
     expect(normalize({ lastSaveFolders: 'x' }).lastSaveFolders).toEqual({})
   })
 })
+
+test('keeps the subscriptions’ parts and drops what it does not know', () => {
+  expect(normalize({}).subscriptions).toEqual({ geminiDictate: false, geminiLlm: false, chatgptLlm: false, chatgptModel: '', texts: 'chatgpt', first: false, seen: false })
+  expect(normalize({ subscriptions: { geminiDictate: true, texts: 'other', first: 1, more: 2 } }).subscriptions).toMatchObject({ geminiDictate: true, texts: 'chatgpt', first: false })
+})

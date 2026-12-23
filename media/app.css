@@ -2530,13 +2530,19 @@ button.chip:hover {
   color: var(--strong);
 }
 
-.steps a {
+.steps a,
+.para a,
+.aside a,
+.row > a {
   color: var(--accent-text);
   text-decoration: underline 1.5px var(--link-line);
   text-underline-offset: 3px;
 }
 
-.steps a:hover {
+.steps a:hover,
+.para a:hover,
+.aside a:hover,
+.row > a:hover {
   text-decoration-color: currentColor;
 }
 

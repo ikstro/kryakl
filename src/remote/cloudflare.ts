@@ -117,6 +117,7 @@ function modelFields(model: string): Record<string, unknown> {
 }
 
 export class Cloudflare implements RemoteChat {
+  readonly name = 'Cloudflare'
   private readonly request: typeof fetch
   private readonly now: () => number
   /** Until when the free day is out (every model shares it); 0 when it is not. */
@@ -167,7 +168,7 @@ export class Cloudflare implements RemoteChat {
   /** Speech into text by Whisper large-v3 turbo, answered as Groq's is (the words, the language, each segment and how sure it was). */
   async transcribe(ask: TranscribeAsk): Promise<Heard> {
     if (!ask.audio.byteLength) throw new Error('No sound was recorded.')
-    if (ask.audio.byteLength > MAX_AUDIO_BYTES) throw new RemoteError('limit', 'The recording is too long for one request to Cloudflare.', 0)
+    if (ask.audio.byteLength > MAX_AUDIO_BYTES) throw new RemoteError('limit', 'The recording is too long for one request to Cloudflare.', 0, 'Cloudflare')
     const body = () =>
       JSON.stringify({
         audio: Buffer.from(ask.audio).toString('base64'),
@@ -245,7 +246,7 @@ export class Cloudflare implements RemoteChat {
     const answer = await this.completion(model, body, ask.signal, ask.timeoutMs ?? 30_000)
     if (!ask.schema) return answer
     const json = jsonIn(answer.content)
-    if (!json) throw new RemoteError('format', 'Cloudflare’s model gave an answer in the wrong form.')
+    if (!json) throw new RemoteError('format', 'Cloudflare’s model gave an answer in the wrong form.', undefined, 'Cloudflare')
     return { ...answer, content: json }
   }
 
@@ -271,8 +272,8 @@ export class Cloudflare implements RemoteChat {
   /** One request; the faults named as Groq's are, so the jobs handle both alike. */
   private async send(model: string, route: string, body: () => BodyInit, signal: AbortSignal | undefined, timeoutMs: number): Promise<Response> {
     const c = parseCredential(this.o.credential())
-    if (!c) throw new RemoteError('nokey', 'No Cloudflare key is saved.')
-    if (this.waitFor() > 0) throw new RemoteError('limit', 'Cloudflare’s free day is used up.', this.waitFor() / 1000)
+    if (!c) throw new RemoteError('nokey', 'No Cloudflare key is saved.', undefined, 'Cloudflare')
+    if (this.waitFor() > 0) throw new RemoteError('limit', 'Cloudflare’s free day is used up.', this.waitFor() / 1000, 'Cloudflare')
     const late = AbortSignal.timeout(timeoutMs)
     let response: Response
     try {
@@ -285,12 +286,12 @@ export class Cloudflare implements RemoteChat {
       })
     } catch (error) {
       if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : error
-      if (late.aborted) throw new RemoteError('timeout', 'Cloudflare did not answer in time.')
-      throw new RemoteError('offline', 'No connection to Cloudflare.')
+      if (late.aborted) throw new RemoteError('timeout', 'Cloudflare did not answer in time.', undefined, 'Cloudflare')
+      throw new RemoteError('offline', 'No connection to Cloudflare.', undefined, 'Cloudflare')
     }
     if (response.ok) return response
     const text = await response.text().catch(() => '')
-    if (response.status === 401 || response.status === 403) throw new RemoteError('key', 'Cloudflare did not accept the saved token.')
+    if (response.status === 401 || response.status === 403) throw new RemoteError('key', 'Cloudflare did not accept the saved token.', undefined, 'Cloudflare')
     // The free day spent (error 4006 "daily free allocation"), or too many at once: the day is out until 00:00 UTC, a busy minute for a minute.
     if (response.status === 429 || /4006|daily free allocation|neurons/i.test(text)) {
       const daily = /4006|daily|neurons/i.test(text)
@@ -299,11 +300,11 @@ export class Cloudflare implements RemoteChat {
       const wait = Math.round((until - this.now()) / 1000)
       this.o.usage.refused(model, wait)
       this.o.say?.(`cloudflare: ${daily ? 'the free day is used up' : 'too many requests'}, back in ${wait} s`)
-      throw new RemoteError('limit', 'Cloudflare has no room left just now.', wait)
+      throw new RemoteError('limit', 'Cloudflare has no room left just now.', wait, 'Cloudflare')
     }
-    if (response.status === 413) throw new RemoteError('limit', 'The request is too large for Cloudflare.', 0)
-    if (response.status === 400 && /json|format|schema/i.test(text)) throw new RemoteError('format', 'Cloudflare’s model gave an answer in the wrong form.')
+    if (response.status === 413) throw new RemoteError('limit', 'The request is too large for Cloudflare.', 0, 'Cloudflare')
+    if (response.status === 400 && /json|format|schema/i.test(text)) throw new RemoteError('format', 'Cloudflare’s model gave an answer in the wrong form.', undefined, 'Cloudflare')
     this.o.say?.(`cloudflare: ${model} answered ${response.status}`)
-    throw new RemoteError('server', `Cloudflare answered ${response.status}.`)
+    throw new RemoteError('server', `Cloudflare answered ${response.status}.`, undefined, 'Cloudflare')
   }
 }

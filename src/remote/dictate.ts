@@ -12,7 +12,8 @@
 import { cleanDictated, type HeardSegment } from '../phantoms'
 import { correct } from '../vocabcorrect'
 import type { VocabularyEntry } from '../vocabulary'
-import { GROQ_SPEECH, namesPrompt, type Groq, type Heard } from './groq'
+import type { Hears } from './dictstream'
+import { GROQ_SPEECH, namesPrompt, type Heard } from './groq'
 
 export type DictateAsk = {
   audio: Uint8Array
@@ -32,7 +33,7 @@ export type Dictated = { text: string; language: string; cut: string[]; asked: n
 
 const segmentsOf = (heard: Heard): HeardSegment[] => heard.segments.map(s => ({ start: s.start, end: s.end, text: s.text, avgLogprob: s.avgLogprob, noSpeech: s.noSpeech }))
 
-export async function dictateByGroq(groq: Groq, ask: DictateAsk): Promise<Dictated> {
+export async function dictateByGroq(groq: Hears, ask: DictateAsk): Promise<Dictated> {
   const own = ask.expected[0] ?? ''
   const only = ask.expected.length === 1 ? own : undefined
   const prompt = namesPrompt(ask.vocabulary.map(entry => entry.word))
@@ -45,6 +46,8 @@ export async function dictateByGroq(groq: Groq, ask: DictateAsk): Promise<Dictat
       seconds: ask.seconds,
       ...(language ? { language } : {}),
       ...(prompt ? { prompt } : {}),
+      languages: ask.expected,
+      names: ask.vocabulary.map(entry => entry.word),
       ...(ask.signal ? { signal: ask.signal } : {}),
     })
   let asked = 1

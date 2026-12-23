@@ -43,7 +43,8 @@ import { recommend, recommendedModels } from '../setup'
 import { resetSetup, setupNodes } from './setup'
 import { aboutOf, api, computerRows, diarizationOf, engineRows, engineSettings, fault, forgetEngine, gpuRow, hasPart, installed, onRedraw, pickKb, preferRow, running, saveEngine, size as speechSize, speakerRows, speechChoiceRows, testOffer, toast } from './speech'
 import { TOPICS } from '../topics'
-import { groqDictate, groqLlm, groqOn, groqScreen, groqPage, groqValue, hfSection } from './keys'
+import { cloudDictate, cloudLlm, cloudOn, cloudsOf, groqOn, groqScreen, groqPage, groqValue, hfSection, speechSubs, textSubs } from './keys'
+import { cloudSpendRows, subscriptionRows, subscriptionsPage } from './subscriptions'
 import { DOWNLOAD_PAGE } from '../newversion'
 import { isBeta, versionText } from '../version'
 import { withMarks } from './marks'
@@ -391,7 +392,7 @@ function statusCard(v: AppView): HTMLElement {
     'div',
     { class: paused ? 'status paused' : 'status' },
     el('span', { class: 'sdot' }),
-    el('div', { class: 'st' }, t(paused ? 'home.paused' : 'home.ready'), el('small', {}, t(paused ? 'home.pausedNote' : groqOn(v) ? 'home.readyGroq' : 'home.readyNote'))),
+    el('div', { class: 'st' }, t(paused ? 'home.paused' : 'home.ready'), el('small', {}, t(paused ? 'home.pausedNote' : cloudOn(v) ? 'home.readyGroq' : 'home.readyNote'))),
     btn(t(paused ? 'tray.resume' : 'tray.pause'), () => save({ paused: !paused }), paused ? 'primary' : ''),
   )
 }
@@ -496,7 +497,7 @@ function tipLine(s: Settings): HTMLElement {
 function homeNodes(v: AppView): HTMLElement[] {
   const s = v.settings
   const sample = sampleOf(s.native)
-  const keys = HOME_KEYS.filter(k => !k.speech || installed(v) || (k.heard && groqDictate(v)))
+  const keys = HOME_KEYS.filter(k => !k.speech || installed(v) || (k.heard && cloudDictate(v)))
   const set = keys.filter(k => s[k.key])
   const unset = keys.length - set.length
   return [
@@ -515,6 +516,7 @@ function homeNodes(v: AppView): HTMLElement[] {
           d.progress !== undefined ? pct(d.progress) : null,
         ),
       ),
+      ...cloudSpendRows(v, () => go('models', 'groq'), () => go('settings', 'subscriptions')),
       grp(t('home.yourKeys'), set.length + (s.tipOn ? 1 : 0) || undefined),
       ...set.map(k => keyLine(k, s)),
       s.tipOn ? tipLine(s) : null,
@@ -854,7 +856,7 @@ function finishMoment(): void {
 // was scrolled to, as a browser does.
 
 /** A page of a page: a long part of it, opened from a line with a chevron or a tile. */
-type SubId = 'card' | 'screen' | 'aboutYou' | 'talkWindow' | 'notes' | 'edit' | 'typed' | 'meet' | 'speakers' | 'fixing' | 'program' | 'languages' | 'groq' | 'forTranslate' | 'forCheck' | 'forDictate' | 'forTranscribe' | 'forVoice'
+type SubId = 'card' | 'screen' | 'aboutYou' | 'talkWindow' | 'notes' | 'edit' | 'typed' | 'meet' | 'speakers' | 'fixing' | 'program' | 'languages' | 'subscriptions' | 'groq' | 'forTranslate' | 'forCheck' | 'forDictate' | 'forTranscribe' | 'forVoice'
 
 type Place = { name: Page; sub?: SubId }
 
@@ -919,6 +921,7 @@ function show(place: Place | undefined, dir: 1 | -1 | 0, scroll = 0): void {
   if ((place?.name === 'storage' || place?.name === 'models') && was?.name !== place.name) post({ type: 'storage' })
   // Chrome's profiles are read again as the meetings' page opens: the person may have just fixed something there.
   if (place?.name === 'recordings' && place.sub === 'meet' && was?.sub !== 'meet') post({ type: 'chromeCheck' })
+  if (place?.sub === 'subscriptions' && was?.sub !== 'subscriptions') post({ type: 'chatgpt', do: 'models' })
   if (place?.name !== 'models') recommending = false
   asking = ''
   root.classList.toggle('page-open', !!place)
@@ -972,6 +975,8 @@ const SUBS: Record<SubId, Sub> = {
   fixing: { title: () => t('page.fixing'), body: fixingPage },
   program: { title: () => programOpen, body: programPage, valid: () => !!programOpen },
   languages: { title: () => t('page.languages'), body: languagesPage },
+  // The person's own Google and OpenAI plans in place of a model here (2026-12-23, the owner named the section and its place).
+  subscriptions: { title: () => t('subs.title'), body: v => subscriptionsPage(v, renderBody) },
   forTranslate: { title: () => TITLES.translate, body: translateChoicePage },
   forCheck: { title: () => t('models.checkTalk'), body: checkChoicePage },
   forDictate: { title: () => TITLES.voice, body: v => speechChoicePage(v, 'dictation') },
@@ -1163,6 +1168,7 @@ const SEARCHED: Place[] = [
   { name: 'layouts' },
   { name: 'settings' },
   { name: 'settings', sub: 'languages' },
+  { name: 'settings', sub: 'subscriptions' },
   { name: 'about' },
   { name: 'models' },
   { name: 'models', sub: 'groq' },
@@ -1636,7 +1642,7 @@ function translatorChip(v: AppView): [HTMLElement, string] {
   const from = level === 'fast' ? 'Mozilla' : 'Hugging Face'
   switch (v.translator) {
     case 'ready':
-      return [chip(t('translate.chipReady')), t(level !== 'fast' && groqLlm(v) ? 'translate.readyGroq' : 'translate.readyNote', { level: levelName(level) })]
+      return [chip(t('translate.chipReady')), t(level !== 'fast' && cloudLlm(v) ? 'translate.readyGroq' : 'translate.readyNote', { level: levelName(level) })]
     case 'absent':
       return [chip(t('translate.chipFirstUse'), 'off'), t('translate.absentNote', { from })]
     case 'downloading':
@@ -1772,7 +1778,7 @@ function shareOffer(v: AppView): HTMLElement | null {
   const s = v.settings
   const model = s.model
   // With Groq on, the model here only stands by: nothing to offer.
-  if (s.remote.llm || s.translationLevel !== 'fast' || v.models[model].status !== 'ready' || s.shareOfferSeen.includes(model)) return null
+  if (cloudLlm(v) || s.translationLevel !== 'fast' || v.models[model].status !== 'ready' || s.shareOfferSeen.includes(model)) return null
   if (translationAdvice(v.speech.device)[model].slow) return null
   const seen = () => save({ shareOfferSeen: [...s.shareOfferSeen, model] })
   const name = levelName(model)
@@ -1819,24 +1825,26 @@ function translateChoicePage(v: AppView): HTMLElement[] {
     () => post({ type: 'translationLevel', level: 'fast' }),
     fetching ? pct(fast.progress) : null,
   )
-  const groq = s.remote.llm
+  const cloud = cloudLlm(v)
   const share = (model: LlmModel) =>
-    t(groq || s.model !== model ? 'models.checkMoves' : s.translationLevel === model ? 'models.checkShares' : 'models.checkAlready')
-  // A model on this computer picked while Groq answers: Groq goes off for the language model's other actions too (one model for all).
-  const pickLocal = (model: LlmModel) => () => (groq && post({ type: 'remote', part: 'llm', on: false }), post({ type: 'translationLevel', level: model }))
+    t(cloud || s.model !== model ? 'models.checkMoves' : s.translationLevel === model ? 'models.checkShares' : 'models.checkAlready')
+  // A model on this computer picked while an online one answers: that goes off for the language model's other actions too (one model for all).
+  const pickLocal = (model: LlmModel) => () => (cloudOff(v, 'llm'), post({ type: 'translationLevel', level: model }))
+  const online = cloudsOf(v, 'llm')
   const byGroq = groqChoice(
     v,
-    groq && s.translationLevel !== 'fast',
-    () => (post({ type: 'remote', part: 'llm', on: true }), s.translationLevel === 'fast' && post({ type: 'translationLevel', level: 'accurate' })),
+    online[0] === 'Groq' && s.translationLevel !== 'fast',
+    () => (groqFirst(v, 'llm'), s.translationLevel === 'fast' && post({ type: 'translationLevel', level: 'accurate' })),
     [t('models.groqNote', { what: t('models.groqText') }), t('models.groqSharesCheck')],
   )
   return [
     shareOffer(v),
     grp(t('models.translateWith')),
     fastRow,
-    ...(['accurate', 'most'] as const).map(model => llmChoice(v, model, !groq && s.translationLevel === model, pickLocal(model), share(model))),
+    ...(['accurate', 'most'] as const).map(model => llmChoice(v, model, !cloud && s.translationLevel === model, pickLocal(model), share(model))),
     byGroq,
-    groq ? aside('info', t('models.groqFallback', { fast: levelName('fast') })) : null,
+    subsChoice(v, 'llm', cloud && s.translationLevel !== 'fast'),
+    cloud ? aside('info', t('models.groqFallback', { fast: levelName('fast') })) : null,
   ].filter((n): n is HTMLElement => n !== null)
 }
 
@@ -1852,21 +1860,54 @@ function groqChoice(v: AppView, on: boolean, pick: () => void, notes: (string | 
   )
 }
 
+/** Groq asked first for a part, the subscriptions after its limit. */
+function groqFirst(v: AppView, part: 'llm' | 'dictate'): void {
+  post({ type: 'remote', part, on: true })
+  if (v.settings.subscriptions.first) post({ type: 'subscriptions', patch: { first: false } })
+}
+
+/** A part back on this computer: Groq and the subscriptions off for it. */
+function cloudOff(v: AppView, part: 'llm' | 'dictate'): void {
+  if (v.settings.remote[part]) post({ type: 'remote', part, on: false })
+  if (part === 'llm' ? textSubs(v).length : speechSubs(v).length) post({ type: 'subscriptions', patch: part === 'llm' ? { geminiLlm: false, chatgptLlm: false } : { geminiDictate: false } })
+}
+
+/** "By your subscription" on an action's choice page: lit while one is asked first, said as the next while Groq is; with none connected a line leads to its page. */
+function subsChoice(v: AppView, part: 'llm' | 'dictate', on: boolean): HTMLElement {
+  const { gemini, chatgpt } = v.subscriptions
+  const has = part === 'llm' ? [...(chatgpt.connected ? ['ChatGPT'] : []), ...(gemini.set ? ['Gemini'] : [])] : gemini.set ? ['Gemini'] : []
+  const order = cloudsOf(v, part)
+  const groq = order.includes('Groq')
+  const lit = on && order.length > 0 && order[0] !== 'Groq'
+  const pick = () => {
+    const patch = part === 'dictate' ? { geminiDictate: true } : { ...(gemini.set ? { geminiLlm: true } : {}), ...(chatgpt.connected ? { chatgptLlm: true } : {}) }
+    post({ type: 'subscriptions', patch: { ...patch, ...(groq ? { first: true } : {}) } })
+  }
+  return radioRow(
+    el('span', { class: 'groq' }, t('subs.choice'), lucide('cloud')),
+    [has.length ? t(!lit && groq && order.length > 1 ? 'subs.choiceNext' : 'subs.choiceNote', { list: has.join(', ') }) : t(part === 'llm' ? 'subs.choiceNone' : 'subs.choiceNoneSpeech')],
+    lit,
+    has.length ? pick : undefined,
+    linkBtn(t('subs.open'), () => go('settings', 'subscriptions')),
+  )
+}
+
 /** Models › Check my English: the language model; Translate uses the same one unless it is on Fast. */
 function checkChoicePage(v: AppView): HTMLElement[] {
   const s = v.settings
   const share = (model: LlmModel) =>
     s.translationLevel === model ? t('models.translateShares') : s.translationLevel === 'fast' ? t('models.translateStays', { fast: levelName('fast') }) : t('models.translateMoves')
-  const groq = s.remote.llm
-  const pickLocal = (model: LlmModel) => () => (groq && post({ type: 'remote', part: 'llm', on: false }), post({ type: 'useModel', model }))
+  const cloud = cloudLlm(v)
+  const pickLocal = (model: LlmModel) => () => (cloudOff(v, 'llm'), post({ type: 'useModel', model }))
   return [
     grp(t('models.checkWith')),
-    ...(['accurate', 'most'] as const).map(model => llmChoice(v, model, !groq && s.model === model, pickLocal(model), share(model))),
-    groqChoice(v, groq, () => post({ type: 'remote', part: 'llm', on: true }), [
+    ...(['accurate', 'most'] as const).map(model => llmChoice(v, model, !cloud && s.model === model, pickLocal(model), share(model))),
+    groqChoice(v, cloudsOf(v, 'llm')[0] === 'Groq', () => groqFirst(v, 'llm'), [
       t('models.groqNote', { what: t('models.groqText') }),
       s.translationLevel === 'fast' ? t('models.translateStays', { fast: levelName('fast') }) : t('models.groqSharesTranslate'),
     ]),
-    groq ? aside('info', t('models.groqFallback', { fast: levelName('fast') })) : aside('info', t('models.fastOnly', { fast: levelName('fast') })),
+    subsChoice(v, 'llm', cloud),
+    cloud ? aside('info', t('models.groqFallback', { fast: levelName('fast') })) : aside('info', t('models.fastOnly', { fast: levelName('fast') })),
   ]
 }
 
@@ -1875,23 +1916,25 @@ function speechChoicePage(v: AppView, feature: Feature): HTMLElement[] {
   const name = feature === 'dictation' ? TITLES.voice : TITLES.recordings
   const part = feature === 'dictation' ? 'dictate' : 'transcribe'
   const groq = v.settings.remote[part]
+  const cloud = feature === 'dictation' ? cloudDictate(v) : groq
   const where = [
     grp(t('models.whereRuns')),
-    radioRow(t('models.runsHere'), [t('models.runsHereNote')], !groq, () => post({ type: 'remote', part, on: false })),
-    groqChoice(v, groq, () => post({ type: 'remote', part, on: true }), [
+    radioRow(t('models.runsHere'), [t('models.runsHereNote')], !cloud, () => (feature === 'dictation' ? cloudOff(v, 'dictate') : post({ type: 'remote', part, on: false }))),
+    groqChoice(v, feature === 'dictation' ? cloudsOf(v, 'dictate')[0] === 'Groq' : groq, () => (feature === 'dictation' ? groqFirst(v, 'dictate') : post({ type: 'remote', part, on: true })), [
       t(feature === 'dictation' ? 'models.speechGroqDictate' : 'models.speechGroqTranscribe'),
       t('models.groqNote', { what: t('models.groqSound') }),
     ]),
-    groq ? aside('info', t('models.groqStandby')) : null,
+    feature === 'dictation' ? subsChoice(v, 'dictate', cloud) : null,
+    cloud ? aside('info', t('models.groqStandby')) : null,
   ].filter((n): n is HTMLElement => n !== null)
   // engineRows takes the feature's English id and words the offer itself (speech.ts).
-  const offer = engineRows(v, feature === 'transcripts' ? 'Transcribe' : groqDictate(v) ? 'Notes' : 'Dictate')
+  const offer = engineRows(v, feature === 'transcripts' ? 'Transcribe' : cloudDictate(v) ? 'Notes' : 'Dictate')
   if (offer.length) return [...where, grp(t('models.engine')), ...offer]
   return [
     ...where,
     testOffer(v),
     // With the cloud on, the model picked here is the next after it (2026-12-17, the owner): the heading says so.
-    grp(t(groq ? 'models.speechAfterCloud' : 'models.speechWith', { name })),
+    grp(t(cloud ? 'models.speechAfterCloud' : 'models.speechWith', { name })),
     ...speechChoiceRows(v, feature),
     grp(t('models.options')),
     preferRow(v),
@@ -2026,6 +2069,7 @@ function modelsPage(v: AppView): HTMLElement[] {
     testOffer(v),
     grp(t('models.where')),
     navCard('cloud', t('models.groqLine'), t('models.whereGroqNote'), groqValue(v), () => go('models', 'groq'), 'groq', groqOn(v)),
+    ...subscriptionRows(v, () => go('settings', 'subscriptions')),
     ...recommendRows(v),
     unusedNotice(v),
     spareNotice(v),
@@ -2051,13 +2095,13 @@ function stateText(m: { status: string; progress: number; size: number }): strin
 /** A level in a few words, for the lines to Models › Translate: its name, its size, its download. */
 function levelValue(v: AppView): string {
   const level = v.settings.translationLevel
-  if (v.settings.remote.llm && level !== 'fast') return 'Groq'
+  if (cloudLlm(v) && level !== 'fast') return cloudsOf(v, 'llm').join(', ')
   return `${levelName(level)}${stateText(v.translation[level])}`
 }
 
 /** The checker in a few words, for the lines to Models › Check my English. */
 function checkValue(v: AppView): string {
-  if (v.settings.remote.llm) return 'Groq'
+  if (cloudLlm(v)) return cloudsOf(v, 'llm').join(', ')
   return `${levelName(v.settings.model)}${stateText(v.models[v.settings.model])}`
 }
 
@@ -2158,7 +2202,7 @@ function talkNotice(v: AppView): HTMLElement | null {
   const model = v.settings.model
   const files = v.models[model]
   // With Groq the duck answers by the person's key: no card or model here is needed, only the engine to hear them.
-  if (groqLlm(v)) return installed(v) ? null : engineNotice()
+  if (cloudLlm(v)) return installed(v) ? null : engineNotice()
   if (v.speech.device.at && translationAdvice(v.speech.device).accurate.where !== 'card')
     return el('div', { class: 'row notice' }, lucide('cpu'), el('div', { class: 'l' }, t('talk.needsCard'), el('small', {}, t('talk.needsCardNote'))))
   if (files.status !== 'ready') {
@@ -2239,7 +2283,7 @@ function englishPage(v: AppView): HTMLElement[] {
     grp(t('page.checkEnglish')),
     keyRow('checkKey', t('check.keySelected'), t('act.checkNote'), !v.keysOk.check),
     keyRow('typeCheckKey', t('check.typeKey'), t('check.typeKeyNote'), !v.keysOk.typeCheck),
-    keyRow('practiceKey', t('act.say'), installed(v) || groqDictate(v) ? t('act.sayNote') : t('talkPage.needsEngine'), !v.speech.keysOk.practice),
+    keyRow('practiceKey', t('act.say'), installed(v) || cloudDictate(v) ? t('act.sayNote') : t('talkPage.needsEngine'), !v.speech.keysOk.practice),
     aside('info', t('check.speechNote')),
     grp(t('act.try')),
     tryIt(TRY_CHECK, how),
@@ -2383,7 +2427,7 @@ function kbRows(v: AppView): HTMLElement[] {
 
 /** A speech action's model in a few words: Automatic and the one it picked, or the one picked; its download. */
 function speechValue(v: AppView, feature: Feature): string {
-  if (v.settings.remote[feature === 'dictation' ? 'dictate' : 'transcribe']) return 'Groq'
+  if (feature === 'dictation' ? cloudDictate(v) : v.settings.remote.transcribe) return feature === 'dictation' ? cloudsOf(v, 'dictate').join(', ') : 'Groq'
   if (!installed(v)) return t('dictate.needsEngine')
   const p = v.speech.plan[feature]
   const live = v.speech.health?.models[feature]
@@ -2398,7 +2442,7 @@ const pathTail = (path: string) => path.split(/[\\/]/).filter(Boolean).slice(-2)
 function voicePage(v: AppView): HTMLElement[] {
   const s = v.settings
   const k = v.speech.keysOk
-  const offer = engineRows(v, groqDictate(v) ? 'Notes' : 'Dictate')
+  const offer = engineRows(v, cloudDictate(v) ? 'Notes' : 'Dictate')
   const kb = engineSettings(v)?.kbDir
   return [
     tiles([
@@ -2427,7 +2471,7 @@ function voicePage(v: AppView): HTMLElement[] {
     othersRow(s.dictateOthers),
     navCard(null, t('typed.title'), t('typed.titleNote'), null, () => openSub('typed'), 'typed'),
     aside('info', t('dictate.escNote')),
-    el('p', { class: 'privacy' }, lucide(groqDictate(v) ? 'cloud' : 'lock', 's'), t(groqDictate(v) ? 'dictate.privacyGroq' : 'dictate.privacy')),
+    el('p', { class: 'privacy' }, lucide(cloudDictate(v) ? 'cloud' : 'lock', 's'), t(cloudDictate(v) ? 'dictate.privacyGroq' : 'dictate.privacy')),
     enginePlate([{ title: t('dictate.speechModel'), value: speechValue(v, 'dictation'), open: () => go('models', 'forDictate') }]),
   ].filter((n): n is HTMLElement => n !== null)
 }
@@ -2501,7 +2545,7 @@ function ownField(value: string): HTMLTextAreaElement {
 function editModelNotice(v: AppView): HTMLElement | null {
   const model = v.settings.model
   const files = v.models[model]
-  if (!v.settings.dictateEdit || files.status === 'ready' || groqLlm(v)) return null
+  if (!v.settings.dictateEdit || files.status === 'ready' || cloudLlm(v)) return null
   const fetching = files.status === 'downloading'
   return el(
     'div',
@@ -2521,7 +2565,7 @@ function editModelNotice(v: AppView): HTMLElement | null {
 /** Voice typing › Text editing: each phrase put right by the local model, by an instruction picked or written; off until turned on. */
 function editPage(v: AppView): HTMLElement[] {
   const s = v.settings
-  const groq = groqLlm(v)
+  const groq = cloudLlm(v)
   const slow = !groq && translationAdvice(v.speech.device)[s.model].slow
   return [
     toggleCard('pencil-line', t('edit.on'), s.dictateEdit, dictateEdit => save({ dictateEdit }), t(groq ? 'edit.onNoteGroq' : slow ? 'edit.onNoteSlow' : 'edit.onNote')),
@@ -3526,6 +3570,8 @@ function settingsPage(v: AppView): HTMLElement[] {
     keyRow('pauseKey', t('settings.pauseKey'), t('settings.pauseKeyNote'), !v.keysOk.pause),
     keyRow('windowKey', t('settings.windowKey'), t('settings.windowKeyNote'), !v.keysOk.window),
     card('rotate-ccw', t('settings.resetKeys'), [t('settings.resetKeysNote')], linkBtn(t('main.resetKeys'), () => post({ type: 'resetKeys' }))),
+    grp(t('subs.title')),
+    ...subscriptionRows(v, () => openSub('subscriptions'), true),
     grp(t('act.general')),
     uiLanguageCard(s.uiLanguage, uiLanguage => save({ uiLanguage })),
     card(
@@ -3631,7 +3677,7 @@ function aboutPage(v: AppView): HTMLElement[] {
     ),
     toggle(t('settings.versionNotice'), v.settings.versionNotice, versionNotice => save({ versionNotice }), t('settings.versionNoticeNote')),
     row(t('about.license'), [], el('span', { class: 'v' }, t('about.licenseValue'))),
-    row(t('about.offline'), [v.keys.groq.set && (v.settings.remote.dictate || v.settings.remote.transcribe || v.settings.remote.llm) ? t('about.offlineGroq') : t('about.offlineNote'), `${t('about.online')} ${t('about.onlineList', { size: v.natural.size })}`]),
+    row(t('about.offline'), [cloudOn(v) ? t('about.offlineGroq') : t('about.offlineNote'), `${t('about.online')} ${t('about.onlineList', { size: v.natural.size })}`]),
     row(t('about.bug'), [isBeta(v.version) ? t('about.bugNote') : null], btn(t('about.report'), () => go('report'))),
     linkChips([
       [t('about.newVersions'), RELEASES],
@@ -3752,6 +3798,7 @@ function showTab(tab: AppTab): void {
   if (tab === 'checkModel') return go('models', 'forCheck')
   // The tray menu's Groq: the key, what goes there and the day's use.
   if (tab === 'groq') return go('models', 'groq')
+  if (tab === 'subscriptions') return go('settings', 'subscriptions')
   if (tab !== 'home' && tab !== 'howto') {
     go(OLD_TABS[tab] ?? (tab as Page))
     // From the tray's Your words: the word is typed at once.

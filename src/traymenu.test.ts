@@ -203,4 +203,17 @@ describe('Groq in the tray menu', () => {
     const groq = item(trayMenuTemplate(view({ groq: [] }), actions()), 'Groq: nothing used in 24 hours')
     expect(submenu(groq)[0]).toMatchObject({ enabled: false })
   })
+
+  test('the subscriptions at work, each with what it spent, seen before a submenu opens', () => {
+    setUiLanguage('en')
+    const act = actions()
+    const tally = (usd: number, seconds: number, texts: number) => ({ usd, speech: { requests: seconds ? 1 : 0, seconds }, texts: { requests: texts, tokens: 0 } })
+    const items = trayMenuTemplate(view({ gemini: { today: tally(0.002, 43, 0), month: tally(0.42, 7200, 3), empty: false }, chatgpt: { today: tally(0, 0, 12), month: tally(0, 0, 148) } }), act)
+    const gemini = item(items, 'Gemini: about $0.42 this month')
+    expect(labels(submenu(gemini))).toEqual(['Today: dictation: 43 s', 'This month: dictation: 2 h 0 min · texts: 3 requests', '—', 'Subscriptions…'])
+    expect(labels(submenu(item(items, 'ChatGPT: 12 requests today')))[1]).toBe('This month: texts: 148 requests')
+    click(submenu(gemini)[0] as MenuItemConstructorOptions)
+    expect(act.command).toHaveBeenCalledWith('subscriptions')
+    expect(labels(trayMenuTemplate(view(), act)).some(l => /Gemini|ChatGPT/.test(l ?? ''))).toBe(false)
+  })
 })

@@ -137,6 +137,8 @@ export class GroqStream {
         seconds,
         ...(language ? { language } : {}),
         ...(prompt ? { prompt } : {}),
+        languages: this.ask.expected,
+        names: this.ask.vocabulary.map(entry => entry.word),
         signal: this.stop.signal,
       })
     }

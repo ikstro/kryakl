@@ -64,6 +64,8 @@ const APP_ONLY: ReadonlySet<ToHost['type']> = new Set<ToHost['type']>([
   'checkKey',
   'useGroq',
   'remote',
+  'subscriptions',
+  'chatgpt',
   'installSpeech',
   'prepareTranslator',
   'prepareDictionary',

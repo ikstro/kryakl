@@ -16,7 +16,7 @@ const MODEL_JOB: Record<string, () => string> = {
 }
 
 /** 2 h 5 min, 12 min. */
-function duration(seconds: number): string {
+export function duration(seconds: number): string {
   const m = Math.round(seconds / 60)
   return m >= 60 ? t('apikeys.hours', { h: Math.floor(m / 60), m: m % 60 }) : t('apikeys.minutes', { m })
 }

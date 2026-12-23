@@ -451,8 +451,8 @@ export class Dictation {
 
   /** Groq could not hear the phrase: the engine here hears it when it runs, and the badge says why after it is typed; else the again key sends it once more. */
   private async remoteFailed(mode: DictationMode, error: unknown, audio: Uint8Array, format: 'webm' | 'pcm16', seconds: number): Promise<void> {
-    const why = isRemoteError(error) ? t(`remote.${error.fault}`) : error instanceof Error ? error.message : String(error)
-    log(`dictation: Groq did not hear the phrase (${isRemoteError(error) ? error.fault : error instanceof Error ? error.name : 'error'})`)
+    const why = isRemoteError(error) ? t(`remote.${error.fault}`, { service: error.service }) : error instanceof Error ? error.message : String(error)
+    log(`dictation: the cloud did not hear the phrase (${isRemoteError(error) ? `${error.service} ${error.fault}` : error instanceof Error ? error.name : 'error'})`)
     if (this.o.speech.installed && this.o.speech.ready) {
       // The limit: the next phrases go to this computer from their start (`resting`), and this one says it for them.
       if (isRemoteError(error) && error.fault === 'limit' && (this.o.remote?.waits?.() ?? 0) > 0) {
@@ -575,7 +575,7 @@ export class Dictation {
     return this.restsUntil()
   }
 
-  /** "Groq's free limit is out for now: this computer types until 14:20" (Groq's own wait). */
+  /** "The cloud cannot hear for now: this computer types until 14:20" (the soonest of the services' waits). */
   private restsUntil(): string {
     const at = new Date(Date.now() + (this.o.remote?.waits?.() ?? 0))
     return t('dict.groqRests', { time: formatDate(at, { hour: '2-digit', minute: '2-digit' }) })

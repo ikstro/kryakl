@@ -255,6 +255,8 @@ export type Settings = {
    * "Use Groq for everything", as a picture of the screen may hold anything.
    */
   remote: Remote
+  /** The person's own subscriptions (2026-12-23): what each does, and whether before Groq. */
+  subscriptions: Subscriptions
   /** A speech model the person picked for dictation and for transcripts (models.json names); empty: chosen for this computer. */
   dictationModel: string
   transcriptsModel: string
@@ -376,6 +378,7 @@ export const DEFAULTS: Settings = {
   model: 'accurate',
   speechPrefer: 'accuracy',
   remote: { dictate: false, transcribe: false, llm: false, screen: false },
+  subscriptions: { geminiDictate: false, geminiLlm: false, chatgptLlm: false, chatgptModel: '', texts: 'chatgpt', first: false, seen: false },
   dictationModel: '',
   transcriptsModel: '',
   speakersDevice: 'auto',
@@ -421,6 +424,28 @@ function remoteOf(raw: unknown, provider: unknown): Remote {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const on = (v: unknown, d = false) => (typeof v === 'boolean' ? v : d)
   return { dictate: on(r.dictate, provider === 'groq'), transcribe: on(r.transcribe), llm: on(r.llm), screen: on(r.screen) }
+}
+
+/**
+ * The person's Google and OpenAI subscriptions (remote/clouds.ts), each part only while its key
+ * or sign-in is saved: Gemini hears dictated phrases and answers texts, ChatGPT answers texts
+ * (`chatgptModel`, one of the plan's, '' for Kryakl's choice). `texts`: which of the two is asked
+ * first; `first`: both before Groq, else after its free limit. `seen`: the first note that
+ * requests now spend the ChatGPT plan was read.
+ */
+export type Subscriptions = { geminiDictate: boolean; geminiLlm: boolean; chatgptLlm: boolean; chatgptModel: string; texts: 'chatgpt' | 'gemini'; first: boolean; seen: boolean }
+
+function subscriptionsOf(raw: unknown): Subscriptions {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    geminiDictate: r.geminiDictate === true,
+    geminiLlm: r.geminiLlm === true,
+    chatgptLlm: r.chatgptLlm === true,
+    chatgptModel: typeof r.chatgptModel === 'string' ? r.chatgptModel.slice(0, 80) : '',
+    texts: r.texts === 'gemini' ? 'gemini' : 'chatgpt',
+    first: r.first === true,
+    seen: r.seen === true,
+  }
 }
 
 export const VOCABULARY = { lines: 200, chars: 120 }
@@ -624,6 +649,7 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     ...levelAndModel(r.translationLevel, r.model),
     speechPrefer: r.speechPrefer === 'speed' ? 'speed' : 'accuracy',
     // The trial build's `dictationProvider: 'groq'` turns Groq dictation on once; its 'whispertyping' is dropped.
+    subscriptions: subscriptionsOf(r.subscriptions),
     remote: remoteOf(r.remote, (r as Record<string, unknown>).dictationProvider),
     dictationModel: key(r.dictationModel, DEFAULTS.dictationModel),
     transcriptsModel: key(r.transcriptsModel, DEFAULTS.transcriptsModel),

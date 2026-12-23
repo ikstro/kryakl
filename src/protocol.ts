@@ -7,7 +7,10 @@ import type { DeviceProfile } from './hardware'
 import type { WordTime } from './kokoro'
 import type { Gloss } from './lemma'
 import type { NaturalState } from './natural'
-import type { KeyService, KeyView } from './remote/keys'
+import type { LoginFault } from './remote/chatgptlogin'
+import type { PlanModel } from './remote/chatgpt'
+import type { KeyView, PastedKey } from './remote/keys'
+import type { SpendView } from './remote/spend'
 import type { UsageView } from './remote/usage'
 import type { LlmModel, Settings, TranslationLevel } from './settings'
 import type { SpeechPackState, SpeechPart } from './speechpack'
@@ -123,8 +126,8 @@ export type CardView = {
   native: string
   /** The translation level the card translates with (Settings). */
   level: TranslationLevel
-  /** The level's model and Check my English run by Groq, with the person's own key: the card names Groq and draws a cloud. */
-  remote?: boolean
+  /** The level's model and Check my English run by an online service of the person's ("Groq", "ChatGPT"): the card names it and draws a cloud. */
+  remote?: string
   /** The screenshot's text was read by Groq's vision model: the head draws a cloud by "screen". */
   readBy?: 'groq'
   /** The level's model too slow just now: Fast translates until it is tried again (modelbusy.ts). */
@@ -166,6 +169,7 @@ export type AppTab =
   | 'models'
   | 'checkModel'
   | 'groq'
+  | 'subscriptions'
   | 'storage'
   | 'about'
   | 'report'
@@ -249,7 +253,8 @@ export type TalkWindowView = {
   natural: NaturalState['status']
   engine: 'absent' | 'starting' | 'ready'
   /** `full`: the model's own name ("Gemma 4 E4B"), for the bar's tooltip. */
-  model: { name: string; full: string } & TranslatorState
+  /** `cloud`: an online service answers, by the person's key or plan. */
+  model: { name: string; full: string; cloud?: boolean } & TranslatorState
   needsCard: boolean
   slow: boolean
   busy?: BusyPart
@@ -258,6 +263,19 @@ export type TalkWindowView = {
 
 /** The talks (talks.ts): the one going on and those put away, newest first, for the talk window's history. */
 export type TalksView = { current?: TalkSummary; past: TalkSummary[] }
+
+/**
+ * The person's Google and OpenAI subscriptions (remote/gemini.ts, chatgpt.ts), never a key or a token:
+ * `spent` today and this month as counted here (for Gemini in dollars too); `empty`, Google said the money paid in is
+ * at zero; `free`, the key is a free project's, where Google learns from what is sent. ChatGPT: the
+ * account's address, the plan's models, the one in use, until when the plan's limit is out; `lapsed`,
+ * OpenAI took the sign-in back. `usual`: seconds a service takes here, "texts:Gemini", "speech:Gemini", "texts:ChatGPT".
+ */
+export type SubscriptionsView = {
+  gemini: KeyView & { spent: SpendView; empty: boolean; free: boolean }
+  chatgpt: { connected: boolean; lapsed: boolean; busy: boolean; email: string; fault?: LoginFault | 'revoke'; models: readonly PlanModel[]; using: string; out?: number; spent: SpendView }
+  usual: Record<string, number>
+}
 
 /** Everything the app window shows, sent whole whenever any of it changes. */
 export type AppView = {
@@ -278,6 +296,7 @@ export type AppView = {
    * Cloudflare's (Groq's free backup, 2026-12-17): its free day since 00:00 UTC.
    */
   keys: { groq: KeyView; huggingface: KeyView; cloudflare: KeyView; usable: boolean; usage: UsageView[]; cloudflareDay: CloudflareDay }
+  subscriptions: SubscriptionsView
   natural: NaturalState
   hostVoices: HostVoice[]
   /** The languages a person may name as their own: English name and own name. */
@@ -389,10 +408,13 @@ export type TrayView = {
   newVersion: string
   /** Groq's use of the day per model, while any part goes to Groq with a key saved; else none. */
   groq?: UsageView[]
+  /** What the subscriptions spent, each while it does something; `empty` Gemini's balance at zero, `out` until when the plan's limit is out. */
+  gemini?: SpendView & { empty: boolean }
+  chatgpt?: SpendView & { out?: number }
 }
 
 /** What the tray's menu can do. */
-export type TrayCommand = 'newVersion' | 'shot' | 'shots' | 'video' | 'listenCopied' | 'translateCopied' | 'typeToTranslate' | 'checkEnglish' | 'talk' | 'listenScreen' | 'translateScreen' | 'note' | 'transcripts' | 'vocabulary' | 'kept' | 'phrases' | 'settings' | 'report' | 'groq' | 'open' | 'quit'
+export type TrayCommand = 'newVersion' | 'shot' | 'shots' | 'video' | 'listenCopied' | 'translateCopied' | 'typeToTranslate' | 'checkEnglish' | 'talk' | 'listenScreen' | 'translateScreen' | 'note' | 'transcripts' | 'vocabulary' | 'kept' | 'phrases' | 'settings' | 'report' | 'groq' | 'subscriptions' | 'open' | 'quit'
 
 /**
  * Why a word has no meanings: no dictionary exists for the person's language,
@@ -690,11 +712,15 @@ export type ToHost =
    * removed, or checked again. `useGroq`: every action Groq can do goes to it,
    * or none; `remote`: one part turned on or off.
    */
-  | { type: 'saveKey'; service: KeyService; key: string }
-  | { type: 'removeKey'; service: KeyService }
-  | { type: 'checkKey'; service: KeyService }
+  | { type: 'saveKey'; service: PastedKey; key: string }
+  | { type: 'removeKey'; service: PastedKey }
+  | { type: 'checkKey'; service: PastedKey }
   | { type: 'useGroq'; on: boolean }
   | { type: 'remote'; part: keyof Settings['remote']; on: boolean }
+  /** Settings › Use your Google and OpenAI subscriptions: which parts they do, in what order. */
+  | { type: 'subscriptions'; patch: Partial<Settings['subscriptions']> }
+  /** The ChatGPT plan: the sign-in in the browser started, given up or undone; its models asked for (the page opened). */
+  | { type: 'chatgpt'; do: 'connect' | 'cancel' | 'disconnect' | 'models' }
   /** Report a problem (report.ts): the zip made and shown in its folder, then the email or the GitHub issue opened with `text` in it; or Kryakl's folder with the logs opened. */
   | { type: 'reportProblem'; via: 'email' | 'github'; text: string }
   | { type: 'openLogs' }

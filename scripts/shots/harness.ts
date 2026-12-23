@@ -360,6 +360,34 @@ async function transcriptShots(theme: 'dark' | 'light'): Promise<void> {
   w.destroy()
 }
 
+/** Settings › Use your Google and OpenAI subscriptions, nothing connected and both at work, in a window tall enough for the whole page; its line on Settings and Models, and the choice pages. */
+async function subsShots(theme: 'dark' | 'light'): Promise<void> {
+  nativeTheme.themeSource = theme
+  const w = win('app.html', 960, 2300, colors().bg)
+  await new Promise<void>(r => w.webContents.once('did-finish-load', () => r()))
+  await sleep(400)
+  const on = !!process.env.SHOTS_SUBS
+  const v = appView(on ? { subscriptions: { geminiDictate: true, geminiLlm: true, chatgptLlm: true, chatgptModel: '', texts: 'chatgpt', first: false, seen: false } } : {})
+  send(w, { type: 'app', view: v })
+  await sleep(700)
+  const tag = (n: string) => `subs-${theme}${on ? '-on' : ''}-${n}`
+  // Home: what each cloud service at work has spent.
+  await shot(w, tag('home'))
+  for (const [name, subs] of [['settings', ['subscriptions']], ['models', ['forTranslate', 'forCheck', 'forDictate']]] as const) {
+    log.push(`${name}: ${await click(w, `.side [data-nav="${name}"]`)}`)
+    await sleep(500)
+    await shot(w, tag(name))
+    for (const sub of subs) {
+      log.push(`${name}/${sub}: ${await click(w, `[data-sub="${sub}"]`)}`)
+      await sleep(500)
+      await shot(w, tag(sub))
+      await esc(w)
+      await sleep(400)
+    }
+  }
+  w.destroy()
+}
+
 async function appShots(theme: 'dark' | 'light', narrow = false): Promise<void> {
   nativeTheme.themeSource = theme
   // The usual window, and a narrow one where the sidebar keeps only its icons.
@@ -1055,7 +1083,7 @@ async function badgeShots(theme: 'dark' | 'light'): Promise<void> {
 
 app.whenReady().then(async () => {
   try {
-    if (process.env.SHOTS !== 'shot' && process.env.SHOTS !== 'dictation' && process.env.SHOTS !== 'app' && process.env.SHOTS !== 'tip') {
+    if (process.env.SHOTS !== 'shot' && process.env.SHOTS !== 'dictation' && process.env.SHOTS !== 'app' && process.env.SHOTS !== 'subs' && process.env.SHOTS !== 'tip') {
       await cardShots('dark')
       await cardShots('light')
     }
@@ -1067,6 +1095,10 @@ app.whenReady().then(async () => {
       await transcriptShots('light')
     } else if (process.env.SHOTS === 'app') {
       await appShots('dark')
+    } else if (process.env.SHOTS === 'subs') {
+      // SHOTS=subs: the subscriptions' page; SHOTS_SUBS=1 with both connected, SHOTS_GROQ=1 with a Groq key too.
+      await subsShots('dark')
+      await subsShots('light')
     } else if (process.env.SHOTS === 'dictation') {
       await badgeShots('dark')
       await badgeShots('light')
