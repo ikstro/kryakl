@@ -32,9 +32,9 @@ What other apps may use, and keep using:
                                       the key only {ok}, or with X-Krya-Nonce only {proof}
   GET  /transcripts/<id>/file?format= the transcript as txt, md, srt, vtt, docx or json (bytes)
 
-Kryakl alone uses: PUT /settings {plan, vocabulary: [{word, heard}], remoteTranscribe,
+Kryakl alone uses: PUT /settings {plan, vocabulary: [{word, heard}], languages, remoteTranscribe,
 secrets: {hfToken?, groqKey?}} (which model runs where, made from this computer's
-measurements; the words to spell right and what they are heard as; a recording's words
+measurements; the words to spell right and what they are heard as; the languages the person uses; a recording's words
 from Groq's Whisper; the keys, held in memory only, '' removes one, as KRYA_HF_TOKEN and
 KRYA_GROQ_KEY at the start), POST /calibrate (the speed test), POST /models/<name>/download,
 DELETE /models/<name> (its files gone -> {name, state: "missing"}; 409 while it is planned,
@@ -78,7 +78,7 @@ import vocab
 
 from bench import Calibrator
 from jobs import Worker, finish_recording
-from settings import ALL_MODELS, APP_DIR, Settings, adopt_altscribe, move_transcripts
+from settings import ALL_MODELS, APP_DIR, Settings, adopt_altscribe, clean_languages, move_transcripts
 from store import Store, now_iso
 from stream import Session, Sessions
 
@@ -264,18 +264,7 @@ def health_view() -> dict:
 # Dictation ----------------------------------------------------------------
 
 DICTATION_LONGEST = 300  # seconds; anything longer is a recording for /transcripts
-EXPECTED_MOST = 8  # languages a caller may say are likely; more would be no hint at all
 _dictating = threading.Lock()
-
-
-def expected_codes(raw) -> list[str]:
-    """The expected languages as codes Whisper may know: lower case, 2 or 3 letters, each once, up to EXPECTED_MOST."""
-    out: list[str] = []
-    for code in raw if isinstance(raw, (list, tuple)) else []:
-        code = code.strip().lower() if isinstance(code, str) else ""
-        if 2 <= len(code) <= 3 and code.isascii() and code.isalpha() and code not in out:
-            out.append(code)
-    return out[:EXPECTED_MOST]
 
 
 def truthy(value: str) -> bool:
@@ -331,7 +320,7 @@ async def dictate(request: Request, language: str = "auto", expected: str = "", 
         raise HTTPException(413, "Too long for dictation: transcribe it instead")
     if seconds < 0.3:
         return {"text": "", "language": language, "sure": 0, "seconds": round(seconds, 2)}
-    likely = expected_codes(expected.split(","))
+    likely = clean_languages(expected.split(","))
 
     def run():
         with _dictating:
@@ -386,7 +375,7 @@ def session_or_404(id: str) -> Session:
 def open_session(body: dict = Body(default={})):
     """A dictation to be heard while it is spoken; the model loads meanwhile (the first time it downloads).
     `device` "cpu": the processor's plan whatever the card (Kryakl's preview while Groq dictates)."""
-    expected = expected_codes(body.get("expected"))
+    expected = clean_languages(body.get("expected"))
     language = body.get("language") if isinstance(body.get("language"), str) and body.get("language") not in ("", "auto") else None
     on = "cpu" if body.get("device") == "cpu" else None
     device, entry = worker.entry("dictation", on)
@@ -447,7 +436,7 @@ def calibrate(body: dict = Body(...)):
     runs = [r for r in body.get("runs") or [] if isinstance(r, dict) and r.get("model") in ALL_MODELS and asr.downloaded(r["model"])]
     if not runs:
         raise HTTPException(409, "No downloaded model to test")
-    expected = expected_codes(body.get("expected"))
+    expected = clean_languages(body.get("expected"))
     if not calibrator.start(runs, expected):
         raise HTTPException(409, "A test is running")
     return calibrator.status()

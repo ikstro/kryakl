@@ -5,6 +5,7 @@ Nothing here reaches the network: Groq's answers are made up (asr.groq_post is r
 """
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -225,6 +226,38 @@ def test_a_fixed_language_is_sent(speech):
     assert "prompt" not in dict(post.asked[0]["fields"])
 
 
+def surer(reply, logprob):
+    status, headers, body = reply
+    data = json.loads(body)
+    data["segments"][0]["avg_logprob"] = logprob
+    return status, headers, json.dumps(data).encode()
+
+
+def test_a_language_the_person_does_not_use_is_asked_again_and_the_surer_answer_kept(speech, monkeypatch):
+    monkeypatch.setattr(asr, "GROQ_CHECK_LANGUAGE", True)
+    speech[:] = [chunk(1, 3)]
+    wrong, right = answer([("Pryvit", 0.1, 0.5)], "Pryvit.", "polish"), answer([("Привет", 0.1, 0.5)], "Привет.", "russian")
+    post = FakeGroq(surer(wrong, -0.9), surer(right, -0.2))
+    segments, language = groq(post).transcribe(tone(5, []), None, "", None, ["ru", "en"])
+    assert language == "ru" and segments[0]["text"] == "Привет." and dict(post.asked[1]["fields"])["language"] == "ru"
+    # A German file stays German: asked in Russian, Whisper is less sure.
+    post = FakeGroq(surer(answer([("Hallo", 0.1, 0.5)], "Hallo.", "german"), -0.2), surer(right, -0.9))
+    segments, language = groq(post).transcribe(tone(5, []), None, "", None, ["ru", "en"])
+    assert language == "de" and segments[0]["text"] == "Hallo."
+    # One of theirs, or no languages known: asked once.
+    for expected in (["ru", "en"], []):
+        post = FakeGroq(answer([("Hi", 0.1, 0.5)], "Hi.", "english"))
+        assert groq(post).transcribe(tone(5, []), None, "", None, expected)[1] == "en"
+
+
+def test_the_style_sample_follows_the_names_once_the_language_is_known(speech, monkeypatch):
+    monkeypatch.setattr(asr, "GROQ_STYLE", True)
+    speech[:] = [chunk(1, 3)]
+    post = FakeGroq(answer([("Привет", 0.1, 0.5)], "Привет."))
+    groq(post).transcribe(tone(5, []), "ru", "Kryakl")
+    assert dict(post.asked[0]["fields"])["prompt"] == "Kryakl. " + asr.STYLE["ru"]
+
+
 def test_a_credit_nobody_said_is_cut_as_from_a_local_model(speech):
     speech[:] = [chunk(0, 4)]
     post = FakeGroq(answer([("Да", 0.1, 0.4), ("Субтитры", 1.0, 1.5), ("сделал", 1.5, 1.9), ("DimaTorzok", 1.9, 2.6)], "Да. Субтитры сделал DimaTorzok"))
@@ -441,3 +474,28 @@ def test_a_short_groq_limit_is_waited_for_with_the_local_model_here(speech):
     post = FakeGroq((429, {"retry-after": "7"}, b"{}"), answer([("Hello", 0.1, 0.5)], "Hello."))
     groq(post, sleep=slept.append, clock=lambda: 1000.0, here=True).transcribe(tone(3, []), None, "")
     assert slept == [7.0]
+
+
+def test_a_segment_groq_left_without_its_text_takes_it_from_the_words():
+    """As Groq answered on 2026-12-23: a segment with '' or a lone digit for text, its words whole."""
+    said = "Так и Млечный Путь воздействует на 9 галактик Стрельцы."
+    for left in ("", " 9"):
+        words = [{"start": 10 + n, "end": 10.5 + n, "word": w} for n, w in enumerate(said.split())]
+        answer = {"segments": [{"start": 0, "end": 10, "text": " До."}, {"start": 10, "end": 20, "text": left}, {"start": 20, "end": 22, "text": " После."}],
+                  "words": [{"start": 1, "end": 2, "word": "До."}, *words, {"start": 20.5, "end": 21, "word": "После."}]}
+        before, lost, after = asr.segments_of(answer)
+        assert (before["text"], lost["text"], after["text"]) == ("До.", said, "После.")
+        assert "".join(w["word"] for w in lost["words"]).strip() == said
+
+
+def test_a_meetings_microphone_is_not_levelled(job, monkeypatch):
+    """What is quiet on it is the others' echo; the call's own track, and any one recording, is levelled."""
+    levelled = []
+    monkeypatch.setattr(audio, "level", lambda samples: levelled.append(len(samples)) or samples)
+    sounds = {"mic.webm": tone(5, [(1, 3)]), "tab.webm": tone(7, [(1, 3)])}
+    monkeypatch.setattr(audio, "decode", lambda path, progress=None: sounds[Path(path).name])
+    folder = job.store.folder(job.id)
+    inputs = [{"path": str(folder / name), "track": name[:3], "offset": 0, "temp": False} for name in sounds]
+    job.store.update(job.id, job={"kind": "meet", "inputs": inputs})
+    job(lambda *a: (200, {}, json.dumps({"text": "", "segments": [], "words": [], "language": "russian"}).encode()))
+    assert levelled == [7 * RATE]
