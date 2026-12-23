@@ -420,9 +420,9 @@ function translating(): string {
   return level === 'fast' ? t('card.translating') : t('card.translatingLevel', { level: levelLabel(level) })
 }
 
-/** The level as the card names it: Groq when the person's own key runs it, else its name. */
+/** The level as the card names it: the online service's when it runs it, else its name. */
 function levelLabel(level: TranslationLevel): string {
-  return level !== 'fast' && state.card?.remote ? 'Groq' : levelName(level)
+  return level !== 'fast' && state.card?.remote ? state.card.remote : levelName(level)
 }
 
 /** 1.4 of 84 MB; 1.2 of 2.5 GB. */

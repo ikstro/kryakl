@@ -159,6 +159,14 @@ function full(over: Partial<AppView['settings']>, plan: AppView['speech']['plan'
           cloudflareDay: { requests: 64, percent: 3, resets: now + 6 * 3_600_000 },
         }
       : { groq: { set: false }, huggingface: { set: false }, cloudflare: { set: false }, usable: true, usage: [], cloudflareDay: { requests: 0, percent: 0, resets: 0 } },
+    // SHOTS_SUBS=1: a Gemini key and a ChatGPT plan at work.
+    subscriptions: process.env.SHOTS_SUBS
+      ? {
+          gemini: { set: true, tail: 'Q7xw', check: 'ok', usd: 1.27, empty: false, free: false },
+          chatgpt: { connected: true, lapsed: false, busy: false, email: 'person@example.com', models: [{ id: 'gpt-6-luna', name: 'GPT-6 Luna' }, { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra' }], using: 'GPT-6 Luna' },
+          usual: { 'texts:ChatGPT': 1.4, 'speech:Gemini': 0.9 },
+        }
+      : { gemini: { set: false, usd: 0, empty: false, free: false }, chatgpt: { connected: false, lapsed: false, busy: false, email: '', models: [], using: '' }, usual: {} },
     natural: { status: 'ready', progress: 1, size: 170, dismissed: false, rtf: 0.3 },
     hostVoices: [{ name: 'Microsoft Zira Desktop', lang: 'en-US' }],
     languages: LANGUAGES.map(l => ({ name: l.name, native: l.native })),

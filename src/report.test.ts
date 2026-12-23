@@ -146,3 +146,8 @@ describe('makeReport', () => {
     expect(fs.readFileSync(path.join(opened, 'report.txt'), 'utf8')).toContain('Dictation recorded for this report: 2 phrases')
   })
 })
+
+it('cuts a Google key and a sign-in token out of a log', () => {
+  const text = cleanText('key AIzaSyA1234567890abc and AQ.Ab8RN6abcdef123456 and eyJhbGciOiJSUzI1.eyJzdWIiOiJ1c2.c2lnbmF0dXJl', { you: [], computer: 'desk' })
+  expect(text).toBe('key AIza… and AQ.… and eyJ…')
+})

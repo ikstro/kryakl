@@ -12,10 +12,12 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 
-/** `cloudflare`: the account's id and an API token, kept together as "<account>:<token>" (cfkey.ts); Groq's free backup (2026-12-17). */
-export type KeyService = 'groq' | 'huggingface' | 'cloudflare'
+/** `cloudflare`: the account's id and an API token, kept together as "<account>:<token>" (cfkey.ts); Groq's free backup (2026-12-17). `gemini`: a paid Gemini key; `openai`: the ChatGPT sign-in, a JSON record (chatgptlogin.ts). */
+export type KeyService = 'groq' | 'huggingface' | 'cloudflare' | 'gemini' | 'openai'
+/** The keys a person pastes on a page; ChatGPT's sign-in is never one (2026-12-23). */
+export type PastedKey = Exclude<KeyService, 'openai'>
 
-export const KEY_SERVICES: readonly KeyService[] = ['groq', 'huggingface', 'cloudflare']
+export const KEY_SERVICES: readonly KeyService[] = ['groq', 'huggingface', 'cloudflare', 'gemini', 'openai']
 
 /** What Windows does for the store; safeStorage in the app, a stand-in in tests. */
 export type Protect = {
@@ -33,6 +35,10 @@ export type KeyView = { set: boolean; tail?: string; check?: KeyCheck }
 const SHAPES: Record<KeyService, RegExp> = {
   groq: /^gsk_[A-Za-z0-9]{8,190}$/,
   cloudflare: /^[a-f0-9]{32}:[A-Za-z0-9_-]{20,200}$/,
+  // Google's two kinds: AIza… and, since 2026, AQ.….
+  gemini: /^(AIza|AQ\.)[A-Za-z0-9._-]{20,200}$/,
+  // The sign-in's record (chatgptlogin.ts), written by the main process alone.
+  openai: /^\{.*\}$/s,
   huggingface: /^hf_[A-Za-z0-9]{8,190}$/,
 }
 

@@ -54,7 +54,7 @@ const profile = (name: string) => new RegExp(`(?<=[\\\\/]Users(?:\\\\{1,2}|/))${
 
 /** A text safe to send: the names are `<you>` and `<computer>`, a Hugging Face key or a bearer token is cut. */
 export function cleanText(text: string, names: Names): string {
-  let out = text.replace(/\bhf_[A-Za-z0-9]{8,}/g, 'hf_…').replace(/\bgsk_[A-Za-z0-9]{8,}/g, 'gsk_…').replace(/\b(Bearer|X-Krya-Token:?)(\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1$2…')
+  let out = text.replace(/\bhf_[A-Za-z0-9]{8,}/g, 'hf_…').replace(/\bgsk_[A-Za-z0-9]{8,}/g, 'gsk_…').replace(/\bAIza[A-Za-z0-9_-]{8,}/g, 'AIza…').replace(/\bAQ\.[A-Za-z0-9._-]{8,}/g, 'AQ.…').replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9._-]+/g, 'eyJ…').replace(/\b(Bearer|X-Krya-Token:?)(\s+)[A-Za-z0-9._~+/=-]{8,}/gi, '$1$2…')
   for (const name of new Set(names.you.filter(Boolean))) {
     out = out.replace(profile(name), '<you>')
     // A short name ("al") would hide words too; in a path it is gone already.

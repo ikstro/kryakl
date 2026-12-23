@@ -558,7 +558,7 @@ describe('a phrase heard by Groq while it is spoken', () => {
     }
     expect(stream).not.toHaveBeenCalled()
     expect(calls.every(c => (c[2] as { device?: string } | undefined)?.device === undefined)).toBe(true)
-    expect(notes[0]).toMatch(/Groq/)
+    expect(notes[0]).toMatch(/cloud cannot hear/)
     expect(notes[1]).toBeUndefined()
     windows.length = 0
   })

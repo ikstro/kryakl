@@ -55,7 +55,7 @@ import { frameWindow, WIN11 } from './dwm'
 import { createTranslator, NATIVES } from './engine'
 import { LEVEL_VRAM_MB, translationAdvice } from './hardware'
 import { COPY_TWICE, hotkeyLabel, isAccelerator } from './hotkey'
-import { levelName, setUiLanguage, t } from './i18n'
+import { levelName, setUiLanguage, t, uiLanguage } from './i18n'
 import { engineMessage } from './i18n/engine'
 import { FIX_LANGUAGES, KeyboardHelper, keyboardLayouts } from './keyboard'
 import { cardMemoryFree, cardMemoryUsed, driveOf, freeMb, loadModelSpeeds, loadVoiceSpeed, median, nextModelSpeed, nextVoiceSpeed, saveModelSpeeds, saveVoiceSpeed, type ModelSpeeds, type VoiceSpeed } from './device'
@@ -70,9 +70,14 @@ import { dictateByGroq } from './remote/dictate'
 import { GroqStream } from './remote/dictstream'
 import { ordinaryWords } from './vocabcorrect'
 import { CF_FREE, CF_MODELS, Cloudflare, nextUtcDay } from './remote/cloudflare'
-import { Groq, GROQ_MODELS, GROQ_SPEECH, isRemoteError, RemoteError } from './remote/groq'
-import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyService } from './remote/keys'
+import { ChatGpt } from './remote/chatgpt'
+import { ChatGptLogin, LoginError } from './remote/chatgptlogin'
+import { Clouds, type Ears, type Texts } from './remote/clouds'
+import { Gemini } from './remote/gemini'
+import { Groq, GROQ_MODELS, isRemoteError, RemoteError } from './remote/groq'
+import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyView, type PastedKey } from './remote/keys'
 import { createRemoteTranslator } from './remote/llm'
+import { Spend } from './remote/spend'
 import { Usage } from './remote/usage'
 import { BUSY_MS, busyName, slowAfter, tryAgain, type ModelBusy } from './modelbusy'
 import { cardRoom, oneAtATime, sharedReading } from './resources'
@@ -99,7 +104,7 @@ import { dropFiles } from './recordmodel'
 import { ShotsEditor } from './shotseditor'
 import { ShotOverlay, type ShotOutcome } from './shotwindow'
 import { placeNear, resize, type Point } from './placement'
-import type { AppTab, AppView, BusyPart, CardKind, CardState, CheckResult, DictationMode, DictionaryStatus, GlossMissing, HostCall, HostVoice, Refused, ShotAction, StorageId, StoragePart, StorageView, TalkWindowView, TextResult, TipView, ToHost, ToView, TranslationState, TrayCommand, TrayView, ViewConfig } from './protocol'
+import type { AppTab, AppView, BusyPart, CardKind, CardState, CheckResult, DictationMode, DictionaryStatus, GlossMissing, HostCall, HostVoice, Refused, ShotAction, StorageId, StoragePart, StorageView, SubscriptionsView, TalkWindowView, TextResult, TipView, ToHost, ToView, TranslationState, TrayCommand, TrayView, ViewConfig } from './protocol'
 import { draftsIn, englishHtml, textOutHtml, translationHtml } from './render'
 import { issueUrl, mailUrl, makeReport, namesHere, reportName, type ReportFacts } from './report'
 import { CaptureStore } from './dictcapture'
@@ -269,6 +274,14 @@ const LINKS = new Set([
   'https://dash.cloudflare.com/?to=/:account/ai/workers-ai',
   'https://dash.cloudflare.com/sign-up/workers-and-pages',
   'https://developers.cloudflare.com/workers-ai/platform/privacy/',
+  // Settings › Use your Google and OpenAI subscriptions: Google's billing, its monthly cap, its keys, what it does with the data; ChatGPT's use and what lending a plan means.
+  'https://aistudio.google.com/billing',
+  'https://aistudio.google.com/spend',
+  'https://aistudio.google.com/api-keys',
+  'https://aistudio.google.com/docs/google-ai-plans',
+  'https://aistudio.google.com/docs/billing',
+  'https://chatgpt.com/settings/usage',
+  'https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites',
 ])
 
 /** The settings that are Dictate's keys (and Talk's, which listens as dictation does): registered only once the speech engine is installed. */
@@ -1425,6 +1438,7 @@ function appView(): AppView {
     newVersion: newVersion(),
     versionCheck: versionCheck(),
     keys: keysView(),
+    subscriptions: subscriptionsView(),
     natural: naturalState(),
     hostVoices: hostVoices ?? [],
     languages: NATIVES.map(code => findLanguage(code))
@@ -1604,7 +1618,7 @@ function postCard(): void {
   if (!shown) return
   post({
     type: 'card',
-    card: { ...shown, target: TARGET, native: settings.native, level: settings.translationLevel, ...(remoteLlm() ? { remote: true } : {}), ...busySpell(), autoRead: settings.autoRead },
+    card: { ...shown, target: TARGET, native: settings.native, level: settings.translationLevel, ...(remoteLlm() ? { remote: clouds.textBy(shown.kind === 'check' ? 'check' : 'translate') } : {}), ...busySpell(), autoRead: settings.autoRead },
     config: config(),
     pinned,
     maximized: !!maximizedFrom,
@@ -1797,13 +1811,14 @@ function onMessage(message: ToHost, page: Page): void {
       resetKeys().catch(error => console.warn('Kryakl: could not reset the keys', error))
       return
     case 'saveKey':
-      void saveKey(message.service, message.key)
+      // ChatGPT's sign-in is never written by a page.
+      if (PASTED.includes(message.service)) void saveKey(message.service, message.key)
       return
     case 'removeKey':
-      removeKey(message.service)
+      if (PASTED.includes(message.service)) removeKey(message.service)
       return
     case 'checkKey':
-      void checkKey(message.service)
+      if (PASTED.includes(message.service)) void checkKey(message.service)
       return
     case 'useGroq':
       useGroq(message.on)
@@ -1812,6 +1827,15 @@ function onMessage(message: ToHost, page: Page): void {
       if (!['dictate', 'transcribe', 'llm', 'screen'].includes(message.part)) return
       if (message.on && !groqKey()) return
       setRemote({ ...settings.remote, [message.part]: message.on })
+      return
+    case 'subscriptions':
+      setSubscriptions(message.patch)
+      return
+    case 'chatgpt':
+      if (message.do === 'connect') void connectChatGpt()
+      else if (message.do === 'cancel') chatgptLogin.cancel()
+      else if (message.do === 'disconnect') void disconnectChatGpt()
+      else void askPlanModels()
       return
     case 'installSpeech':
       speech.install(message.parts, message.models).then(
@@ -2138,27 +2162,49 @@ let groq: Groq
 /** Cloudflare Workers AI by the person's own free account (remote/cloudflare.ts): asked once Groq's limit is out; what was spent of its free day (neurons, as Usage's tokens). */
 let cloudflare: Cloudflare
 let cloudflareUsage: Usage
+/** The person's Google subscription: Gemini by their own paid key, and what was spent of its credit this month (remote/gemini.ts, spend.ts). */
+let gemini: Gemini
+let geminiSpend: Spend
+/** The person's ChatGPT plan (remote/chatgptlogin.ts, chatgpt.ts), and how the last sign-in ended when it did not work. */
+let chatgptLogin: ChatGptLogin
+let chatgpt: ChatGpt
+let chatgptFault: SubscriptionsView['chatgpt']['fault']
+/** Groq and the subscriptions in the person's order (remote/clouds.ts): every text and every phrase that leaves the computer goes through it. */
+let clouds: Clouds
 /** Accurate translation by Groq: a text's sentences in a few requests (remote/llm.ts). */
 let remoteTranslator: LlmTranslator
 
 /** A Groq key is saved. */
 const groqKey = (): boolean => !!keys?.has('groq')
-/** Accurate translation, Check my English, Talk and text editing go to Groq. */
-const remoteLlm = (): boolean => settings.remote.llm && groqKey()
-/** Dictation (typing, in English, practice; not notes) goes to Groq. */
-const remoteDictate = (): boolean => settings.remote.dictate && groqKey()
+/** The subscriptions that answer texts, in the person's order. One whose sign-in lapsed stays: it fails at once, Fast stands in and the page asks to sign in again, never a surprise download of a model here. */
+function textSubs(): Texts[] {
+  const s = settings.subscriptions
+  const on: Texts[] = []
+  if (s.chatgptLlm && (chatgptLogin.connected || chatgptLogin.lapsed)) on.push(chatgpt)
+  if (s.geminiLlm && gemini.ready) on.push(gemini)
+  return s.texts === 'gemini' ? on.reverse() : on
+}
+/** The subscriptions that hear a phrase: Gemini alone, as a ChatGPT plan has no speech. */
+const speechSubs = (): Ears[] => (settings.subscriptions.geminiDictate && gemini.ready ? [gemini] : [])
+const groqTexts = (): boolean => settings.remote.llm && groqKey()
+const groqSpeech = (): boolean => settings.remote.dictate && groqKey()
+/** Accurate translation, Check my English, Talk and text editing go online: to Groq, or a subscription. */
+const remoteLlm = (): boolean => groqTexts() || textSubs().length > 0
+/** Dictation (typing, in English, practice; not notes) goes online. */
+const remoteDictate = (): boolean => groqSpeech() || speechSubs().length > 0
 /** Recordings and meetings go to Groq, by the speech engine (it holds the key in memory only). */
 const remoteTranscribe = (): boolean => settings.remote.transcribe && groqKey()
 /** A screenshot's text is read by Groq's vision model, Windows' reader standing by. */
 const remoteScreen = (): boolean => settings.remote.screen && groqKey()
 
-/** Groq's fault, said once a kind in kryakl.log: what it was, never the text. */
+/** An online service's fault, said once a kind in kryakl.log: what it was, never the text. */
 let groqSaid = ''
 function groqFault(error: unknown, what: string): void {
   const kind = isRemoteError(error) ? error.fault : 'error'
-  if (`${what}:${kind}` === groqSaid) return
-  groqSaid = `${what}:${kind}`
-  log(`groq: ${what} gave up (${kind})${isRemoteError(error) && error.retryAfter ? `, back in ${Math.round(error.retryAfter)} s` : ''}`)
+  const service = isRemoteError(error) ? error.service : 'cloud'
+  if (`${service}:${what}:${kind}` === groqSaid) return
+  groqSaid = `${service}:${what}:${kind}`
+  log(`${service.toLowerCase()}: ${what} gave up (${kind})${isRemoteError(error) && error.retryAfter ? `, back in ${Math.round(error.retryAfter)} s` : ''}`)
 }
 
 function setUpGroq(): void {
@@ -2175,21 +2221,73 @@ function setUpGroq(): void {
   cloudflareUsage = new Usage(path.join(userDir(), 'cloudflare.json'))
   cloudflare = new Cloudflare({ credential: () => keys.get('cloudflare'), usage: cloudflareUsage, say: message => log(message) })
   // A dictated phrase goes to Cloudflare only where no speech engine runs here (the owner, 2026-12-17: a slow device); with one, this computer hears it.
-  groq = new Groq({ key: () => keys.get('groq'), backup: () => cloudflare, speechBackup: () => !speech?.ready, usage, say: message => log(`groq: ${message}`) })
-  remoteTranslator = createRemoteTranslator(groq)
+  // With a subscription for texts on, Cloudflare is the last of the row (clouds.ts), no longer Groq's own backup.
+  groq = new Groq({ key: () => keys.get('groq'), backup: () => (textSubs().length ? undefined : cloudflare), speechBackup: () => !speech?.ready && !speechSubs().length, usage, say: message => log(`groq: ${message}`) })
+  geminiSpend = new Spend(path.join(userDir(), 'gemini.json'))
+  gemini = new Gemini({ key: () => keys.get('gemini'), spend: geminiSpend, say: message => log(message) })
+  chatgptLogin = new ChatGptLogin({
+    load: () => keys.get('openai'),
+    save: record => keys.set('openai', record),
+    // Never in the log: the address carries who the person is.
+    open: url => void shell.openExternal(url).catch(() => log('chatgpt: Windows could not open the browser')),
+    page: signedInPage,
+    say: message => log(message),
+  })
+  chatgpt = new ChatGpt({ login: chatgptLogin, model: () => settings.subscriptions.chatgptModel, say: message => log(message) })
+  clouds = new Clouds({ groq, groqTexts, groqSpeech, texts: textSubs, ears: speechSubs, last: () => (cloudflare.open ? cloudflare : undefined), first: () => settings.subscriptions.first })
+  remoteTranslator = createRemoteTranslator(clouds)
 }
 
-const serviceName = (service: KeyService): string => ({ groq: 'Groq', huggingface: 'Hugging Face', cloudflare: 'Cloudflare' })[service]
+/** What the browser says once OpenAI sent the person back: one line, in the interface's language. */
+function signedInPage(ok: boolean): string {
+  const text = t(ok ? 'subs.pageOk' : 'subs.pageNo')
+  return `<!doctype html><html lang="${uiLanguage()}"><meta charset="utf-8"><title>${t('app.name')}</title><style>:root{color-scheme:light dark}body{font:18px/1.5 "Segoe UI",sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;text-align:center}</style><p>${text}</p></html>`
+}
+
+/** The keys a page may save, remove or have checked. */
+const PASTED: readonly PastedKey[] = ['groq', 'huggingface', 'cloudflare', 'gemini']
+
+const serviceName = (service: PastedKey): string => ({ groq: 'Groq', huggingface: 'Hugging Face', cloudflare: 'Cloudflare', gemini: 'Gemini' })[service]
+
+/** The service whose check answers for a key; Hugging Face's is the engine's own. */
+const checkerOf = (service: Exclude<PastedKey, 'huggingface'>) => ({ groq, cloudflare, gemini })[service]
 
 /** How the last check of each key went (Groq's; Hugging Face's state is the engine's own, Who spoke when). */
-const keyChecks: Partial<Record<KeyService, KeyCheck>> = {}
+const keyChecks: Partial<Record<PastedKey, KeyCheck>> = {}
+
+function keyView(service: PastedKey): KeyView {
+  const kept = keys?.view(service) ?? { set: false }
+  const check = keyChecks[service]
+  // A refused key that was not saved says so too, or its field would only empty.
+  return check && (kept.set || check !== 'ok') ? { ...kept, check } : kept
+}
+
+/** Settings › Use your Google and OpenAI subscriptions, as the page draws it. */
+function subscriptionsView(): SubscriptionsView {
+  const out = clouds?.outUntil('ChatGPT')
+  const usual: Record<string, number> = {}
+  for (const id of ['texts:Gemini', 'speech:Gemini', 'texts:ChatGPT']) {
+    const seconds = clouds?.usual(id)
+    if (seconds !== undefined) usual[id] = seconds
+  }
+  return {
+    gemini: { ...keyView('gemini'), usd: geminiSpend?.usd ?? 0, empty: !!geminiSpend?.empty, free: !!geminiSpend?.free },
+    chatgpt: {
+      connected: !!chatgptLogin?.connected,
+      lapsed: !!chatgptLogin?.lapsed,
+      busy: !!chatgptLogin?.busy,
+      email: chatgptLogin?.email ?? '',
+      ...(chatgptFault ? { fault: chatgptFault } : {}),
+      models: chatgpt?.known ?? [],
+      using: chatgpt?.using?.name ?? '',
+      ...(out ? { out } : {}),
+    },
+    usual,
+  }
+}
 
 function keysView(): AppView['keys'] {
-  const view = (service: KeyService) => {
-    const kept = keys?.view(service) ?? { set: false }
-    const check = keyChecks[service]
-    return kept.set && check ? { ...kept, check } : kept
-  }
+  const view = keyView
   return {
     groq: view('groq'),
     huggingface: view('huggingface'),
@@ -2242,17 +2340,65 @@ function useGroq(on: boolean): void {
 }
 
 /** A key typed on Models › Groq: Groq's checked with Groq first (a refused key is not kept); kept encrypted, never shown again but its last four letters. */
-async function saveKey(service: KeyService, key: string): Promise<void> {
+/** The subscriptions' parts and order; a part turned on needs its key or sign-in, and accurate translation a level that is not Fast. */
+function setSubscriptions(patch: Partial<Settings['subscriptions']>): void {
+  const next = normalize({ ...settings, subscriptions: { ...settings.subscriptions, ...patch } }).subscriptions
+  const texts = (patch.geminiLlm || patch.chatgptLlm) && settings.translationLevel === 'fast'
+  saveSettings({ subscriptions: next, ...(texts ? { translationLevel: 'accurate' } : {}) })
+  remoteChanged()
+}
+
+/** "Continue with ChatGPT": the browser signs the person in, then the plan does the texts. */
+async function connectChatGpt(): Promise<void> {
+  chatgptFault = undefined
+  if (!keys.usable) return
+  const signing = chatgptLogin.signIn()
+  postApp()
+  try {
+    await signing
+  } catch (error) {
+    // A second press while the first sign-in waited: that one goes on.
+    if (chatgptLogin.busy) return
+    const fault = error instanceof LoginError ? error.fault : 'other'
+    if (fault !== 'cancelled') chatgptFault = fault
+    log(`chatgpt: not connected (${fault}${fault === 'other' ? `: ${messageOf(error)}` : ''})`)
+    return postApp()
+  }
+  log('chatgpt: connected')
+  clouds.wake('ChatGPT')
+  chatgpt.forget()
+  setSubscriptions({ chatgptLlm: true })
+  openApp()
+  await askPlanModels()
+}
+
+async function disconnectChatGpt(): Promise<void> {
+  const told = await chatgptLogin.signOut()
+  chatgptFault = told ? undefined : 'revoke'
+  log(`chatgpt: disconnected${told ? '' : ' here; OpenAI could not be told'}`)
+  chatgpt.forget()
+  setSubscriptions({ chatgptLlm: false })
+}
+
+/** The plan's models, for the page's list; asked once an account. */
+async function askPlanModels(): Promise<void> {
+  if (!chatgptLogin.connected || chatgpt.known.length) return
+  await chatgpt.models().catch(error => groqFault(error, 'models'))
+  postApp()
+}
+
+async function saveKey(service: PastedKey, key: string): Promise<void> {
   const value = key.trim()
   if (!keyShape(service, value)) {
     keyChecks[service] = 'bad'
     postApp()
     return
   }
-  if (service === 'groq' || service === 'cloudflare') {
+  const fresh = !keys.has(service)
+  if (service !== 'huggingface') {
     keyChecks[service] = 'checking'
     postApp()
-    const check = await (service === 'groq' ? groq : cloudflare).check(value)
+    const check = await checkerOf(service).check(value)
     keyChecks[service] = check
     if (check === 'bad') {
       log(`keys: ${serviceName(service)} did not accept a key; it was not saved`)
@@ -2269,24 +2415,31 @@ async function saveKey(service: KeyService, key: string): Promise<void> {
     return
   }
   log(`keys: the ${serviceName(service)} key saved`)
+  if (service === 'gemini') {
+    geminiSpend.forgetKey()
+    clouds.wake('Gemini')
+    // A key pasted on that page is there to be used: both parts on.
+    if (fresh) return setSubscriptions({ geminiDictate: true, geminiLlm: true })
+  }
   remoteChanged()
 }
 
-function removeKey(service: KeyService): void {
+function removeKey(service: PastedKey): void {
   keys.remove(service)
   delete keyChecks[service]
   log(`keys: the ${serviceName(service)} key removed`)
+  if (service === 'gemini') return setSubscriptions({ geminiDictate: false, geminiLlm: false })
   remoteChanged()
 }
 
 /** The saved key asked again (Groq's), or handed to the engine again (Hugging Face's, which checks it itself). */
-async function checkKey(service: KeyService): Promise<void> {
+async function checkKey(service: PastedKey): Promise<void> {
   const key = keys.get(service)
   if (!key) return
   if (service === 'huggingface') return speech?.keysChanged()
   keyChecks[service] = 'checking'
   postApp()
-  keyChecks[service] = await (service === 'groq' ? groq : cloudflare).check(key)
+  keyChecks[service] = await checkerOf(service).check(key)
   postApp()
 }
 
@@ -3011,7 +3164,7 @@ let checkAsked = 0
  * dictated, to paste the text set right back into, `after` it.
  */
 function checkWindow(text: string, at: Point, window?: bigint, via?: string, field?: unknown, after?: string): void {
-  const id = openCard('check', { status: 'check', text, result: { status: 'none' }, model: remoteLlm() ? 'Groq' : levelName(settings.model), canPaste: !!window }, at, via)
+  const id = openCard('check', { status: 'check', text, result: { status: 'none' }, model: remoteLlm() ? clouds.textBy('check') : levelName(settings.model), canPaste: !!window }, at, via)
   releaseField(pasteTarget?.field)
   pasteTarget = window ? { id, window, field, ...(after ? { after } : {}) } : undefined
   if (!window) releaseField(field)
@@ -3153,7 +3306,7 @@ function talkWindowView(): TalkWindowView {
     native: s.native,
     natural: naturalState().status,
     engine: !installed ? 'absent' : view?.service === 'ready' ? 'ready' : 'starting',
-    model: remote ? { name: 'Groq', full: 'Groq', ...llmFiles.state(s.model), status: 'ready', progress: 1 } : { name: levelName(s.model), full: LLM_MODELS[s.model].name, ...llmFiles.state(s.model) },
+    model: remote ? { name: clouds.textBy('talk'), full: clouds.textBy('talk'), cloud: true, ...llmFiles.state(s.model), status: 'ready', progress: 1 } : { name: levelName(s.model), full: LLM_MODELS[s.model].name, ...llmFiles.state(s.model) },
     needsCard: !remote && probed && fit.accurate.where !== 'card',
     slow: !remote && probed && fit[s.model].where !== 'card',
     ...(busy ? { busy } : {}),
@@ -3490,7 +3643,7 @@ async function editPhrase(text: string, stop: AbortSignal): Promise<{ text: stri
     return out.doubt ? { text, note: t('dict.editDoubt') } : { text: out.text }
   } catch (error) {
     if (stop.aborted) return { text }
-    log(`edit: ${style}, gave up after ${((Date.now() - began) / 1000).toFixed(1)} s: ${isRemoteError(error) ? `groq ${error.fault}` : error instanceof Error ? error.name : 'failed'}`)
+    log(`edit: ${style}, gave up after ${((Date.now() - began) / 1000).toFixed(1)} s: ${isRemoteError(error) ? `${error.service.toLowerCase()} ${error.fault}` : error instanceof Error ? error.name : 'failed'}`)
     return { text, note: t(isRemoteError(error) ? 'dict.editRemote' : 'dict.editSlow') }
   }
 }
@@ -4517,13 +4670,13 @@ function setUpSpeechEngine(): void {
     },
     remote: {
       on: remoteDictate,
-      // Groq's limit out: this computer hears the phrase from its start (2026-12-17); with no engine here, Cloudflare does.
-      waits: () => groq.speechWait([GROQ_SPEECH.dictation]),
-      by: () => groq.speechBy([GROQ_SPEECH.dictation]),
+      // Nobody online can hear now (Groq's limit out, no subscription): this computer hears the phrase from its start (2026-12-17); with no engine here, Cloudflare does.
+      waits: () => clouds.speechWait(),
+      by: () => clouds.speechBy(),
       hear: async (audio, mime, seconds, expected, signal) => {
         const began = Date.now()
         try {
-          const out = await dictateByGroq(groq, { audio, mime: mime === 'audio/wav' ? 'audio/wav' : 'audio/webm', seconds, expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), signal })
+          const out = await dictateByGroq(clouds, { audio, mime: mime === 'audio/wav' ? 'audio/wav' : 'audio/webm', seconds, expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), signal })
           // Never the words: the sound's length, the wait, what was cut.
           log(`dictation: ${seconds.toFixed(1)} s of sound by ${out.by ?? 'Groq'}, ${((Date.now() - began) / 1000).toFixed(1)} s${out.asked > 1 ? ', asked again in the own language' : ''}${out.cut.length ? `, cut: ${out.cut.join(', ')}` : ''}`)
           postApp()
@@ -4535,7 +4688,7 @@ function setUpSpeechEngine(): void {
       },
       stream: (expected, onText) => {
         const began = Date.now()
-        const stream = new GroqStream(groq, { expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), onText })
+        const stream = new GroqStream(clouds, { expected, vocabulary: vocabularyFor(settings), ordinary: ordinaryVocabulary(), onText })
         return {
           push: pcm => stream.push(pcm),
           cancel: () => stream.cancel(),
@@ -4726,7 +4879,7 @@ function start(): void {
   })
   llm = createLlmTranslators({ files: llmFiles, onTimed: modelTimed })
   setUpGroq()
-  const byGroq = { on: remoteLlm, chat: groq }
+  const byGroq = { on: remoteLlm, chat: clouds }
   setInterval(watchModel, FULL_SCREEN_LOOK_MS)
   setInterval(watchRest, REST_LOOK_MS)
   setTimeout(() => void lookForVersion(), VERSION_FIRST_MS)
@@ -5045,6 +5198,8 @@ if (!theOnlyOne) {
       ['shortcuts', () => globalShortcut.unregisterAll()],
       ['groq usage', () => usage?.flush()],
       ['cloudflare usage', () => cloudflareUsage?.flush()],
+      ['gemini spend', () => geminiSpend?.flush()],
+      ['chatgpt sign-in', () => chatgptLogin?.cancel()],
       ['speech', () => speech?.dispose()],
       ['dictation', () => dictation?.dispose()],
       ['clipboard', () => stopWatching?.()],

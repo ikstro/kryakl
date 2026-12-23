@@ -104,6 +104,8 @@ export class RemoteError extends Error {
     readonly fault: RemoteFault,
     message: string,
     readonly retryAfter?: number,
+    /** The service that failed, as the person knows it. */
+    readonly service = 'Groq',
   ) {
     super(message)
     this.name = 'RemoteError'
@@ -134,7 +136,7 @@ export type RemoteChat = {
 export type Segment = { start: number; end: number; text: string; avgLogprob: number; noSpeech: number; compression: number }
 export type Word = { word: string; start: number; end: number }
 /** `by`: the service that heard it, Groq or its backup Cloudflare. */
-export type Heard = { text: string; language: string; seconds: number; segments: Segment[]; words: Word[]; by?: 'Groq' | 'Cloudflare' }
+export type Heard = { text: string; language: string; seconds: number; segments: Segment[]; words: Word[]; by?: 'Groq' | 'Cloudflare' | 'Gemini' }
 
 export type TranscribeAsk = {
   model: string
@@ -146,6 +148,9 @@ export type TranscribeAsk = {
   seconds: number
   language?: string
   prompt?: string
+  /** For a service that takes no prompt (gemini.ts): every language the phrase may be in, and the person's names. */
+  languages?: readonly string[]
+  names?: readonly string[]
   words?: boolean
   signal?: AbortSignal
   timeoutMs?: number
