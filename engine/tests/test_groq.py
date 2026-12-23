@@ -5,6 +5,7 @@ Nothing here reaches the network: Groq's answers are made up (asr.groq_post is r
 """
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -473,3 +474,28 @@ def test_a_short_groq_limit_is_waited_for_with_the_local_model_here(speech):
     post = FakeGroq((429, {"retry-after": "7"}, b"{}"), answer([("Hello", 0.1, 0.5)], "Hello."))
     groq(post, sleep=slept.append, clock=lambda: 1000.0, here=True).transcribe(tone(3, []), None, "")
     assert slept == [7.0]
+
+
+def test_a_segment_groq_left_without_its_text_takes_it_from_the_words():
+    """As Groq answered on 2026-12-23: a segment with '' or a lone digit for text, its words whole."""
+    said = "Так и Млечный Путь воздействует на 9 галактик Стрельцы."
+    for left in ("", " 9"):
+        words = [{"start": 10 + n, "end": 10.5 + n, "word": w} for n, w in enumerate(said.split())]
+        answer = {"segments": [{"start": 0, "end": 10, "text": " До."}, {"start": 10, "end": 20, "text": left}, {"start": 20, "end": 22, "text": " После."}],
+                  "words": [{"start": 1, "end": 2, "word": "До."}, *words, {"start": 20.5, "end": 21, "word": "После."}]}
+        before, lost, after = asr.segments_of(answer)
+        assert (before["text"], lost["text"], after["text"]) == ("До.", said, "После.")
+        assert "".join(w["word"] for w in lost["words"]).strip() == said
+
+
+def test_a_meetings_microphone_is_not_levelled(job, monkeypatch):
+    """What is quiet on it is the others' echo; the call's own track, and any one recording, is levelled."""
+    levelled = []
+    monkeypatch.setattr(audio, "level", lambda samples: levelled.append(len(samples)) or samples)
+    sounds = {"mic.webm": tone(5, [(1, 3)]), "tab.webm": tone(7, [(1, 3)])}
+    monkeypatch.setattr(audio, "decode", lambda path, progress=None: sounds[Path(path).name])
+    folder = job.store.folder(job.id)
+    inputs = [{"path": str(folder / name), "track": name[:3], "offset": 0, "temp": False} for name in sounds]
+    job.store.update(job.id, job={"kind": "meet", "inputs": inputs})
+    job(lambda *a: (200, {}, json.dumps({"text": "", "segments": [], "words": [], "language": "russian"}).encode()))
+    assert levelled == [7 * RATE]

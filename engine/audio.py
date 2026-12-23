@@ -24,9 +24,10 @@ LIFT_TO = -6.0
 LIFT_MOST = 30.0
 
 # A recording's quiet voices raised beside the loud ones (`level`): a voice more than this many dB under
-# the recording's loud speech comes up to it; None: a recording is heard as it is. A lever of the
-# recordings' bench (quality/recordings.py), off until it is measured to help.
-LEVEL_BELOW: float | None = None
+# the recording's loud speech comes up to it; None: a recording is heard as it is. Measured 2026-12-23
+# (docs/speech-quality.md, quality/recordings.py): a voice 30 dB under the other lost 9 phrases of 50
+# through Groq and 12 of 50 here, none with 18; voices alike read as before.
+LEVEL_BELOW: float | None = 18.0
 LEVEL_MOST = 30.0      # dB raised at most
 LEVEL_ABOVE = 10.0     # dB over the recording's own floor: under it is a pause, never raised
 LEVEL_FRAME = 0.1      # seconds a loudness is read over

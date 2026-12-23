@@ -798,6 +798,10 @@ def segments_of(answer: dict) -> list[dict]:
         text = str(segment.get("text") or "").strip()
         start, end = float(segment.get("start", 0.0)), float(segment.get("end", 0.0))
         dressed = _dress(text, mine) if mine else _spread(text, start, end)
+        # Groq loses the text of the segment where its second stretch of sound begins ('' or a lone digit) and keeps
+        # its words, their marks on them (2026-12-23, six answers of six): the text is then the words'.
+        if len(mine) > 3 and 2 * len(text.split()) < len(mine):
+            text = "".join(w["word"] for w in dressed).strip()
         out.append({
             "start": start, "end": end, "text": text, "words": dressed,
             "no_speech_prob": float(segment.get("no_speech_prob") or 0.0),

@@ -465,11 +465,13 @@ class Worker:
 
         groq = self.remote(waiting)
 
-        def words(samples, share=(0.0, 1.0), remote: asr.GroqWhisper | None = None):
+        def words(samples, share=(0.0, 1.0), remote: asr.GroqWhisper | None = None, one_voice: bool = False):
             nonlocal lighter, ran
             a, b = share
             # Only what the recognizer hears: the kept sound and the voices' model have the recording as it was.
-            samples = audio.level(samples)
+            # Never a meeting's microphone (one_voice): what is quiet there is the others' echo or the room.
+            if not one_voice:
+                samples = audio.level(samples)
             if remote is not None:
                 ran = {"model": remote.name, "device": remote.device, "why": ""}
                 store.update(id, job={**job, "ran": ran})
@@ -506,7 +508,7 @@ class Worker:
         def every_track(remote: asr.GroqWhisper | None) -> list[tuple[list, str | None]]:
             """Each track's words on its own: a meeting's microphone and tab, else the one recording."""
             if meeting:
-                return [words(mine, (0.0, share), remote), words(theirs, (share, 1.0), remote)]
+                return [words(mine, (0.0, share), remote, one_voice=True), words(theirs, (share, 1.0), remote)]
             return [words(mixed, remote=remote)]
 
         try:
