@@ -225,6 +225,38 @@ def test_a_fixed_language_is_sent(speech):
     assert "prompt" not in dict(post.asked[0]["fields"])
 
 
+def surer(reply, logprob):
+    status, headers, body = reply
+    data = json.loads(body)
+    data["segments"][0]["avg_logprob"] = logprob
+    return status, headers, json.dumps(data).encode()
+
+
+def test_a_language_the_person_does_not_use_is_asked_again_and_the_surer_answer_kept(speech, monkeypatch):
+    monkeypatch.setattr(asr, "GROQ_CHECK_LANGUAGE", True)
+    speech[:] = [chunk(1, 3)]
+    wrong, right = answer([("Pryvit", 0.1, 0.5)], "Pryvit.", "polish"), answer([("Привет", 0.1, 0.5)], "Привет.", "russian")
+    post = FakeGroq(surer(wrong, -0.9), surer(right, -0.2))
+    segments, language = groq(post).transcribe(tone(5, []), None, "", None, ["ru", "en"])
+    assert language == "ru" and segments[0]["text"] == "Привет." and dict(post.asked[1]["fields"])["language"] == "ru"
+    # A German file stays German: asked in Russian, Whisper is less sure.
+    post = FakeGroq(surer(answer([("Hallo", 0.1, 0.5)], "Hallo.", "german"), -0.2), surer(right, -0.9))
+    segments, language = groq(post).transcribe(tone(5, []), None, "", None, ["ru", "en"])
+    assert language == "de" and segments[0]["text"] == "Hallo."
+    # One of theirs, or no languages known: asked once.
+    for expected in (["ru", "en"], []):
+        post = FakeGroq(answer([("Hi", 0.1, 0.5)], "Hi.", "english"))
+        assert groq(post).transcribe(tone(5, []), None, "", None, expected)[1] == "en"
+
+
+def test_the_style_sample_follows_the_names_once_the_language_is_known(speech, monkeypatch):
+    monkeypatch.setattr(asr, "GROQ_STYLE", True)
+    speech[:] = [chunk(1, 3)]
+    post = FakeGroq(answer([("Привет", 0.1, 0.5)], "Привет."))
+    groq(post).transcribe(tone(5, []), "ru", "Kryakl")
+    assert dict(post.asked[0]["fields"])["prompt"] == "Kryakl. " + asr.STYLE["ru"]
+
+
 def test_a_credit_nobody_said_is_cut_as_from_a_local_model(speech):
     speech[:] = [chunk(0, 4)]
     post = FakeGroq(answer([("Да", 0.1, 0.4), ("Субтитры", 1.0, 1.5), ("сделал", 1.5, 1.9), ("DimaTorzok", 1.9, 2.6)], "Да. Субтитры сделал DimaTorzok"))

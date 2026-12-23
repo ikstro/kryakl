@@ -79,10 +79,15 @@ def old_data_dirs() -> list[Path]:
     return [documents_dir() / name / "Transcripts" for name in ("Krya", "Altype")]
 
 
+LANGUAGES_MOST = 8  # more languages said to be likely would be no hint at all
+
+
 def defaults() -> dict:
     return {
         "model": "large-v3-turbo",
         "language": "auto",
+        # The languages the person uses, their own first (Kryakl's myLanguages): what a recording is likely in.
+        "languages": [],
         # The old way of naming words for Whisper (one string); moved into `vocabulary` once, kept for older callers.
         "hotwords": "",
         # Words to be spelled right: [{word, heard: [what the recognizer writes instead]}] (vocab.py).
@@ -323,6 +328,16 @@ def clean_vocabulary(raw) -> list[dict]:
     return out
 
 
+def clean_languages(raw) -> list[str]:
+    """Language codes Whisper may know: lower case, 2 or 3 letters, each once, LANGUAGES_MOST at most."""
+    out: list[str] = []
+    for code in raw if isinstance(raw, (list, tuple)) else []:
+        code = code.strip().lower() if isinstance(code, str) else ""
+        if 2 <= len(code) <= 3 and code.isascii() and code.isalpha() and code not in out:
+            out.append(code)
+    return out[:LANGUAGES_MOST]
+
+
 def clean_inbox(raw) -> str:
     """The notes' folder inside the knowledge base: a relative path (Inbox, Notes/Kryakl), never out of it."""
     if not isinstance(raw, str):
@@ -385,6 +400,7 @@ class Settings:
             self._values["model"] = "large-v3-turbo"
         if self._values["language"] not in LANGUAGES:
             self._values["language"] = "auto"
+        self._values["languages"] = clean_languages(self._values["languages"])
         self._values["plan"] = clean_plan(self._values["plan"])
         self._values["vocabulary"] = clean_vocabulary(self._values["vocabulary"])
         self._values["kbInbox"] = clean_inbox(self._values["kbInbox"])

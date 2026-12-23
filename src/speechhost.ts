@@ -283,10 +283,10 @@ export class SpeechHost {
     void this.downloadModel(spare.model)
   }
 
-  /** What the engine is told of Kryakl's choices: the plan, the words to spell (vocabulary.ts), whether recordings go to Groq, and the keys. */
-  private engineSettings(): { plan: SpeechPlan['engine']; vocabulary: ReturnType<typeof vocabularyFor>; remoteTranscribe: boolean; secrets?: { hfToken: string; groqKey: string; deepinfraKey: string } } {
+  /** What the engine is told of Kryakl's choices: the plan, the words to spell (vocabulary.ts), the languages the person uses, whether recordings go to Groq, and the keys. */
+  private engineSettings(): { plan: SpeechPlan['engine']; vocabulary: ReturnType<typeof vocabularyFor>; languages: string[]; remoteTranscribe: boolean; secrets?: { hfToken: string; groqKey: string; deepinfraKey: string } } {
     const secrets = this.o.secrets?.()
-    return { plan: this.plan.engine, vocabulary: vocabularyFor(this.o.settings()), remoteTranscribe: !!this.o.remoteTranscribe?.(), ...(secrets ? { secrets } : {}) }
+    return { plan: this.plan.engine, vocabulary: vocabularyFor(this.o.settings()), languages: myLanguages(this.o.settings()), remoteTranscribe: !!this.o.remoteTranscribe?.(), ...(secrets ? { secrets } : {}) }
   }
 
   /** The keys or the Groq switch changed: told to the engine at once. */

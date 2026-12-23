@@ -23,6 +23,15 @@ LIFT_BELOW: float | None = -20.0
 LIFT_TO = -6.0
 LIFT_MOST = 30.0
 
+# A recording's quiet voices raised beside the loud ones (`level`): a voice more than this many dB under
+# the recording's loud speech comes up to it; None: a recording is heard as it is. A lever of the
+# recordings' bench (quality/recordings.py), off until it is measured to help.
+LEVEL_BELOW: float | None = None
+LEVEL_MOST = 30.0      # dB raised at most
+LEVEL_ABOVE = 10.0     # dB over the recording's own floor: under it is a pause, never raised
+LEVEL_FRAME = 0.1      # seconds a loudness is read over
+LEVEL_REACH = 1.0      # seconds each side whose loudest frame says how loud the voice is there
+
 Progress = Callable[[float], None]
 
 
@@ -162,6 +171,41 @@ def lift(samples: np.ndarray) -> np.ndarray:
         return samples
     gain = min(10 ** ((LIFT_TO - 20 * np.log10(peak)) / 20), 10 ** (LIFT_MOST / 20))
     return np.clip(samples * gain, -1.0, 1.0).astype(np.float32)
+
+
+def level(samples: np.ndarray) -> np.ndarray:
+    """A recording with its quiet voices raised to LEVEL_BELOW under the loud ones; the rest left as it is, bit for bit.
+
+    How loud the voice is at a moment is its loudest frame within LEVEL_REACH, so a voice is raised as a
+    whole and its own soft syllables keep their place; the gain glides from one voice to the next."""
+    frame = int(LEVEL_FRAME * RATE)
+    count = len(samples) // frame
+    if LEVEL_BELOW is None or count < 3:
+        return samples
+    power = np.mean(np.square(samples[:count * frame].reshape(count, frame), dtype=np.float64), axis=1)
+    if not power.any():
+        return samples
+    db = 10 * np.log10(np.maximum(power, 1e-10))
+    reach = int(LEVEL_REACH / LEVEL_FRAME)
+    around = np.pad(db, reach, mode="edge")
+    voice = np.lib.stride_tricks.sliding_window_view(around, 2 * reach + 1).max(axis=1)
+    floor, loud = float(np.percentile(db, 5)), float(np.percentile(voice, 90))
+    gain = np.clip(loud - LEVEL_BELOW - voice, 0.0, LEVEL_MOST)
+    gain[voice < floor + LEVEL_ABOVE] = 0.0
+    if not gain.any():
+        return samples
+    # The least gain nearby, then a glide: a loud voice's first syllable never comes out raised.
+    near = np.lib.stride_tricks.sliding_window_view(np.pad(gain, 1, mode="edge"), 3)
+    gain = near.min(axis=1)
+    at = (np.arange(count) + 0.5) * frame
+    out = samples.astype(np.float32, copy=True)
+    # Ten seconds at a time: an hour's gains are not all made at once.
+    step = 10 * RATE
+    for start in range(0, len(out), step):
+        part = np.interp(np.arange(start, min(start + step, len(out))), at, gain)
+        if part.any():
+            out[start:start + step] *= (10 ** (part / 20)).astype(np.float32)
+    return np.clip(out, -1.0, 1.0)
 
 
 def duration(samples: np.ndarray) -> float:

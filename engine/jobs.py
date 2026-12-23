@@ -468,10 +468,12 @@ class Worker:
         def words(samples, share=(0.0, 1.0), remote: asr.GroqWhisper | None = None):
             nonlocal lighter, ran
             a, b = share
+            # Only what the recognizer hears: the kept sound and the voices' model have the recording as it was.
+            samples = audio.level(samples)
             if remote is not None:
                 ran = {"model": remote.name, "device": remote.device, "why": ""}
                 store.update(id, job={**job, "ran": ran})
-                segments, spoken = remote.transcribe(samples, language, hotwords, lambda p: progress("words", a + (b - a) * p))
+                segments, spoken = remote.transcribe(samples, language, hotwords, lambda p: progress("words", a + (b - a) * p), settings["languages"])
                 return vocab.correct_segments(segments, settings["vocabulary"]), spoken
             t = self.words_model()
             why = ("limit" if limited else "offline") if offline else self.gave_way.get("transcripts", "")

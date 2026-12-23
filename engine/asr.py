@@ -570,6 +570,9 @@ GROQ_RETRIES = (2.0, 5.0, 10.0)  # pauses before each retry of a piece after a n
 GROQ_LIMIT_WAIT = 60.0      # seconds waited on a 429 without retry-after
 GROQ_SILENCE_MS = 1000      # a pause this long is left out of what is sent
 GROQ_PAD_MS = 400           # speech kept on each side of it
+# Levers of the recordings' bench (quality/recordings.py), off until measured to help.
+GROQ_CHECK_LANGUAGE = False  # a piece heard in a language the person does not use is asked again in theirs, the surer answer kept
+GROQ_STYLE = False           # once a recording's language is known, its STYLE goes before the names, as a local model gets it
 CUT_WINDOW = 60.0           # an unbroken stretch longer than a piece is cut at its quietest moment in the piece's last minute
 
 # Groq names the language it heard in English ("russian"); Kryakl keeps codes.
@@ -629,11 +632,12 @@ def groq_post(key: str, fields: list[tuple[str, str]], audio_bytes: bytes, filen
         return error.code, {k.lower(): v for k, v in (error.headers or {}).items()}, content
 
 
-def groq_prompt(hotwords: str, most: int = GROQ_PROMPT_TOKENS) -> str:
+def groq_prompt(hotwords: str, most: int = GROQ_PROMPT_TOKENS, style: str = "") -> str:
     """The vocabulary's spellings (vocab.hotwords, comma separated) as Groq's prompt: the words in order while
-    they fit `most` tokens, a word counted as ceil(letters / 3), closed with a full stop; '' for none."""
+    they fit `most` tokens, a word counted as ceil(letters / 3), closed with a full stop; '' for none.
+    `style`: a sample of the language's punctuation put after them, nearest the speech, counted the same way."""
     words: list[str] = []
-    used = 0
+    used = sum(-(-len(w) // 3) for w in style.split())
     for word in (w.strip() for w in (hotwords or "").split(",")):
         if not word:
             continue
@@ -643,9 +647,21 @@ def groq_prompt(hotwords: str, most: int = GROQ_PROMPT_TOKENS) -> str:
         words.append(word)
         used += cost
     if not words:
-        return ""
+        return style
     prompt = ", ".join(words)
-    return prompt if prompt[-1] in ".!?…" else prompt + "."
+    prompt = prompt if prompt[-1] in ".!?…" else prompt + "."
+    return f"{prompt} {style}" if style else prompt
+
+
+def sureness(answer: dict) -> float:
+    """How sure Whisper was of an answer's words: its segments' mean log probability by their length; -inf with none."""
+    total = weight = 0.0
+    for s in answer.get("segments") or []:
+        if isinstance(s, dict) and str(s.get("text") or "").strip():
+            seconds = max(float(s.get("end") or 0.0) - float(s.get("start") or 0.0), 0.01)
+            total += float(s.get("avg_logprob") or 0.0) * seconds
+            weight += seconds
+    return total / weight if weight else float("-inf")
 
 
 class Piece:
@@ -936,23 +952,40 @@ class GroqWhisper:
             self._sleep(GROQ_RETRIES[failures])
             failures += 1
 
+    def _in_their_language(self, answer: dict, piece: Piece, prompt: str, known: str, expected) -> dict:
+        """The answer, or the same piece asked in the person's language when Groq heard one they do not use and is
+        less sure of it: a call is hardly in it, but a file may well be, so the surer answer is kept."""
+        code = language_code(answer.get("language"))
+        if not code or not expected or code in expected:
+            return answer
+        own = known if known in expected else expected[0]
+        again = self._ask(piece, own, prompt)
+        kept = again if sureness(again) > sureness(answer) else answer
+        log.info("groq: a piece heard as %s, asked again in %s: %s kept", code, own, own if kept is again else code)
+        return {**again, "language": own} if kept is again else answer
+
     def transcribe(
         self,
         samples: np.ndarray,
         language: str | None = None,
         hotwords: str = "",
         progress: Callable[[float], None] | None = None,
+        expected: tuple[str, ...] | list[str] = (),
     ) -> tuple[list[dict], str]:
         """Segments as {start, end, text, words: [{start, end, word}]} in the recording's time, cleaned as a local
-        recording's are (phantoms.clean_segment), and the language spoken (the most spoken piece's, '' when Groq does not say)."""
+        recording's are (phantoms.clean_segment), and the language spoken (the most spoken piece's, '' when Groq does not say).
+        `expected`: the languages the person uses, their own first (GROQ_CHECK_LANGUAGE)."""
         pieces = pieces_of(samples, speech_chunks(samples), GROQ_PIECE)
         total = sum(p.seconds for p in pieces) or 1.0
-        prompt = groq_prompt(hotwords)
         out: list[dict] = []
         heard: dict[str, float] = {}
         done = 0.0
         for piece in pieces:
+            known = language or (max(heard, key=heard.get) if heard else "")
+            prompt = groq_prompt(hotwords, style=STYLE.get(known, "") if GROQ_STYLE else "")
             answer = self._ask(piece, language, prompt)
+            if GROQ_CHECK_LANGUAGE and not language:
+                answer = self._in_their_language(answer, piece, prompt, known, expected)
             self.stats["pieces"] += 1
             self.stats["sent"] += piece.seconds
             code = language_code(answer.get("language"))
