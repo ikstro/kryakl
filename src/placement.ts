@@ -19,6 +19,31 @@ export function placeNear(point: Point, size: { width: number; height: number },
   return { x: Math.round(x), y: Math.round(y), width, height }
 }
 
+const LAYOUT_BADGE_GAP = 4
+/** A field taller than this is a page of text: its corner says little of where the cursor is. */
+const LINE_FIELD = 90
+
+/**
+ * The layout badge: under the text cursor; with none named, under the start of
+ * a field of a line or three, and in a taller one by the pointer when it is
+ * there (a click), else inside its top left corner; with no field either, by
+ * the pointer. Over the text instead where the screen ends (a chat's field at
+ * the bottom), never on it, and never outside the work area.
+ */
+export function placeLayoutBadge(at: { caret?: { x: number; top: number; bottom: number }; box?: Rect; pointer: Point }, size: { width: number; height: number }, area: Rect): Rect {
+  const { caret, box, pointer } = at
+  const inside = !!box && pointer.x >= box.x && pointer.x < box.x + box.width && pointer.y >= box.y && pointer.y < box.y + box.height
+  let line = { x: pointer.x + OFFSET, top: pointer.y, bottom: pointer.y + 16 }
+  if (caret) line = caret
+  else if (box && box.height <= LINE_FIELD) line = { x: box.x, top: box.y, bottom: box.y + box.height }
+  else if (box && !inside) line = { x: box.x + LAYOUT_BADGE_GAP, top: box.y, bottom: box.y }
+  let y = line.bottom + LAYOUT_BADGE_GAP
+  if (y + size.height > area.y + area.height) y = line.top - LAYOUT_BADGE_GAP - size.height
+  const x = Math.min(Math.max(line.x, area.x), area.x + area.width - size.width)
+  y = Math.min(Math.max(y, area.y), area.y + area.height - size.height)
+  return { x: Math.round(x), y: Math.round(y), width: size.width, height: size.height }
+}
+
 const MENU_GAP = 8
 /** The menu starts a little left of the text cursor, so its letters stand under the text. */
 const MENU_LEFT = 12

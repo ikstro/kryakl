@@ -27,6 +27,9 @@ const GetObject = koffi.proto('int32 __stdcall UiaGetObject(void *self, _Out_ vo
 const GetInt = koffi.proto('int32 __stdcall UiaGetInt(void *self, _Out_ int32 *value)')
 const GetAt = koffi.proto('int32 __stdcall UiaGetAt(void *self, int32 index, _Out_ void **out)')
 const GetText = koffi.proto('int32 __stdcall UiaGetText(void *self, int32 max, _Out_ void **text)')
+/** A RECT: the element's edges, in the screen's pixels. */
+const UiaRect = koffi.struct('UiaRect', { left: 'int32', top: 'int32', right: 'int32', bottom: 'int32' })
+const GetRect = koffi.proto('int32 __stdcall UiaGetRect(void *self, _Out_ UiaRect *rect)')
 
 const COINIT_MULTITHREADED = 0
 const CLSCTX_INPROC_SERVER = 1
@@ -156,14 +159,170 @@ export function focusedIsPassword(): boolean | undefined {
   }
 }
 
+// ---------------------------------------------------------------- the field with the keyboard and its text cursor, for the layout badge
+
+const Expand = koffi.proto('int32 __stdcall UiaExpand(void *self, int32 unit)')
+const GetCaretRange = koffi.proto('int32 __stdcall UiaGetCaretRange(void *self, _Out_ int32 *active, _Out_ void **range)')
+const SafeArrayGetUBound = oleaut32.func('int32 __stdcall SafeArrayGetUBound(void *array, uint32 dimension, _Out_ int32 *bound)')
+const SafeArrayAccessData = oleaut32.func('int32 __stdcall SafeArrayAccessData(void *array, _Out_ void **data)')
+const SafeArrayUnaccessData = oleaut32.func('int32 __stdcall SafeArrayUnaccessData(void *array)')
+const SafeArrayDestroy = oleaut32.func('int32 __stdcall SafeArrayDestroy(void *array)')
+const VARIANT = koffi.struct('UiaVariant', { vt: 'uint16', a: 'uint16', b: 'uint16', c: 'uint16', value: 'int64', more: 'int64' })
+const AccLocation = koffi.proto('int32 __stdcall UiaAccLocation(void *self, _Out_ int32 *left, _Out_ int32 *top, _Out_ int32 *width, _Out_ int32 *height, UiaVariant child)')
+
+const IID_IUIAutomationTextPattern2 = guid('506a921a-fcc9-409f-b23b-37eb74106872')
+const IID_IUIAutomationValuePattern = guid('a94cd8b1-0844-4cd6-9d2d-640537ab39e9')
+const IID_IAccessible = guid('618736e0-3c3d-11cf-810c-00aa00389b71')
+const UIA_ValuePatternId = 10002
+const UIA_TextPattern2Id = 10024
+/**
+ * IUIAutomationElement's GetRuntimeId, get_CurrentControlType and
+ * get_CurrentBoundingRectangle; IUIAutomationTextPattern2's GetCaretRange;
+ * IUIAutomationTextRange's ExpandToEnclosingUnit and GetBoundingRectangles;
+ * IUIAutomationValuePattern's get_CurrentIsReadOnly (UIAutomationClient.h);
+ * IAccessible's accLocation (oleacc.h).
+ */
+const GET_RUNTIME_ID = 4
+const GET_CURRENT_CONTROL_TYPE = 21
+const GET_CURRENT_BOUNDING_RECTANGLE = 43
+const GET_CARET_RANGE = 10
+const EXPAND_TO_ENCLOSING_UNIT = 6
+const GET_BOUNDING_RECTANGLES = 10
+const GET_CURRENT_IS_READ_ONLY = 5
+const ACC_LOCATION = 22
+const TEXT_UNIT_CHARACTER = 0
+const OBJID_CARET = 0xfffffff8
+const VT_I4 = 3
+const UIA_EditControlTypeId = 50004
+/** Other kinds of element a text is typed into when they say their value may be changed: a combo box, a custom one, a group (a web page's own editor), a document, a pane. */
+const MAYBE_FIELDS: ReadonlySet<number> = new Set([50003, 50025, 50026, 50030, 50033])
+
+type Box = { x: number; y: number; width: number; height: number }
+
+/** The numbers of a SAFEARRAY, which is let go; empty for none. */
+function numbersOf(array: unknown, type: 'int32' | 'double'): number[] {
+  if (!array) return []
+  try {
+    const bound = [-1]
+    if ((SafeArrayGetUBound(array, 1, bound) as number) < 0 || (bound[0] ?? -1) < 0) return []
+    const data: unknown[] = [null]
+    if ((SafeArrayAccessData(array, data) as number) < 0 || !data[0]) return []
+    try {
+      return Array.from(koffi.decode(data[0], koffi.array(type, (bound[0] as number) + 1)) as ArrayLike<number>)
+    } finally {
+      SafeArrayUnaccessData(array)
+    }
+  } finally {
+    SafeArrayDestroy(array)
+  }
+}
+
+/** The element with the keyboard as the badge needs it: which one it is, whether a text is typed into it (undefined: it does not say, as a web page's own editor), its box and its text cursor (physical pixels), when it says. */
+export type FocusedField = { id: string; kind: number; editable: boolean | undefined; box?: Box; caret?: { x: number; y: number; h: number } }
+
+export function focusedField(): FocusedField | undefined {
+  const element = focusedElement()
+  if (!element) return undefined
+  const held: unknown[] = [element]
+  const take = (object: unknown) => (held.push(object), object)
+  const pattern = (id: number, iid: unknown): unknown => {
+    const out: unknown[] = [null]
+    const get = method<(self: unknown, id: number, iid: unknown, out: unknown[]) => number>(element, GET_CURRENT_PATTERN_AS, GetPatternAs)
+    return get(element, id, iid, out) < 0 || !out[0] ? undefined : take(out[0])
+  }
+  try {
+    const type = [0]
+    method<(self: unknown, out: number[]) => number>(element, GET_CURRENT_CONTROL_TYPE, GetInt)(element, type)
+    const value = pattern(UIA_ValuePatternId, IID_IUIAutomationValuePattern)
+    let readOnly: boolean | undefined
+    if (value) {
+      const out = [0]
+      if (method<(self: unknown, out: number[]) => number>(value, GET_CURRENT_IS_READ_ONLY, GetBool)(value, out) >= 0) readOnly = out[0] !== 0
+    }
+    const kind = type[0] ?? 0
+    const editable = readOnly === true ? false : kind === UIA_EditControlTypeId || (MAYBE_FIELDS.has(kind) && readOnly === false) || undefined
+
+    const ids: unknown[] = [null]
+    method<(self: unknown, out: unknown[]) => number>(element, GET_RUNTIME_ID, GetObject)(element, ids)
+    const field: FocusedField = { id: numbersOf(ids[0], 'int32').join('.'), kind, editable }
+
+    const rect: Record<string, number> = {}
+    if (method<(self: unknown, out: Record<string, number>) => number>(element, GET_CURRENT_BOUNDING_RECTANGLE, GetRect)(element, rect) >= 0) {
+      const { left = 0, top = 0, right = 0, bottom = 0 } = rect
+      if (right > left && bottom > top) field.box = { x: left, y: top, width: right - left, height: bottom - top }
+    }
+    const caret = editable === false ? undefined : caretIn(pattern, take)
+    // Some programs answer with a place of another window's, or the screen's corner.
+    if (caret && within(caret, field.box)) field.caret = caret
+    return field
+  } finally {
+    for (const object of held.reverse()) release(object)
+  }
+}
+
+/** Whether a text cursor is in its field, or right at its edge. */
+export function within(caret: { x: number; y: number; h: number }, box: Box | undefined): boolean {
+  if (caret.h <= 0) return false
+  if (!box) return true
+  const near = 4
+  return caret.x >= box.x - near && caret.x <= box.x + box.width + near && caret.y >= box.y - caret.h && caret.y <= box.y + box.height
+}
+
+/** The text cursor through the element's text: where it says the cursor is, else the end of its selection. */
+function caretIn(pattern: (id: number, iid: unknown) => unknown, take: (object: unknown) => unknown): { x: number; y: number; h: number } | undefined {
+  const rectsOf = (range: unknown): number[] => {
+    const out: unknown[] = [null]
+    return method<(self: unknown, out: unknown[]) => number>(range, GET_BOUNDING_RECTANGLES, GetObject)(range, out) < 0 ? [] : numbersOf(out[0], 'double')
+  }
+  let range: unknown
+  const two = pattern(UIA_TextPattern2Id, IID_IUIAutomationTextPattern2)
+  if (two) {
+    const out: unknown[] = [null]
+    if (method<(self: unknown, active: number[], out: unknown[]) => number>(two, GET_CARET_RANGE, GetCaretRange)(two, [0], out) >= 0 && out[0]) range = take(out[0])
+  }
+  if (!range) {
+    const text = pattern(UIA_TextPatternId, IID_IUIAutomationTextPattern)
+    if (!text) return undefined
+    const ranges: unknown[] = [null]
+    if (method<(self: unknown, out: unknown[]) => number>(text, GET_SELECTION, GetObject)(text, ranges) < 0 || !ranges[0]) return undefined
+    const array = take(ranges[0])
+    const first: unknown[] = [null]
+    if (method<(self: unknown, index: number, out: unknown[]) => number>(array, GET_ELEMENT, GetAt)(array, 0, first) < 0 || !first[0]) return undefined
+    range = take(first[0])
+  }
+  let rects = rectsOf(range)
+  // A place between two letters has no box in many programs: the letter there has.
+  if (rects.length < 4 && method<(self: unknown, unit: number) => number>(range, EXPAND_TO_ENCLOSING_UNIT, Expand)(range, TEXT_UNIT_CHARACTER) >= 0) rects = rectsOf(range)
+  if (rects.length < 4) return undefined
+  const [x = 0, y = 0, , h = 0] = rects.slice(-4)
+  return h > 0 ? { x: Math.round(x), y: Math.round(y), h: Math.round(h) } : undefined
+}
+
+let accessibleObject: ((hwnd: bigint, id: number, iid: unknown, out: unknown[]) => number) | undefined
+
+/** The text cursor of a window as it tells screen readers (Chrome, Edge and the programs built on them), in physical pixels; undefined when it has none. */
+export function accessibleCaret(hwnd: bigint): { x: number; y: number; h: number } | undefined {
+  accessibleObject ??= koffi.load('oleacc.dll').func('int32 __stdcall AccessibleObjectFromWindow(intptr hwnd, uint32 id, UiaGuid *iid, _Out_ void **out)')
+  // COM is up on this thread: made with UI Automation.
+  if (!automationOf()) return undefined
+  const out: unknown[] = [null]
+  if (accessibleObject(hwnd, OBJID_CARET, IID_IAccessible, out) < 0 || !out[0]) return undefined
+  const object = out[0]
+  try {
+    const [left, top, width, height] = [[0], [0], [0], [0]]
+    const locate = method<(self: unknown, l: number[], t: number[], w: number[], h: number[], child: unknown) => number>(object, ACC_LOCATION, AccLocation)
+    if (locate(object, left, top, width, height, { vt: VT_I4, a: 0, b: 0, c: 0, value: 0, more: 0 }) < 0 || !height[0]) return undefined
+    return { x: left[0] ?? 0, y: top[0] ?? 0, h: height[0] }
+  } finally {
+    release(object)
+  }
+}
+
 // ---------------------------------------------------------------- the parts of a window, for a screenshot's frame
 
 const ElementFromHandle = koffi.proto('int32 __stdcall UiaElementFromHandle(void *self, intptr hwnd, _Out_ void **element)')
 const AddProperty = koffi.proto('int32 __stdcall UiaAddProperty(void *self, int32 property)')
 const FindAllBuildCache = koffi.proto('int32 __stdcall UiaFindAllBuildCache(void *self, int32 scope, void *condition, void *request, _Out_ void **found)')
-/** A RECT: the element's edges, in the screen's pixels. */
-const UiaRect = koffi.struct('UiaRect', { left: 'int32', top: 'int32', right: 'int32', bottom: 'int32' })
-const GetRect = koffi.proto('int32 __stdcall UiaGetRect(void *self, _Out_ UiaRect *rect)')
 
 /**
  * IUIAutomation's ElementFromHandle, get_ControlViewCondition and CreateCacheRequest;
