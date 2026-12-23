@@ -1579,7 +1579,7 @@ export const en = {
   'kb.badgeNote': 'a small badge appears when the layout or Caps Lock changes',
   'kb.trayNote': 'the tray icon shows the current layout, such as en or ru',
   'kb.fullScreen': 'Stay off in full screen',
-  'kb.fullScreenNote': 'games, presentations, videos',
+  'kb.fullScreenNote': 'games, presentations, videos. Voice typing and screenshots still work there, except over games',
   'kb.layoutsOwn': 'the layouts the switch key goes through; {n} with a key of their own',
   'kb.layoutsNote': 'the layouts the switch key goes through, in order',
   'kb.rivals': { one: '{names} is running: turn off its layout switching, or words get fixed twice.', other: '{names} are running: turn off its layout switching, or words get fixed twice.' },

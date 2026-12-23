@@ -38,8 +38,12 @@ import { foreground, putOnTop, sightOf, windowRect, type Sight } from './winkbd'
 
 /** The badge is as wide as this; as tall as its page, from one line of words to about six (then they scroll). */
 const BADGE = { width: 360, min: 64, max: 180 }
-/** How soon after it shows, then how often while it is up, the badge asks whether Windows shows it too. */
-const LOOK_MS = { first: 500, every: 2000 }
+/**
+ * How soon after it shows, then how often while it is up, the badge asks whether Windows shows it too: often, as a
+ * picture opened full screen in Telegram is kept on top too and lies over it until the next look (2026-12-23; 2 s until
+ * then). Still covered after `tries` raises in a row, it is asked every `slow` ms, so two windows never fight for the top.
+ */
+const LOOK_MS = { first: 300, every: 300, slow: 2000, tries: 5 }
 /** How long a phrase waits at most for the card to be made ready for its model (main.ts cardForDictation); the sound is recorded meanwhile. */
 export const ROOM_WAIT_MS = 1500
 const NOTE_WAIT_MS = 5 * 60_000
@@ -198,6 +202,9 @@ export class Dictation {
   /** The engine's session showing a phrase going to Groq while it is spoken: thrown away at the key, never finished. */
   private preview: string | undefined
 
+  /** Looks in a row that found the badge covered. */
+  private covered = 0
+
   constructor(private readonly o: DictationOptions) {}
 
   /** Whether the next phrase (not a note) goes to Groq. */
@@ -297,6 +304,7 @@ export class Dictation {
     this.raise(badge)
     const was = before ? troubleOf(before) : ''
     log(`badge: shown at ${JSON.stringify(badge.getBounds())} (asked ${JSON.stringify(place)}, area ${JSON.stringify(area)}, offset ${JSON.stringify(this.o.offset())}), visible ${badge.isVisible()}, ${why}${was ? `; was ${was}, raised` : ''}`)
+    this.covered = 0
     this.look(LOOK_MS.first)
   }
 
@@ -799,7 +807,8 @@ export class Dictation {
       this.trouble = trouble
       if (sight.cloaked) this.stale = 'as Windows cloaked the last one'
       if (trouble) this.raise(b)
-      this.look(LOOK_MS.every)
+      this.covered = trouble ? this.covered + 1 : 0
+      this.look(this.covered > LOOK_MS.tries ? LOOK_MS.slow : LOOK_MS.every)
     }, after)
   }
 

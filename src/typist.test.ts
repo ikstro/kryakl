@@ -1479,11 +1479,34 @@ describe('the layout and Caps Lock as Windows has them', () => {
   })
 })
 
-test('a dictation started before a picture went full screen still stops with its key; nothing else of Kryakl’s wakes', () => {
+test('a dictation starts over a picture or a video on the full screen, never over a game; nothing else of Kryakl’s wakes', () => {
+  const VK_RCONTROL = 0xa3
+  const VK_F9 = 0x78
+  const hotkeys = (desk: Desk) => desk.sent.filter(m => m.type === 'hotkey')
+  const run = (over: 'picture' | 'game' | 'frame') => {
+    const desk = new Desk({ keys: { dictate: 'RightControl*2', note: 'F9', translate: 'LeftControl*2', menu: 'F8' } })
+    desk.fullScreen = over !== 'frame'
+    desk.gameOn = over === 'game'
+    if (over === 'frame') desk.typist.setShooting(true)
+    for (const vk of [VK_RCONTROL, VK_RCONTROL, VK_LCONTROL, VK_LCONTROL]) desk.tap(vk)
+    const kept = [VK_F9, 0x77].map(vk => {
+      const down = desk.typist.key(vk, 0, true)
+      desk.typist.key(vk, 0, false)
+      return down
+    })
+    return { sent: hotkeys(desk), kept }
+  }
+  expect(run('picture')).toEqual({ sent: [{ type: 'hotkey', action: 'dictate' }, { type: 'hotkey', action: 'note' }], kept: [true, false] })
+  expect(run('game')).toEqual({ sent: [], kept: [false, false] })
+  expect(run('frame')).toEqual({ sent: [], kept: [false, false] })
+})
+
+test('a dictation started before a game went full screen still stops with its key; nothing else of Kryakl’s wakes', () => {
   const keys = { dictate: 'RightControl*2', translate: 'LeftControl*2' }
   const hotkeys = (desk: Desk) => desk.sent.filter(m => m.type === 'hotkey')
   const viewer = new Desk({ keys })
   viewer.fullScreen = true
+  viewer.gameOn = true
   viewer.tap(0xa3)
   viewer.tap(0xa3)
   expect(hotkeys(viewer)).toEqual([])

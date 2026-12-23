@@ -550,6 +550,14 @@ export class Typist {
     this.videoRecording = on
   }
 
+  /**
+   * Whether the dictation's keys are read on the full screen: always while one runs, so it can be stopped;
+   * to start one, over a picture or a video too (Telegram's viewer, 2026-12-23), never over a game or the open screenshot frame.
+   */
+  private dictatesHere(): boolean {
+    return this.dictating || (!this.shooting && !this.env.game())
+  }
+
   /** A dictation is running (the main process says): its keys stay on in full screen. */
   private dictating = false
 
@@ -601,8 +609,12 @@ export class Typist {
     this.letGoOfLost(vk)
     if (this.quiet()) {
       // A game or a presentation: no key of Kryakl's, no fixing; modifiers are still followed, so none seems held after.
-      // But a dictation started before the full screen must still stop with its key: its taps and keys are read, and only they act (`allowed`); nothing typed is fixed.
-      if ((this.dictating || this.videoRecording) && mod) {
+      // But a dictation starts over a picture or a video, and one started before a game must still stop with its key: its taps and keys are read, and only they act (`allowed`); nothing typed is fixed.
+      if ((this.dictatesHere() || this.videoRecording) && mod) {
+        if (!this.dictating && !this.videoRecording) {
+          this.resetRun()
+          this.last = 'none'
+        }
         if (!repeat) this.onModifierDown(vk)
         return false
       }
@@ -620,7 +632,7 @@ export class Typist {
         if (!repeat) this.env.send({ type: 'hotkey', action: 'zoom' })
         return true
       }
-      const hotkey = this.dictating ? heard : undefined
+      const hotkey = this.dictatesHere() ? heard : undefined
       if (hotkey && this.allowed(hotkey)) {
         this.swallowed.add(vk)
         if (!repeat) this.act(hotkey)
@@ -813,7 +825,7 @@ export class Typist {
     if (event === 'x-down') {
       this.spoilTap()
       const mods = this.heldMods()
-      const hit = this.quiet() && !this.dictating && !this.videoRecording ? undefined : this.keys.find(k => k.spec.kind === 'mouse' && k.spec.button === button && sameMods(mods, k.spec.mods))
+      const hit = this.quiet() && !this.dictatesHere() && !this.videoRecording ? undefined : this.keys.find(k => k.spec.kind === 'mouse' && k.spec.button === button && sameMods(mods, k.spec.mods))
       if (hit && this.allowed(hit)) {
         this.swallowedButtons.add(button)
         this.act(hit)
@@ -948,7 +960,8 @@ export class Typist {
   private allowed(key: Bound): boolean {
     if (key.action === 'pause' || ((key.action === 'video' || key.action === 'zoom') && this.videoRecording)) return true
     if ((key.action === 'shot' || key.action === 'shotWindow' || key.action === 'video') && this.env.game()) return false
-    if (this.quiet() && !DICTATION_ACTIONS.has(key.action)) return false
+    // The menu only stops a dictation there; it does not open over a full screen.
+    if (this.quiet() && (!DICTATION_ACTIONS.has(key.action) || !this.dictatesHere() || (key.action === 'menu' && !this.dictating))) return false
     const front = this.env.foreground()
     if (this.offHere('keys', front)) return false
     return !((key.action === 'switch' || key.action === 'layout') && this.offHere('switch', front))
