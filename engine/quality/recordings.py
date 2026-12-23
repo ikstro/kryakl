@@ -115,6 +115,27 @@ def recognize(name: str, rec, sound: np.ndarray, expected: list[str], hotwords: 
     return rec.transcribe(heard, None, hotwords)
 
 
+def keeping(answers: list[dict]):
+    """asr.groq_post that also puts each good answer into `answers`."""
+    def post(*args):
+        status, headers, body = asr.groq_post(*args)
+        if status == 200:
+            answers.append(json.loads(body))
+        return status, headers, body
+    return post
+
+
+def keep_raw(answers: list[dict], label: str) -> None:
+    """A recording's answers written down, and what its segments miss of its words said in one line each."""
+    folder = ROOT / "runs" / "raw"
+    folder.mkdir(parents=True, exist_ok=True)
+    for n, answer in enumerate(answers):
+        (folder / f"{label} {n}.json").write_text(json.dumps(answer, ensure_ascii=False, indent=1), "utf-8")
+        in_text, in_segments = (len(normalize(t)) for t in (answer.get("text") or "", " ".join(s["text"] for s in answer.get("segments") or [])))
+        print(f"  raw {label} {n}: words in the text {in_text}, in the segments {in_segments}, in the words {len(answer.get('words') or [])}", flush=True)
+    answers.clear()
+
+
 def table(items: list[dict]) -> str:
     lines = ["| Model | lang | recording | words wrong, % | phrases lost | another language | no end mark | s |", "|" + "---|" * 8]
     def row(model, lang, case, group):
@@ -163,11 +184,13 @@ def main(argv: list[str]) -> None:
     p.add_argument("--set", action="append", default=[], help="module.NAME=value")
     p.add_argument("--label", default="baseline")
     p.add_argument("--report", action="store_true")
+    p.add_argument("--raw", action="store_true", help="keep Groq's answers as they came, in runs/raw")
     a = p.parse_args(argv)
     hotwords = "" if a.hotwords.strip().lower() == "none" else a.hotwords
     levers = bench.apply_levers(a.set)
     made = recordings(a.langs.split(","), a.cases.split(","), a.n, a.sets)
     items = []
+    raws: list[dict] = []
     for raw in a.models.split(","):
         name = bench.ALIASES.get(raw, raw)
         if is_groq(name):
@@ -175,7 +198,7 @@ def main(argv: list[str]) -> None:
             if not key:
                 raise SystemExit(f"{KEY_ENV} is not set")
             asr.GROQ_MODEL = name[len(PREFIX):]
-            rec = asr.GroqWhisper(key, on_wait=lambda until: until and print(f"  Groq's limit: waiting until {dt.datetime.fromtimestamp(until):%H:%M}", flush=True))
+            rec = asr.GroqWhisper(key, post=keeping(raws) if a.raw else None, on_wait=lambda until: until and print(f"  Groq's limit: waiting until {dt.datetime.fromtimestamp(until):%H:%M}", flush=True))
         else:
             bench.place(name)
             rec = asr.Transcriber()
@@ -184,7 +207,11 @@ def main(argv: list[str]) -> None:
             started = time.perf_counter()
             segments, spoken = recognize(name, rec, r["sound"], bench.expected_for(r["lang"], None), hotwords)
             took = time.perf_counter() - started
-            text = " ".join(s["text"] for s in segments)
+            if a.raw and is_groq(name):
+                keep_raw(raws, f"{a.label} {name[len(PREFIX):]} {r['lang']} {r['case']}")
+            # By the words, as a transcript is made (merge.py), never by the segments' own text: Groq's segments
+            # can miss a stretch its words have (2026-12-23).
+            text = "".join(w["word"] for s in segments for w in s["words"]).strip()
             errors, words = score(r["ref"], text)
             items.append({"model": name, "lang": r["lang"], "case": r["case"], "seconds": round(len(r["sound"]) / RATE), "took": round(took, 1), "heard_as": spoken,
                           "errors": errors, "words": words, "phrases": phrase_results(r["turns"], segments, r["lang"]) if r["turns"] else [], "ref": r["ref"], "hyp": text})
