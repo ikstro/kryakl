@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { badgeOffset, flightPoint, placeBadge, placeNear, placeTip, resize, TIP_CLEAR } from './placement'
+import { badgeOffset, flightPoint, placeBadge, placeLayoutBadge, placeNear, placeTip, resize, TIP_CLEAR } from './placement'
 
 const area = { x: 0, y: 0, width: 1920, height: 1040 }
 const size = { width: 440, height: 200 }
@@ -86,5 +86,26 @@ describe('placeTip', () => {
   test('a tip taller than the room above and below sits inside the work area', () => {
     const tall = { width: 300, height: 1000 }
     expect(placeTip({ x: 400, y: 500 }, { x: 600, y: 520 }, tall, area).y).toBe(40)
+  })
+})
+
+describe('placeLayoutBadge', () => {
+  const badge = { width: 36, height: 22 }
+  const pointer = { x: 500, y: 500 }
+
+  test('under the text cursor, over it at the bottom of the screen', () => {
+    expect(placeLayoutBadge({ caret: { x: 100, top: 100, bottom: 118 }, pointer }, badge, area)).toMatchObject({ x: 100, y: 122 })
+    expect(placeLayoutBadge({ caret: { x: 100, top: 1010, bottom: 1028 }, pointer }, badge, area)).toMatchObject({ x: 100, y: 984 })
+  })
+
+  test("a field that names no cursor: under a line's start; in a page of text by the pointer there, else its corner", () => {
+    expect(placeLayoutBadge({ box: { x: 200, y: 300, width: 400, height: 30 }, pointer }, badge, area)).toMatchObject({ x: 200, y: 334 })
+    expect(placeLayoutBadge({ box: { x: 400, y: 300, width: 400, height: 600 }, pointer }, badge, area)).toMatchObject({ x: 514, y: 520 })
+    expect(placeLayoutBadge({ box: { x: 900, y: 300, width: 400, height: 600 }, pointer }, badge, area)).toMatchObject({ x: 904, y: 304 })
+  })
+
+  test('nothing named: by the pointer, inside the screen', () => {
+    expect(placeLayoutBadge({ pointer }, badge, area)).toMatchObject({ x: 514, y: 520 })
+    expect(placeLayoutBadge({ pointer: { x: 1919, y: 1039 } }, badge, area)).toMatchObject({ x: 1884, y: 1013 })
   })
 })

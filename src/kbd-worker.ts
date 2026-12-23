@@ -3,8 +3,9 @@
 // up typing (Windows drops a hook that answers late). What is done with each
 // key is typist.ts's; this file lends it Windows. workerData: the port to the
 // main process, which wakes the loop with a thread message after each message
-// it posts. Whether the field typed in is a password is asked of a thread of
-// its own (field-worker.ts), as the program in front answers that.
+// it posts. Whether the field typed in is a password, and where its text cursor
+// is, are asked of threads of their own (field-worker.ts), as the program in
+// front answers that.
 
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -13,8 +14,8 @@ import { MessageChannel, receiveMessageOnPort, Worker, workerData, type MessageP
 import koffi from 'koffi'
 
 import { lexiconOf, type KeyTable, type Lexicon } from './layoutfix'
-import { MASK_KEYS, Typist, type KbdConfig, type KbdIn, type KbdOut } from './typist'
-import { capsLockOf, caretOf, elevated, exeOf, focusClass, foreground, fullScreenNow, gameNow, installedLayouts, keyDown, layoutId, layoutOf, layoutTable, MAIN_KEYS, OWN_KEYS, press, REPLAY_KEYS, switchLayout, typingThread } from './winkbd'
+import { MASK_KEYS, Typist, type FieldPlace, type KbdConfig, type KbdIn, type KbdOut } from './typist'
+import { capsLockOf, caretOf, elevated, exeOf, focusClass, focusOf, foreground, fullScreenNow, gameNow, installedLayouts, keyDown, layoutId, layoutOf, layoutTable, MAIN_KEYS, OWN_KEYS, press, REPLAY_KEYS, switchLayout, typingThread } from './winkbd'
 
 const port = (workerData as { port: MessagePort }).port
 const send = (message: KbdOut) => port.postMessage(message)
@@ -79,17 +80,20 @@ let game = false
  * The thread that asks whether the field typed in is a password: started with fixing or learning, so
  * its first answer is not late (an answer later than 300 ms teaches nothing, typist.ts FieldAnswer).
  */
-let field: { worker: Worker; port: MessagePort } | undefined
-function fieldThread(): { worker: Worker; port: MessagePort } {
-  if (!field) {
-    const { port1, port2 } = new MessageChannel()
-    const worker = new Worker(path.join(__dirname, 'field-worker.js'), { workerData: { port: port2, tid }, transferList: [port2] })
-    field = { worker, port: port1 }
-  }
-  return field
-}
+let field: Asker | undefined
+const fieldThread = (): Asker => (field ??= asker())
 function askField(): void {
   fieldThread().port.postMessage('ask')
+}
+
+/** The thread that finds the field's text cursor for the badge: one of its own, so a slow answer never holds up the password's. */
+let place: Asker | undefined
+const placeThread = (): Asker => (place ??= asker())
+
+type Asker = { worker: Worker; port: MessagePort }
+function asker(): Asker {
+  const { port1, port2 } = new MessageChannel()
+  return { worker: new Worker(path.join(__dirname, 'field-worker.js'), { workerData: { port: port2, tid }, transferList: [port2] }), port: port1 }
 }
 
 /** Each layout Windows has: its handle, language and what its keys type, read once. */
@@ -110,6 +114,7 @@ const typist = new Typist(
     foreground,
     layoutOf: thread => layoutId(layoutOf(typingThread(thread))),
     focusClass,
+    focusId: thread => focusOf(thread) ?? 0n,
     layout,
     installed: () => {
       readLayouts()
@@ -126,6 +131,7 @@ const typist = new Typist(
     later: () => PostThreadMessageW(tid, WM_APP_FIX, 0, 0),
     mask: vk => PostThreadMessageW(tid, WM_APP_MASK, vk, 0),
     askField,
+    askPlace: id => placeThread().port.postMessage({ place: id }),
     fullScreen: () => fullScreen,
     game: () => game,
     click: () => {
@@ -172,6 +178,7 @@ function drainPort(): void {
       readLayouts()
       typist.configure(config, lexicons)
       if (config.autoFix || config.learn) fieldThread()
+      if (config.badge) placeThread()
       // The word lists of the cycle's languages, for fixing; read once, then given the person's own words.
       let read = false
       // The menu has the fix key's action among its items.
@@ -198,6 +205,7 @@ function drainPort(): void {
 }
 
 function drainField(): void {
+  if (place) for (let m = receiveMessageOnPort(place.port); m; m = receiveMessageOnPort(place.port)) typist.placeIs((m.message as { place: FieldPlace }).place)
   if (!field) return
   for (let m = receiveMessageOnPort(field.port); m; m = receiveMessageOnPort(field.port)) typist.fieldIs((m.message as { secret: boolean | null }).secret ?? 'unknown')
 }
@@ -290,6 +298,7 @@ while (running && (GetMessageW(msg, 0, 0, 0) as number) > 0) {
 }
 if (timer) KillTimer(0, timer)
 void field?.worker.terminate()
+void place?.worker.terminate()
 UnhookWindowsHookEx(keyboardHook)
 UnhookWindowsHookEx(mouseHook)
 koffi.unregister(keyboardProc)

@@ -22,7 +22,7 @@ import type { ChromeIssue, ChromeProfileCheck } from '../chromecheck'
 import type { AppTab, AppView, DiffPart, Feature, KeyboardLayout, MistakeEntry, SavedWord, Settings, StorageId, StoragePart, StorageView, ToView, TutorHost } from '../protocol'
 import { LANGUAGES } from '../languages'
 import { translationAdvice, type LevelFit } from '../hardware'
-import { COPY_TWICE_KEYS, DEFAULTS, EDIT_OWN_MAX, EDIT_STYLES, keptForm, myLanguages, RATES, SWITCH_SOUNDS, TALK_ABOUT_MAX, TALK_LEVELS, TIP_MODS, type AppRule, type LlmModel, type TalkLevel, type ThemeMode, type TranslationLevel } from '../settings'
+import { BADGE_SIZES, BADGE_TIMES, COPY_TWICE_KEYS, DEFAULTS, EDIT_OWN_MAX, EDIT_STYLES, keptForm, myLanguages, RATES, SWITCH_SOUNDS, TALK_ABOUT_MAX, TALK_LEVELS, TIP_MODS, type AppRule, type LlmModel, type TalkLevel, type ThemeMode, type TranslationLevel } from '../settings'
 import type { AppPart } from '../typist'
 // app.ts has a languageName of its own (a code's English name); the interface's is langName here.
 import { YO_MODES, type YoMode } from '../dicttext'
@@ -3195,6 +3195,13 @@ function layoutPage(v: AppView): HTMLElement[] {
         )
       : null,
     toggleCard('type', t('tray.layoutBadge'), s.layoutBadge, layoutBadge => save({ layoutBadge }), t('kb.badgeNote')),
+    ...(s.layoutBadge
+      ? [
+          toggleCard('type', t('kb.badgeFocus'), s.layoutBadgeFocus, layoutBadgeFocus => save({ layoutBadgeFocus }), t('kb.badgeFocusNote')),
+          card('type', t('kb.badgeSize'), [t('kb.badgeSizeNote')], seg(s.layoutBadgeSize, BADGE_SIZES.map(n => [n, t(`kb.badgeSize.${n}`)]), layoutBadgeSize => save({ layoutBadgeSize }))),
+          card('type', t('kb.badgeTime'), [], seg(s.layoutBadgeTime, BADGE_TIMES.map(n => [n, t(`kb.badgeTime.${n}`)]), layoutBadgeTime => save({ layoutBadgeTime }))),
+        ]
+      : []),
     toggleCard('keyboard', t('tray.trayLayout'), s.trayLayout, trayLayout => save({ trayLayout }), t('kb.trayNote')),
     grp(t('act.general')),
     toggleCard('monitor', t('kb.fullScreen'), s.quietFullScreen, quietFullScreen => save({ quietFullScreen }), t('kb.fullScreenNote')),

@@ -13,11 +13,12 @@ import koffi from 'koffi'
 import { calmWhenHidden } from './calm'
 import { isAccelerator, isCopyTwice } from './hotkey'
 import type { LearnedConfig } from './learning'
-import type { Point, Rect } from './placement'
-import { RECORD_MS, type KbdConfig, type KbdIn, type KbdOut, type KeyAction, type Learned, type LostKey } from './typist'
+import { placeLayoutBadge, type Point, type Rect } from './placement'
+import { RECORD_MS, type Caret, type KbdConfig, type KbdIn, type KbdOut, type KeyAction, type Learned, type LostKey, type PlaceHow } from './typist'
 import type { KeyboardLayout } from './protocol'
-import { myLanguages, type Settings } from './settings'
-import { caretOf, foreground, installedLayouts } from './winkbd'
+import { myLanguages, type BadgeSize, type BadgeTime, type Settings } from './settings'
+import { handleOf } from './winclip'
+import { caretOf, foreground, installedLayouts, putOnTop } from './winkbd'
 
 const user32 = koffi.load('user32.dll')
 const PostThreadMessageW = user32.func('bool __stdcall PostThreadMessageW(uint32 tid, uint32 msg, uintptr w, intptr l)')
@@ -29,7 +30,9 @@ export const FIX_LANGUAGES = ['en', 'ru', 'uk', 'bg', 'mk', 'el', 'he', 'ar', 'f
 const BADGE = { width: 36, height: 22 }
 /** With Caps Lock on, the badge says so too ("EN ⇪"). */
 const BADGE_CAPS_WIDTH = 54
-const BADGE_MS = 900
+/** The layout badge's size the person chose, against BADGE, and how long it stays, in ms. */
+const BADGE_SCALE: Readonly<Record<BadgeSize, number>> = { small: 1, medium: 1.4, large: 1.9 }
+const BADGE_STAY: Readonly<Record<BadgeTime, number>> = { short: 900, medium: 1800, long: 3000 }
 /** A word the badge says while Kryakl works stays up to this long, unless taken down sooner. */
 const SAY_MS = 15_000
 
@@ -49,6 +52,8 @@ export type KeyboardEvents = {
   notLearned(why: 'field' | 'noWord'): void
   /** A layout switch a window never took: its program and the kind of field. */
   switchMissed(exe: string, field: string): void
+  /** How the layout badge found its place in a program and kind of field, once for each. */
+  badgePlaced(exe: string, field: string, how: PlaceHow | 'pointer'): void
   /** A key Kryakl took for held that Windows no longer held was let go of (its kind, never the key). */
   keyLost(kind: LostKey): void
   /** The fix key with a selection: convert it into the next of `cycle`; `layout` is the window's now; `again`: the text just converted, before the cursor, goes on. */
@@ -94,6 +99,8 @@ export class KeyboardHelper {
   private tid = 0
   private badge: BrowserWindow | undefined
   private badgeTimer: NodeJS.Timeout | undefined
+  private badgeSize: BadgeSize = 'small'
+  private badgeTime: BadgeTime = 'short'
   private shorts = new Map<string, string>()
   /** A part of the settings needs the thread; a key field waits for a key (and stops waiting by itself after RECORD_MS). */
   private needed = false
@@ -115,6 +122,8 @@ export class KeyboardHelper {
    * pause key only, when that is its.
    */
   apply(s: Settings, learned: LearnedConfig): void {
+    this.badgeSize = s.layoutBadgeSize
+    this.badgeTime = s.layoutBadgeTime
     const keys: KbdConfig['keys'] = {}
     // Ctrl+C twice is the clipboard's (main.ts), never the thread's.
     const its = (key: string) => !!key && !isAccelerator(key) && !isCopyTwice(key)
@@ -173,6 +182,7 @@ export class KeyboardHelper {
       switchSound: on && s.switchSound,
       switchFiles: [1, 2, 3].map(n => path.join(this.soundsDir, 'switch', `${s.switchSoundName}-${n}.wav`)),
       badge: on && s.layoutBadge,
+      badgeOnFocus: s.layoutBadgeFocus,
       trayLayout: on && s.trayLayout,
       cycle: s.layouts,
       languages: myLanguages(s),
@@ -319,7 +329,7 @@ export class KeyboardHelper {
         PostThreadMessageW(this.tid, WM_APP_PORT, 0, 0)
         return
       case 'layout':
-        if (message.badge) this.showBadge(message.layout, message.caps, message.caret)
+        if (message.badge) this.showBadge(message.layout, message.caps, message.caret, message.box)
         this.events.layout(message.layout, message.caps)
         return
       case 'keep':
@@ -342,6 +352,9 @@ export class KeyboardHelper {
         return
       case 'switchMissed':
         this.events.switchMissed(message.exe, message.field)
+        return
+      case 'badgePlaced':
+        this.events.badgePlaced(message.exe, message.field, message.how)
         return
       case 'keyLost':
         this.events.keyLost(message.kind)
@@ -396,25 +409,35 @@ export class KeyboardHelper {
     const front = foreground()
     // A word or two: the badge as wide as its text (its mono caption, about 7 px a letter).
     const width = Math.max(BADGE.width, Math.ceil(text.length * 7.2) + 18)
-    this.showBadgeText(text, { width, height: BADGE.height }, front.tid ? caretOf(front.tid) : undefined, ms)
+    this.showBadgeText(text, { width, height: BADGE.height }, { caret: front.tid ? caretOf(front.tid) : undefined }, ms)
   }
 
-  /** Shows the layout's short name (and Caps Lock, when on) by the text cursor (physical pixels), or by the pointer when the program has no system cursor. */
-  private showBadge(layout: string, caps: boolean, caret: { x: number; y: number; h: number } | undefined): void {
-    const size = { width: caps ? BADGE_CAPS_WIDTH : BADGE.width, height: BADGE.height }
-    this.showBadgeText(`${this.shortOf(layout)}${caps ? ' ⇪' : ''}`, size, caret, BADGE_MS)
+  /** The badge as it is set, by the pointer: a setting of its was just changed. */
+  showBadgeNow(): void {
+    const front = keyboardLayouts()[0]
+    if (front) this.showBadge(front.id, false)
   }
 
-  private showBadgeText(text: string, size: { width: number; height: number }, caret: { x: number; y: number; h: number } | undefined, ms: number): void {
+  /** Shows the layout's short name (and Caps Lock, when on) by the text cursor or the field (physical pixels), or by the pointer when the program names neither. */
+  private showBadge(layout: string, caps: boolean, caret?: Caret, box?: Rect): void {
+    const scale = BADGE_SCALE[this.badgeSize]
+    const size = { width: Math.round((caps ? BADGE_CAPS_WIDTH : BADGE.width) * scale), height: Math.round(BADGE.height * scale) }
+    this.showBadgeText(`${this.shortOf(layout)}${caps ? ' ⇪' : ''}`, size, { caret, box }, BADGE_STAY[this.badgeTime], this.badgeSize)
+  }
+
+  private showBadgeText(text: string, size: { width: number; height: number }, place: { caret?: Caret | undefined; box?: Rect | undefined }, ms: number, look: BadgeSize = 'small'): void {
     const win = this.badgeWindow()
-    const at = caret ? screen.screenToDipPoint({ x: caret.x, y: caret.y + caret.h }) : screen.getCursorScreenPoint()
-    const offset = caret ? { x: 0, y: 4 } : { x: 14, y: 20 }
-    const area = screen.getDisplayNearestPoint(at).workArea
-    const x = Math.round(Math.min(Math.max(area.x, at.x + offset.x), area.x + area.width - size.width))
-    const y = Math.round(Math.min(Math.max(area.y, at.y + offset.y), area.y + area.height - size.height))
-    win.setBounds({ x, y, ...size })
-    void win.webContents.executeJavaScript(`document.getElementById('badge').textContent = ${JSON.stringify(text)}`).catch(() => undefined)
+    const pointer = screen.getCursorScreenPoint()
+    const c = place.caret
+    const top = c && screen.screenToDipPoint({ x: c.x, y: c.y })
+    const caret = c && top ? { x: top.x, top: top.y, bottom: screen.screenToDipPoint({ x: c.x, y: c.y + c.h }).y } : undefined
+    const box = place.box && screen.screenToDipRect(null, place.box)
+    const area = screen.getDisplayNearestPoint(caret ? { x: Math.round(caret.x), y: Math.round(caret.top) } : box ? { x: Math.round(box.x), y: Math.round(box.y) } : pointer).workArea
+    win.setBounds(placeLayoutBadge({ ...(caret ? { caret } : {}), ...(box ? { box } : {}), pointer }, size, area))
+    void win.webContents.executeJavaScript(`{ const b = document.getElementById('badge'); b.textContent = ${JSON.stringify(text)}; b.className = ${JSON.stringify(look)} }`).catch(() => undefined)
     win.showInactive()
+    // Windows sometimes leaves a window kept on top under others, its flag still set (winkbd.ts putOnTop).
+    putOnTop(handleOf(win))
     if (this.badgeTimer) clearTimeout(this.badgeTimer)
     this.badgeTimer = setTimeout(() => win.hide(), ms)
   }

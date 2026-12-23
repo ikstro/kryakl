@@ -34,6 +34,12 @@ export type TipMod = (typeof TIP_MODS)[number]
 export const SWITCH_SOUNDS = ['glass', 'pluck', 'string', 'duck'] as const
 export type SwitchSound = (typeof SWITCH_SOUNDS)[number]
 
+/** The layout badge's size and how long it stays (keyboard.ts BADGE_SCALE, BADGE_STAY): `small` and `short` are the first badge's. */
+export const BADGE_SIZES = ['small', 'medium', 'large'] as const
+export type BadgeSize = (typeof BADGE_SIZES)[number]
+export const BADGE_TIMES = ['short', 'medium', 'long'] as const
+export type BadgeTime = (typeof BADGE_TIMES)[number]
+
 /** Kryakl's local language models (llmfiles.ts): Accurate is Gemma 4 E4B, Most accurate Gemma 4 12B; each translates and checks English. */
 export type LlmModel = 'accurate' | 'most'
 export type TranslationLevel = 'fast' | LlmModel
@@ -173,6 +179,10 @@ export type Settings = {
   keepWords: string[]
   /** A badge with the layout by the text cursor whenever the layout (or Caps Lock) changes. */
   layoutBadge: boolean
+  /** The badge shows as a text field gets the keyboard too. */
+  layoutBadgeFocus: boolean
+  layoutBadgeSize: BadgeSize
+  layoutBadgeTime: BadgeTime
   /** The tray icon shows the layout in front, as a keycap ("en"). */
   trayLayout: boolean
   /** Nothing of the keyboard helper while a program fills the screen (a game, a presentation, a video). */
@@ -344,6 +354,9 @@ export const DEFAULTS: Settings = {
   apps: [],
   keepWords: [],
   layoutBadge: false,
+  layoutBadgeFocus: false,
+  layoutBadgeSize: 'small',
+  layoutBadgeTime: 'short',
   trayLayout: false,
   quietFullScreen: true,
   pauseKey: '',
@@ -593,6 +606,9 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     // Lower case, as the keyboard thread compares them; the Set in `strings` drops the same word twice.
     keepWords: strings(r.keepWords, keptForm),
     layoutBadge: flag(r.layoutBadge, DEFAULTS.layoutBadge),
+    layoutBadgeFocus: flag(r.layoutBadgeFocus, DEFAULTS.layoutBadgeFocus),
+    layoutBadgeSize: BADGE_SIZES.find(n => n === r.layoutBadgeSize) ?? DEFAULTS.layoutBadgeSize,
+    layoutBadgeTime: BADGE_TIMES.find(n => n === r.layoutBadgeTime) ?? DEFAULTS.layoutBadgeTime,
     trayLayout: flag(r.trayLayout, DEFAULTS.trayLayout),
     quietFullScreen: flag(r.quietFullScreen, DEFAULTS.quietFullScreen),
     pauseKey: key(r.pauseKey, DEFAULTS.pauseKey),

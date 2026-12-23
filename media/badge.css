@@ -23,3 +23,12 @@ body {
   letter-spacing: 0.04em;
   user-select: none;
 }
+
+/* The sizes of Keyboard layout › Badge size (keyboard.ts BADGE_SCALE). */
+#badge.medium {
+  font-size: calc(var(--t-caption) * 1.4);
+}
+
+#badge.large {
+  font-size: calc(var(--t-caption) * 1.9);
+}

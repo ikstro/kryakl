@@ -237,10 +237,22 @@ const KEYBOARD_SETTINGS: readonly (keyof Settings)[] = [
   'apps',
   'keepWords',
   'layoutBadge',
+  'layoutBadgeFocus',
+  'layoutBadgeSize',
+  'layoutBadgeTime',
   'trayLayout',
   'quietFullScreen',
   'paused',
 ]
+/** How the layout badge found its place, for kryakl.log. */
+const BADGE_HOW = {
+  system: "by Windows' text cursor",
+  text: 'by the text cursor the field names',
+  accessible: 'by the text cursor told to screen readers',
+  field: 'by the field, which names no text cursor',
+  pointer: 'by the pointer: the program named neither a text cursor nor a field',
+} as const
+
 /** The links the About tab may open. */
 const LINKS = new Set([
   'https://ikstro.com',
@@ -602,6 +614,8 @@ function saveSettings(patch: Partial<Settings>): void {
   // A key may be Electron's or the keyboard thread's (hotkey.ts isAccelerator): both learn of any change.
   if ([...ACTION_KEYS, ...DICTATION_KEYS, 'paused'].some(k => k in patch)) registerShortcuts()
   if ([...ACTION_KEYS, ...DICTATION_KEYS, ...KEYBOARD_SETTINGS].some(k => k in patch)) applyKeyboard()
+  // The badge just turned on or changed shows itself, by the pointer on the setting.
+  if (settings.layoutBadge && !settings.paused && ['layoutBadge', 'layoutBadgeSize', 'layoutBadgeTime'].some(k => k in patch)) keyboard.showBadgeNow()
   if ('trayLayout' in patch && !settings.trayLayout) frontLayout = undefined
   // Paused while a phrase is recorded: the phrase is dropped, as Esc would.
   if (patch.paused && settings.paused) dictation?.cancel()
@@ -4794,6 +4808,7 @@ function start(): void {
     },
     notLearned: why =>
       log(why === 'field' ? 'learn: a word fixed by hand, not learned: the field said it is a password, or would not say' : 'learn: a word fixed by hand, not learned: it made no word of a word'),
+    badgePlaced: (exe, field, how) => log(`badge: in ${exe} (${field || 'no field named'}) ${BADGE_HOW[how]}`),
     switchMissed: (exe, field) => log(`switch: did not take in ${exe} (${field})`),
     keyLost: kind => log(`keys: let go of a key Windows no longer held (${kind}): its letting go never reached Kryakl`),
     selection: (cycle, layout, again) => void convertSelection(cycle, layout, again).catch(error => console.warn('Kryakl: could not convert the selection', error)),

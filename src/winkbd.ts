@@ -186,7 +186,7 @@ export function capsLockOf(front: Foreground): boolean {
 }
 
 /** The window with the keyboard among a thread's: a field inside a program's window, or the window itself; undefined when Windows does not say. */
-function focusOf(tid: number): bigint | undefined {
+export function focusOf(tid: number): bigint | undefined {
   const info: Record<string, unknown> = { cbSize: koffi.sizeof(GUITHREADINFO) }
   if (!GetGUIThreadInfo(tid, info)) return undefined
   const hwnd = BigInt(info.hwndFocus as number | bigint)
@@ -226,10 +226,11 @@ export function caretOf(tid: number): { x: number; y: number; h: number } | unde
   if (!GetGUIThreadInfo(tid, info)) return undefined
   const hwnd = info.hwndCaret as number | bigint
   const rect = info.rcCaret as { left: number; top: number; right: number; bottom: number }
-  if (!hwnd) return undefined
+  // A cursor with no height is none: some programs keep an empty one at their window's corner.
+  if (!hwnd || rect.bottom <= rect.top) return undefined
   const point = { x: rect.left, y: rect.top }
   if (!ClientToScreen(hwnd, point)) return undefined
-  return { x: point.x, y: point.y, h: Math.max(1, rect.bottom - rect.top) }
+  return { x: point.x, y: point.y, h: rect.bottom - rect.top }
 }
 
 /** A window's frame on the screen, in physical pixels; undefined for no window or an empty one. */

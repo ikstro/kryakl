@@ -140,6 +140,8 @@ export type KbdConfig = {
   switchSound: boolean
   switchFiles: string[]
   badge: boolean
+  /** The badge shows as another text field gets the keyboard too, whatever the layout did. */
+  badgeOnFocus: boolean
   /** The layout in front is reported for the tray's icon too. */
   trayLayout: boolean
   /** The layouts the keys go through, in order (ids); all of Windows' when empty. */
@@ -193,8 +195,10 @@ export type KbdIn =
 export type KbdOut =
   /** The thread to wake after posting: the first message. */
   | { type: 'thread'; tid: number }
-  /** The layout in front changed, or Caps Lock did (the first look too, for the tray's icon); `badge`: show it by the text cursor, whose place in physical pixels comes when the program has a system one. */
-  | { type: 'layout'; layout: string; caps: boolean; badge: boolean; caret?: Caret }
+  /** The layout in front changed, or Caps Lock did (the first look too, for the tray's icon); `badge`: show it by the text cursor or the field, in physical pixels, when the program says where. */
+  | { type: 'layout'; layout: string; caps: boolean; badge: boolean; caret?: Caret; box?: Rect }
+  /** How the badge found its place in a program and kind of field, said once for each, for the log. */
+  | { type: 'badgePlaced'; exe: string; field: string; how: PlaceHow | 'pointer' }
   /** A fix was taken back: the word, as typed, is kept from now on. */
   | { type: 'keep'; word: string }
   /** A word was fixed by itself, in a field not known to be a password: as typed (as Kept as typed would hold it) and what it became; the tray offers to keep it. */
@@ -241,6 +245,12 @@ export type KbdOut =
 export type LostKey = 'modifier' | 'number pad' | 'other'
 
 export type Caret = { x: number; y: number; h: number }
+
+/** Where the badge's place comes from: Windows' text cursor, the field's text, the window's word to screen readers, the field's box alone. */
+export type PlaceHow = 'system' | 'text' | 'accessible' | 'field'
+
+/** The answer to `askPlace`, by its number: the text field with the keyboard (`field`: which one; '' when it is no text field), its text cursor and its box, in physical pixels. */
+export type FieldPlace = { id: number; field: string; caret?: Caret; box?: Rect; how?: PlaceHow }
 export type Front = { hwnd: bigint; tid: number; pid: number }
 
 /** What the typist needs of Windows. */
@@ -251,6 +261,8 @@ export type TypistEnv = {
   layoutOf(tid: number): string
   /** The kind of window the field with the keyboard is; empty when Windows does not say, and then its layout cannot be believed either. */
   focusClass(tid: number): string
+  /** The window with the keyboard inside the one in front; 0n when Windows does not say. */
+  focusId(tid: number): bigint
   /** A layout Windows has: its language code and what its keys type. */
   layout(id: string): { lang: string; table: KeyTable } | undefined
   /** The layouts Windows has, in its order. */
@@ -268,6 +280,8 @@ export type TypistEnv = {
   mask(vk: number): void
   /** Asks whether the field with the keyboard in this window is a password; the answer comes later, to `fieldIs`. */
   askField(front: Front): void
+  /** Asks which field has the keyboard and where its text cursor is; the answer comes later, to `placeIs`, with this number. */
+  askPlace(id: number): void
   /** Whether a program fills the screen now (a game, a presentation). */
   fullScreen(): boolean
   /** A Direct3D program has the whole screen: a game, which a window drawn over it would throw out. */
@@ -335,6 +349,14 @@ const ERASED_MS = 10_000
 export const LEARN_AFTER = 3
 /** An answer about the field that does not come in this long is taken as "no password". */
 const FIELD_WAIT_MS = 300
+/** The badge of a switched layout waits this long for the text cursor's place, then shows by the pointer. */
+const PLACE_WAIT_MS = 350
+/** The badge of a new field is worth nothing later than this. */
+const FOCUS_WAIT_MS = 1500
+/** After a click or a key that may move the keyboard, the field is asked about this much later; not a text field yet (a page still opening), again, twice. */
+const FOCUS_LOOKS_MS = [100, 500, 1000]
+/** Plain keys that may move the keyboard to another field: Tab, Enter, Esc, F6. */
+const FOCUS_KEYS: ReadonlySet<number> = new Set([0x09, 0x0d, 0x1b, 0x75])
 
 type Typed = Stroke & { end: boolean }
 type Span = { start: number; end: number }
@@ -371,6 +393,7 @@ export class Typist {
     switchSound: false,
     switchFiles: [],
     badge: false,
+    badgeOnFocus: false,
     trayLayout: false,
     cycle: [],
     languages: [],
@@ -445,6 +468,17 @@ export class Typist {
   private swallowedButtons = new Set<number>()
   private lastDown: { x: number; y: number; time: number; double: boolean } | undefined
   private shown = { layout: '', caps: false }
+  /** The question about the badge's place not yet answered: its number, why it was asked, when, in which window. */
+  private placing: { id: number; why: 'switch' | 'focus'; at: number; hwnd: bigint } | undefined
+  private placeId = 0
+  /** The keyboard may have moved to another field: when to ask, and how many times it was asked. */
+  private focusDue: { at: number; looks: number } | undefined
+  /** The text field that had the keyboard at the last answer. */
+  private lastField: { field: string; hwnd: bigint; box?: Rect } | undefined
+  private focusWindow = 0n
+  /** The layout asked of a window that never names its own (a console), and what it answered then. */
+  private told: { hwnd: bigint; layout: string; named: string } | undefined
+  private readonly placedSaid = new Set<string>()
   private reportedExe = ''
   private frontWindow = 0n
   /** Caps Lock, as last asked of Windows (or flipped by its key since), and when. */
@@ -574,6 +608,8 @@ export class Typist {
     }
     // Any key but a modifier puts the translation over the selection away, and calls off one asked with the mouse.
     if (down && !modOf(vk)) {
+      const mods = this.heldMods()
+      if (FOCUS_KEYS.has(vk) || mods.has('Control') || mods.has('Alt') || mods.has('Super')) this.fieldMayChange()
       this.tipArmed = undefined
       this.tipGone()
     }
@@ -810,6 +846,7 @@ export class Typist {
     // A click anywhere or the wheel puts the translation over the selection away (it never takes a click itself).
     if (event !== 'left-up' && event !== 'x-up') this.tipGone()
     if (this.menuMouse(event, x, y, button)) return false
+    if (event === 'left-up') this.fieldMayChange()
     if (event === 'x-down') {
       this.spoilTap()
       const mods = this.heldMods()
@@ -1469,6 +1506,8 @@ export class Typist {
 
   /** Switches a window's layout, and trusts that layout until Windows names it too. */
   private switchWindow(hwnd: bigint, layout: string): void {
+    const front = this.env.foreground()
+    this.told = front.hwnd === hwnd && !this.env.focusClass(front.tid) ? { hwnd, layout, named: this.env.layoutOf(front.tid) } : undefined
     this.env.switchLayout(hwnd, layout)
     this.made = { hwnd, layout }
     this.expected = { hwnd, layout, until: this.env.now() + SWITCH_TRUST_MS }
@@ -1690,6 +1729,7 @@ export class Typist {
       }
     }
     if (this.config.badge || this.config.trayLayout) this.lookAtLayout(front)
+    if (this.config.badge) this.lookAtField(front, now)
     if (this.config.switchSound) this.listenForSwitch(front)
     if (this.config.autoFix && this.config.fixOnPause && !this.pauseChecked && !this.pending && now - this.typedAt >= PAUSE_MS) this.pauseFix(front)
   }
@@ -1706,7 +1746,7 @@ export class Typist {
   /** Looks at the layout and Caps Lock in front: a change is reported, for the badge (not on the first look) and the tray's icon. */
   lookAtLayout(front = this.env.foreground()): void {
     if (!front.tid || this.quiet()) return
-    const layout = this.env.layoutOf(front.tid)
+    const layout = this.layoutShown(front)
     // Caps Lock as the hook last saw its key (asking Windows a few times a second would borrow the front window's input each time).
     const caps = this.caps
     if (layout === this.shown.layout && caps === this.shown.caps) return
@@ -1714,7 +1754,79 @@ export class Typist {
     this.shown = { layout, caps }
     const badge = this.config.badge && !first && !this.offHere('badge', front)
     const caret = badge ? this.env.caretOf(front.tid) : undefined
-    this.env.send({ type: 'layout', layout, caps, badge, ...(caret ? { caret } : {}) })
+    if (caret) return this.showBadge(front, { caret, how: 'system' })
+    this.env.send({ type: 'layout', layout, caps, badge: false })
+    // The program draws its own text cursor (a browser, Telegram, VS Code): it is asked where, away from this thread.
+    if (badge) this.askPlace('switch', front)
+  }
+
+  /** The layout of the window in front for the badge and the tray: a console never names its own, so the one Kryakl gave it stands until its answer changes. */
+  private layoutShown(front: Front): string {
+    const named = this.env.layoutOf(front.tid)
+    const t = this.told
+    if (!t || t.hwnd !== front.hwnd) return named
+    if (named === t.named) return t.layout
+    this.told = undefined
+    return named
+  }
+
+  private showBadge(front: Front, place: Omit<FieldPlace, 'id' | 'field'>): void {
+    const { caret, box, how } = place
+    this.env.send({ type: 'layout', ...this.shown, badge: true, ...(caret ? { caret } : {}), ...(box ? { box } : {}) })
+    const said = { exe: this.env.exeOf(front.pid), field: this.env.focusClass(front.tid), how: how ?? ('pointer' as const) }
+    const key = Object.values(said).join('\n')
+    if (this.placedSaid.has(key)) return
+    this.placedSaid.add(key)
+    this.env.send({ type: 'badgePlaced', ...said })
+  }
+
+  private askPlace(why: 'switch' | 'focus', front: Front): void {
+    this.placing = { id: ++this.placeId, why, at: this.env.now(), hwnd: front.hwnd }
+    this.env.askPlace(this.placeId)
+  }
+
+  /** A click or a key that may give the keyboard to another field: it is asked about a moment later. */
+  private fieldMayChange(): void {
+    if (this.config.badge && this.config.badgeOnFocus) this.focusDue = { at: this.env.now() + (FOCUS_LOOKS_MS[0] as number), looks: 0 }
+  }
+
+  /** The clock's part of the badge's place: an answer that never came, and the field asked about when it may be another. */
+  private lookAtField(front: Front, now: number): void {
+    const p = this.placing
+    if (p && now - p.at > (p.why === 'switch' ? PLACE_WAIT_MS : FOCUS_WAIT_MS)) {
+      this.placing = undefined
+      if (p.why === 'switch' && p.hwnd === front.hwnd) this.showBadge(front, {})
+    }
+    if (!this.config.badgeOnFocus) return
+    const focus = front.tid ? this.env.focusId(front.tid) || front.hwnd : front.hwnd
+    if (focus !== this.focusWindow) {
+      this.focusWindow = focus
+      this.fieldMayChange()
+    }
+    if (!this.focusDue || now < this.focusDue.at || this.placing) return
+    if (!front.tid || this.quiet() || this.offHere('badge', front)) this.focusDue = undefined
+    else {
+      this.focusDue = { at: Number.POSITIVE_INFINITY, looks: this.focusDue.looks + 1 }
+      this.askPlace('focus', front)
+    }
+  }
+
+  /** The answer to `askPlace`; one that is late, or about a window no longer in front, is nobody's. */
+  placeIs(place: FieldPlace): void {
+    const asked = this.placing
+    if (!asked || place.id !== asked.id) return
+    this.placing = undefined
+    const front = this.env.foreground()
+    if (front.hwnd !== asked.hwnd || this.quiet()) return
+    const before = this.lastField
+    this.lastField = place.field ? { field: place.field, hwnd: front.hwnd, ...(place.box ? { box: place.box } : {}) } : undefined
+    if (asked.why === 'switch') return this.showBadge(front, place)
+    // A click or a key since the question: its own look is still to come.
+    if (this.focusDue?.at === Number.POSITIVE_INFINITY) {
+      const next = place.field ? undefined : FOCUS_LOOKS_MS[this.focusDue.looks]
+      this.focusDue = next === undefined ? undefined : { at: this.env.now() + next, looks: this.focusDue.looks }
+    }
+    if (this.lastField && !(before && sameField(before, this.lastField))) this.showBadge(front, place)
   }
 
   /** The next look at the layout in front is a first one again. */
@@ -1728,6 +1840,14 @@ export class Typist {
     this.reportedExe = exe
     this.env.send({ type: 'app', exe, elevated: this.env.elevated(pid) })
   }
+}
+
+/** The same text field: by its name, or in the same place across the window, as some chats make their field anew after each message. */
+function sameField(a: { field: string; hwnd: bigint; box?: Rect }, b: { field: string; hwnd: bigint; box?: Rect }): boolean {
+  if (a.hwnd !== b.hwnd) return false
+  if (a.field === b.field) return true
+  if (!a.box || !b.box) return false
+  return a.box.x === b.box.x && a.box.width === b.box.width && a.box.y < b.box.y + b.box.height && b.box.y < a.box.y + a.box.height
 }
 
 function sameMods(a: ReadonlySet<Mod>, b: readonly Mod[]): boolean {

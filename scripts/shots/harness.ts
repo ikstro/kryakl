@@ -1053,16 +1053,43 @@ async function badgeShots(theme: 'dark' | 'light'): Promise<void> {
   w.destroy()
 }
 
+/** SHOTS=layoutbadge: the Keyboard layout page with the badge on, and the badge in each size. */
+async function layoutBadgeShots(theme: 'dark' | 'light'): Promise<void> {
+  nativeTheme.themeSource = theme
+  const w = win('app.html', 960, 1000, colors().bg)
+  await new Promise<void>(r => w.webContents.once('did-finish-load', () => r()))
+  await sleep(300)
+  send(w, { type: 'app', view: appView({ layoutBadge: true, layoutBadgeFocus: true, layoutBadgeSize: 'medium' }) })
+  await sleep(500)
+  log.push(`layout: ${await click(w, '.side [data-nav="layout"]')}`)
+  await sleep(500)
+  await js(w, `document.querySelector('.pbody')?.scrollTo(0, 1e6), document.querySelector('.privacy')?.scrollIntoView({ block: 'end' }), 'ok'`)
+  await sleep(300)
+  await shot(w, `layoutbadge-${theme}-page`)
+  w.destroy()
+  for (const [look, scale] of [['small', 1], ['medium', 1.4], ['large', 1.9]] as const) {
+    const b = win('badge.html', Math.round(54 * scale), Math.round(22 * scale), colors().bg)
+    await new Promise<void>(r => b.webContents.once('did-finish-load', () => r()))
+    await js(b, `{ const e = document.getElementById('badge'); e.textContent = 'EN ⇪'; e.className = '${look}' } 'ok'`)
+    await sleep(400)
+    await shot(b, `layoutbadge-${theme}-${look}`)
+    b.destroy()
+  }
+}
+
 app.whenReady().then(async () => {
   try {
-    if (process.env.SHOTS !== 'shot' && process.env.SHOTS !== 'dictation' && process.env.SHOTS !== 'app' && process.env.SHOTS !== 'tip') {
+    if (process.env.SHOTS !== 'layoutbadge' && process.env.SHOTS !== 'shot' && process.env.SHOTS !== 'dictation' && process.env.SHOTS !== 'app' && process.env.SHOTS !== 'tip') {
       await cardShots('dark')
       await cardShots('light')
     }
     // SHOTS=card: the card alone; SHOTS=menu: the menu on one key; SHOTS=tip: the translation over the selection; SHOTS=shot: a screenshot's page alone; SHOTS=daily: the card, the menu, the badge, the talk window and the setup.
     // The tray's menu is Windows' own (traymenu.ts): it cannot be pictured offscreen.
     // SHOTS=app: the app window's pages in the dark theme.
-    if (process.env.SHOTS === 'transcripts') {
+    if (process.env.SHOTS === 'layoutbadge') {
+      await layoutBadgeShots('dark')
+      await layoutBadgeShots('light')
+    } else if (process.env.SHOTS === 'transcripts') {
       await transcriptShots('dark')
       await transcriptShots('light')
     } else if (process.env.SHOTS === 'app') {

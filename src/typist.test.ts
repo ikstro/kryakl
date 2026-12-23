@@ -18,6 +18,7 @@ const KBD_DEFAULTS: KbdConfig = {
   switchSound: false,
   switchFiles: [],
   badge: false,
+  badgeOnFocus: false,
   trayLayout: false,
   cycle: [],
   languages: [],
@@ -58,6 +59,10 @@ class Desk {
   /** The window takes no layout switch; the kind of field that has the keyboard, empty when Windows does not say. */
   refuses = false
   field = 'Edit'
+  /** Windows' own text cursor in front; the fields asked about, by number; the window with the keyboard inside the one in front. */
+  caret: { x: number; y: number; h: number } | undefined
+  places: number[] = []
+  focus = 0n
   private before = 'en'
   sent: KbdOut[] = []
   /** The field typed in is a password; a program fills the screen. */
@@ -92,6 +97,7 @@ class Desk {
           return this.layout
         },
         focusClass: () => this.field,
+        focusId: () => this.focus,
         layout: id => (TABLES[id] ? { lang: id, table: TABLES[id] } : undefined),
         installed: () => ['en', 'ru', 'uk'],
         exeOf: () => this.exe,
@@ -108,13 +114,14 @@ class Desk {
         askField: () => {
           this.asked = true
         },
+        askPlace: id => this.places.push(id),
         fullScreen: () => this.fullScreen,
         game: () => this.gameOn,
         click: () => {
           this.clicks++
         },
         chime: note => this.chimes.push(note),
-        caretOf: () => undefined,
+        caretOf: () => this.caret,
         capsOf: () => this.caps,
         isDown: vk => !this.gone.has(vk),
         send: m => this.sent.push(m),
@@ -1685,5 +1692,132 @@ describe('the translation over the selection', () => {
     desk.typist.tip(true)
     desk.mouseAt('wheel', 5, 5)
     expect(away(desk)).toBe(3)
+  })
+})
+
+describe('the layout badge', () => {
+  const VK_TAB = 0x09
+  const box = { x: 100, y: 200, width: 300, height: 30 }
+  const badges = (d: Desk) => d.sent.filter(m => m.type === 'layout' && m.badge)
+  const answer = (d: Desk, field: string, rest: object = { box, how: 'field' }) => d.typist.placeIs({ id: d.places.at(-1) ?? 0, field, ...(field ? rest : {}) } as never)
+  const desk = (config: Partial<KbdConfig> = {}) => {
+    const d = new Desk({ badge: true, ...config })
+    d.tick(150)
+    return d
+  }
+
+  test("a switch shows at once by Windows' text cursor", () => {
+    const d = desk()
+    expect(badges(d)).toEqual([])
+    d.caret = { x: 5, y: 6, h: 16 }
+    d.layout = 'ru'
+    d.tick(150)
+    expect(badges(d)).toEqual([{ type: 'layout', layout: 'ru', caps: false, badge: true, caret: { x: 5, y: 6, h: 16 } }])
+    expect(d.places).toEqual([])
+  })
+
+  test('a program that draws its own cursor is asked where it is, and the way found is said once', () => {
+    const d = desk()
+    for (const layout of ['ru', 'en']) {
+      d.layout = layout
+      d.tick(150)
+      answer(d, 'f1', { box, caret: { x: 120, y: 205, h: 18 }, how: 'text' })
+    }
+    expect(badges(d)).toMatchObject([
+      { layout: 'ru', caret: { x: 120, y: 205, h: 18 }, box },
+      { layout: 'en', caret: { x: 120, y: 205, h: 18 }, box },
+    ])
+    expect(d.sent.filter(m => m.type === 'badgePlaced')).toEqual([{ type: 'badgePlaced', exe: 'notepad.exe', field: 'Edit', how: 'text' }])
+  })
+
+  test('no answer in time: by the pointer, and the late answer is dropped', () => {
+    const d = desk()
+    d.layout = 'ru'
+    d.tick(150)
+    d.tick(450)
+    expect(badges(d)).toEqual([{ type: 'layout', layout: 'ru', caps: false, badge: true }])
+    answer(d, 'f1')
+    expect(badges(d)).toHaveLength(1)
+  })
+
+  test("a console never names its layout: the one Kryakl switched it to shows, and the tray's too", () => {
+    const d = desk({ keys: { switch: 'LeftControl' } })
+    d.field = ''
+    d.refuses = true
+    d.tap(VK_LCONTROL)
+    d.tick(150)
+    d.tick(5000)
+    expect(d.sent.filter(m => m.type === 'layout').map(m => m.layout)).toEqual(['en', 'ru', 'ru'])
+    expect(badges(d)).toHaveLength(1)
+  })
+
+  test('off: a click into a field asks nothing', () => {
+    const d = desk()
+    d.drag([1, 1], [1, 1])
+    d.tick(150)
+    expect(d.places).toEqual([])
+  })
+
+  test('a click into a new field shows it, another in the same one does not, and coming back does', () => {
+    const d = desk({ badgeOnFocus: true })
+    const click = (field: string, at?: object) => {
+      d.drag([1, 1], [1, 1])
+      d.tick(150)
+      answer(d, field, at)
+    }
+    click('f1')
+    expect(badges(d)).toMatchObject([{ layout: 'en', box }])
+    click('f1')
+    expect(badges(d)).toHaveLength(1)
+    // A chat that makes its field anew in the same place.
+    click('f1-again')
+    expect(badges(d)).toHaveLength(1)
+    click('')
+    click('f1')
+    expect(badges(d)).toHaveLength(2)
+  })
+
+  test('Tab asks; typing does not', () => {
+    const d = desk({ badgeOnFocus: true })
+    d.tick(150)
+    answer(d, 'f1')
+    const before = d.places.length
+    d.keys('hello')
+    d.tick(150)
+    expect(d.places).toHaveLength(before)
+    d.tap(VK_TAB)
+    d.tick(150)
+    expect(d.places).toHaveLength(before + 1)
+  })
+
+  test('not a text field yet: asked twice more, then left alone', () => {
+    const d = desk({ badgeOnFocus: true })
+    for (let i = 0; i < 8; i++) {
+      d.tick(1000)
+      if (d.places.length) answer(d, '')
+    }
+    expect(d.places).toHaveLength(3)
+    expect(badges(d)).toEqual([])
+  })
+
+  test('another window within a program, a full screen and a program left out', () => {
+    const d = desk({ badgeOnFocus: true })
+    answer(d, 'f1')
+    const asked = d.places.length
+    d.focus = 7n
+    d.tick(150)
+    d.tick(150)
+    expect(d.places).toHaveLength(asked + 1)
+    answer(d, '')
+    d.tick(5000)
+    answer(d, 'f2', { box: { ...box, x: 900 }, how: 'field' })
+    d.fullScreen = true
+    d.drag([1, 1], [1, 1])
+    const now = d.places.length
+    d.tick(150)
+    expect(d.places).toHaveLength(now)
+    const out = desk({ badgeOnFocus: true, apps: { 'notepad.exe': { off: ['badge'], layout: '' } } })
+    out.tick(150)
+    expect(out.places).toEqual([])
   })
 })
