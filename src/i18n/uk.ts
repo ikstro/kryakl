@@ -835,6 +835,7 @@ export const uk: Record<Key, Phrase> = {
   'menu.fix': 'Виправити розкладку',
   'menu.foot': 'Літера — вибрати · Esc — закрити',
   'shot.hint': 'Обведіть мишею · Клік бере вікно або панель · Коліщатко: ширше чи вужче · Пробіл бере весь екран · Esc скасовує',
+  'shot.hintDrag': 'Shift: квадрат · Утримуйте пробіл, щоб зсунути рамку · Esc скасовує',
   'shot.tool.rect': 'Рамка',
   'shot.tool.ellipse': 'Овал',
   'shot.tool.arrow': 'Стрілка',

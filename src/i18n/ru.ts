@@ -835,6 +835,7 @@ export const ru: Record<Key, Phrase> = {
   'menu.fix': 'Исправить раскладку',
   'menu.foot': 'Буква — выбрать · Esc — закрыть',
   'shot.hint': 'Обведите мышью · Клик берёт окно или панель · Колесо: шире или уже · Пробел берёт весь экран · Esc отменяет',
+  'shot.hintDrag': 'Shift: квадрат · Удерживайте пробел, чтобы сдвинуть рамку · Esc отменяет',
   'shot.tool.rect': 'Рамка',
   'shot.tool.ellipse': 'Овал',
   'shot.tool.arrow': 'Стрелка',

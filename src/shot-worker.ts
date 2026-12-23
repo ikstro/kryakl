@@ -7,7 +7,7 @@ import { parentPort, workerData } from 'node:worker_threads'
 
 import koffi from 'koffi'
 
-import { clampBox, keepsUntitled, panelsOf, SHELL_BARS, type Box, type ChildWindow } from './shotmodel'
+import { clampBox, isWebWindow, keepsUntitled, panelsOf, SHELL_BARS, type Box, type ChildWindow } from './shotmodel'
 import { bgraToOpaqueRgba } from './shotpixels'
 
 const user32 = koffi.load('user32.dll')
@@ -61,8 +61,8 @@ const MOST_WINDOWS = 200
 const MOST_PANELS = 400
 
 export type ShotRequest = { rects: ({ id: number } & Box)[] }
-/** A window and the handle a recording of it goes by, or a panel inside one (no handle: it is recorded as a piece of the screen). */
-export type ShotWindow = Box & { hwnd?: string; panel?: boolean }
+/** A window and the handle a recording of it goes by (`web`: a browser or a program built on one, a page or nothing inside), or a panel inside one (no handle: it is recorded as a piece of the screen). */
+export type ShotWindow = Box & { hwnd?: string; panel?: boolean; web?: boolean }
 /** The pointer on a monitor: a patch of its pixels with the pointer drawn in, at the patch's place in the monitor's own pixels. */
 export type ShotCursor = Box & { rgba: ArrayBuffer }
 export type ShotReply = { monitors: ({ id: number; rgba: ArrayBuffer; cursor?: ShotCursor } & Box)[]; windows: ShotWindow[] }
@@ -205,7 +205,7 @@ function windows(monitors: readonly Box[]): ShotWindow[] {
   } finally {
     koffi.unregister(visit)
   }
-  return out.flatMap(({ cls, ...top }) => [...(SHELL_BARS.has(cls) ? [] : panelsOf(top.hwnd, top, childrenOf(top.hwnd)).map(box => ({ ...box, panel: true }))), top])
+  return out.flatMap(({ cls, ...top }) => [...(SHELL_BARS.has(cls) ? [] : panelsOf(top.hwnd, top, childrenOf(top.hwnd)).map(box => ({ ...box, panel: true }))), isWebWindow(cls) ? { ...top, web: true } : top])
 }
 
 const { rects } = workerData as ShotRequest

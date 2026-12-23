@@ -248,6 +248,14 @@ Over the Transcripts paragraphs above where they differ (the owner: "нет оч
 - `SHOTS=transcripts npm run shots`: the Recordings page, the library by month, two picked, a meeting with a selection copied (the copied text in log.txt), the recount question and a line opened; `scripts/shots.mjs` passes `--no-sandbox` when run as root (a Linux container).
 - Not confirmed by hand yet: Ctrl+C in the built app on Windows; keeping on a real library; a recount on a real meeting.
 
+## Since 2026-12-23: the frame after a tester's comparison with ShareX
+
+Over the screenshot paragraphs above where they differ. The panels are not confirmed by hand on Windows yet.
+
+- **Space or Ctrl held while a frame or a shape is drawn moves it whole** (`webview/shot.ts dragTo`, `spaceHeld`; Space as in Figma, Ctrl as in ShareX), let go it is drawn on from there; a pencil's or a marker's line only goes on. Until then Space in the middle of a drag took the whole monitor and opened the bar, and held down it did so again after the button was let go (`event.repeat` is now ignored). Space with no button down still takes the whole monitor. Shift acts at its press, not at the pointer's next move (`holdKey`). The hint names these keys while a frame is drawn (`shot.hintDrag`).
+- **More panels** (`shotmodel.ts`, tested): a child window counts however big it is unless its edges are all within `WINDOW_EDGE` (16 px) of its window's, so the content under a title bar can be taken (was: under 90 % of the window); a panel within 4 px of the one that holds it is one step. A program that is no browser (`isWebWindow` by the window's class: Chromium's and Firefox's) and shows no page under the pointer offers the panels it names to screen readers (`elementsOf`, `PANEL_TYPES`: panes, groups, lists, toolbars…, never a button, a text or one item), the taskbar too. In browsers nothing changed: the page or the whole window (the owner, 2026-11-10).
+- **The wheel's choice stays** when the same parts are named again (`rehover` compares places, not objects): it went back to the narrowest at the pointer's next move.
+
 ## Product rules (owner decisions, 2026-12-09): picking what to take
 
 - A screenshot may go over several monitors (the owner: "частично на одном, частично на другом"), a key takes the window in front, and Chrome's page can be taken beside an open side panel (the owner: "ты можешь копировать или браузер целиком, или область плагина").

@@ -8,7 +8,7 @@
 import { t } from '../i18n'
 import type { ShotAction, ToHost, ToView, TutorHost } from '../protocol'
 import { micNames, micTitle, MIN_VIDEO_FRAME, VIDEO_EFFECTS, VIDEO_SOUND, type VideoEffects, type VideoSound } from '../recordmodel'
-import { arrowHead, barPlace, boundsOf, boxOf, clampBox, commit, dragFrame, fontOf, handleAt, historyOf, inBox, MIN_FRAME, moved, nudge, onShape, optionsOf, redo, shapeAt, SHOT_COLORS, SHOT_STYLE, SHOT_TOOLS, snap45, squareOf, stepNumber, stepOf, strokeOf, targetAt, targetsAt, toolOfCode, undo, withParts, worthKeeping, type Box, type Handle, type History, type Measure, type Point, type Shape, type ShotStyle, type ShotTarget, type Tool } from '../shotmodel'
+import { arrowHead, barPlace, boundsOf, boxOf, clampBox, commit, dragFrame, fontOf, handleAt, historyOf, inBox, MIN_FRAME, moved, nudge, onShape, optionsOf, redo, sameBox, shapeAt, SHOT_COLORS, SHOT_STYLE, SHOT_TOOLS, snap45, squareOf, stepNumber, stepOf, strokeOf, targetAt, targetsAt, toolOfCode, undo, withParts, worthKeeping, type Box, type Handle, type History, type Measure, type Point, type Shape, type ShotStyle, type ShotTarget, type Tool } from '../shotmodel'
 import { blockOf, blurred, cut, pixelated } from '../shotpixels'
 import { el } from './dom'
 import { lucide, type LucideName } from './lucide'
@@ -93,6 +93,10 @@ let pointerPatch: { canvas: HTMLCanvasElement; x: number; y: number } | undefine
 let cursorOn = false
 /** Shift held: a square or a circle, a line at a round angle. */
 let shiftHeld = false
+/** Space held: what is being drawn moves whole with the pointer, and goes on being drawn once it is let go. */
+let spaceHeld = false
+/** Where the pointer was at the last step of a drag: a move goes by the way from there. */
+let dragAt: Point = { x: 0, y: 0 }
 /** Where the loupe looks, in the picture's pixels. */
 let loupeAt: Point | undefined
 /** The Screenshots window: the screenshot shown, what main has of it, and each one's history for as long as the window is open. */
@@ -182,10 +186,9 @@ function probe(p: Point): void {
 /** The narrowest at the pointer may have changed: the wheel starts again from it. */
 function rehover(p: Point): void {
   const deepest = targetAt(targetList(), p, 0)
-  if (deepest !== hoverDeepest) {
-    hoverDeepest = deepest
-    hoverUp = 0
-  }
+  // By its place: the parts asked for come back as new boxes each time, and the same one must not take the wheel's choice back.
+  if (!(deepest && hoverDeepest && sameBox(deepest, hoverDeepest))) hoverUp = 0
+  hoverDeepest = deepest
   lightTarget(p)
 }
 let messageTimer: ReturnType<typeof setTimeout> | undefined
@@ -701,7 +704,7 @@ function setVideo(on: boolean): void {
   repaint()
 }
 
-const hintText = () => t(quick ? 'shot.hintQuick' : video ? 'shot.hintVideo' : 'shot.hint')
+const hintText = () => t(drag ? 'shot.hintDrag' : quick ? 'shot.hintQuick' : video ? 'shot.hintVideo' : 'shot.hint')
 
 function setSound(patch: Partial<VideoSound>): void {
   sound = { ...sound, ...patch }
@@ -750,8 +753,6 @@ function placeMics(): void {
   const y = anchor.top - height - gap >= gap ? anchor.top - height - gap : anchor.bottom + gap
   micList.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
 }
-
-const sameBox = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 
 function startRecording(): void {
   if (!history || !picture || busy) return
@@ -999,6 +1000,7 @@ function pointerCursor(p: Point): string {
 
 canvas.addEventListener('mousedown', event => {
   if (event.button !== 0 || !picture || other || busy) return
+  dragAt = point(event)
   // A click's own default takes the keyboard away from the label field it has just opened.
   event.preventDefault()
   const p = point(event)
@@ -1008,6 +1010,7 @@ canvas.addEventListener('mousedown', event => {
   }
   if (!history) {
     drag = { kind: 'new', from: p, now: p }
+    hint.textContent = hintText()
     return
   }
   const { frame } = history.now
@@ -1065,9 +1068,20 @@ window.addEventListener('mousemove', event => {
     }
     return
   }
+  dragTo(p, event.ctrlKey)
+})
+
+/** A drag goes on to `p`. Space or Ctrl held (ShareX's key): a frame or a shape being drawn moves whole, its size kept. */
+function dragTo(p: Point, ctrl: boolean): void {
+  if (!drag || !picture) return
   const d = drag
+  const hold = spaceHeld || ctrl
+  const dx = p.x - dragAt.x
+  const dy = p.y - dragAt.y
+  dragAt = p
   switch (d.kind) {
     case 'new':
+      if (hold) d.from = { x: d.from.x + dx, y: d.from.y + dy }
       d.now = p
       // Past this monitor's edge, a new frame goes on across the others: main follows the pointer there.
       if (!history && !video && !quick && !editor && (spanning || !inBox(picture.bounds, p))) {
@@ -1079,14 +1093,32 @@ window.addEventListener('mousemove', event => {
       d.live = dragFrame(d.start, d.handle, p.x - d.from.x, p.y - d.from.y, picture.bounds)
       break
     case 'draw':
-      d.shape = stretched(d.shape, d.from, p, event.shiftKey)
+      // A pencil's or a marker's line has no size to keep: it only goes on.
+      if (hold && d.shape.kind !== 'pen' && d.shape.kind !== 'marker') {
+        d.from = { x: d.from.x + dx, y: d.from.y + dy }
+        d.shape = moved(d.shape, dx, dy)
+      } else d.shape = stretched(d.shape, d.from, p, shiftHeld)
       break
     case 'move':
       d.live = moved(d.start, p.x - d.from.x, p.y - d.from.y)
       break
   }
   repaint()
+}
+
+// Shift and Space act at once, not at the pointer's next move. Space let go is seen here whatever else is going on.
+window.addEventListener('keydown', event => holdKey(event, true), true)
+window.addEventListener('keyup', event => holdKey(event, false), true)
+window.addEventListener('blur', () => {
+  spaceHeld = false
 })
+
+function holdKey(event: KeyboardEvent, down: boolean): void {
+  if (event.code === 'Space') spaceHeld = down && !!drag
+  if (event.key !== 'Shift' || !drag || shiftHeld === down) return
+  shiftHeld = down
+  dragTo(dragAt, event.ctrlKey)
+}
 
 window.addEventListener('mouseup', event => {
   if (event.button !== 0) return
@@ -1094,6 +1126,7 @@ window.addEventListener('mouseup', event => {
   if (!drag || !picture) return
   const d = drag
   drag = undefined
+  if (!history) hint.textContent = hintText()
   switch (d.kind) {
     case 'new': {
       if (spanning) {
@@ -1221,9 +1254,12 @@ window.addEventListener(
         if (drag.kind === 'new' && spanning) post({ type: 'shotSpan', from: drag.from, phase: 'cancel' })
         spanning = false
         drag = undefined
+        hint.textContent = hintText()
         repaint()
       } else if (editor) select(undefined)
       else post({ type: 'shotCancel' })
+    } else if (code === 'Space' && (drag || event.repeat)) {
+      // Held while something is drawn, it moves that (dragTo); still down after the button is let go, it takes nothing.
     } else if (code === 'Space') {
       takenWindow = undefined
       if (history) setFrame(picture.bounds)
@@ -1374,6 +1410,7 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
   // The window key: another monitor shows the window taken, and this one only stays dim.
   other = frame.dim === true
   busy = false
+  spaceHeld = false
   barOffset = { x: 0, y: 0 }
   bakes.clear()
   hint.textContent = hintText()

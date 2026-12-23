@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import {
   shotFileName,
-  keepsUntitled,
+  isWebWindow, keepsUntitled,
   squareOf,
   snap45,
   nudge,
@@ -265,6 +265,11 @@ describe('panels inside a window', () => {
     expect(panelsOf('top', frame, vscode)).toEqual([])
   })
 
+  test('the content under a title bar is a choice of its own however big, as in ShareX', () => {
+    const text = child('text', 'top', 2560, 1340, 8, 60)
+    expect(lit(panelsOf('top', frame, [text]))).toEqual(['2560x1340'])
+  })
+
   test('a window with nothing inside', () => {
     expect(panelsOf('top', frame, [])).toEqual([])
   })
@@ -342,6 +347,40 @@ describe('parts a program names (Chrome, VS Code)', () => {
     const page = { x: 240, y: 89, width: 1940, height: 1303, panel: true }
     expect(withParts([content, chrome], 1, [page])).toEqual([page, content, chrome])
     expect(withParts([content, chrome], 1, [{ ...content, width: 2318 }])).toEqual([content, chrome])
+  })
+})
+
+describe('panels a program names that is no browser (Explorer, Settings, Telegram)', () => {
+  const PANE = 50033
+  const LIST = 50008
+  const ITEM = 50007
+  const TEXT = 50020
+  const window = { x: 100, y: 100, width: 1200, height: 800 }
+  // Made up in the shape of Explorer's: a file's name in its line, in the list, in the folder's pane, in the content under the title bar.
+  const boxes = [
+    { x: 420, y: 300, width: 200, height: 20, type: TEXT },
+    { x: 400, y: 296, width: 860, height: 28, type: ITEM },
+    { x: 400, y: 240, width: 880, height: 1900, type: LIST },
+    { x: 398, y: 238, width: 884, height: 640, type: PANE },
+    { x: 101, y: 140, width: 1198, height: 759, type: PANE },
+    { x: 101, y: 101, width: 1198, height: 798, type: PANE },
+  ]
+  test('its panels, the narrowest first, cut to what holds them; never an item, a text or the window again', () => {
+    expect(elementsOf(window, boxes, false)).toEqual([
+      { x: 398, y: 238, width: 884, height: 640, panel: true },
+      { x: 101, y: 140, width: 1198, height: 759, panel: true },
+    ])
+  })
+  test('a browser with no page there is still the window alone', () => {
+    expect(elementsOf(window, boxes, true)).toEqual([])
+    expect(['Chrome_WidgetWin_1', 'MozillaWindowClass', 'CabinetWClass'].map(isWebWindow)).toEqual([true, true, false])
+  })
+  test('a page inside such a program is offered as in a browser, without the panels round it', () => {
+    expect(elementsOf(window, [{ x: 300, y: 200, width: 900, height: 600, type: 50030 }, ...boxes.slice(3)], false)).toEqual([{ x: 300, y: 200, width: 900, height: 600, panel: true }])
+  })
+  test('the wheel goes through them up to the window', () => {
+    const list = withParts([window], 0, elementsOf(window, boxes, false))
+    expect(targetsAt(list, { x: 500, y: 400 }).map(b => b.width)).toEqual([884, 1198, 1200])
   })
 })
 

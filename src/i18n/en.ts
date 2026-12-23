@@ -840,6 +840,7 @@ export const en = {
   'menu.fix': 'Fix the layout',
   'menu.foot': 'Letter to pick · Esc to close',
   'shot.hint': 'Drag to frame · A click takes a window or a panel · The wheel goes wider or narrower · Space takes the whole screen · Esc cancels',
+  'shot.hintDrag': 'Shift makes a square · Hold Space to move the frame · Esc cancels',
   'shot.tool.rect': 'Frame',
   'shot.tool.ellipse': 'Oval',
   'shot.tool.arrow': 'Arrow',

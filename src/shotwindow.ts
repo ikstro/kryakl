@@ -238,8 +238,8 @@ export class ShotOverlay {
     if (this.asked.count) {
       const { count, slowest, most, pages, listed, paths } = this.asked
       // Control types only, never a name: what a program's tree looked like where no page was found.
-      const where = paths.size ? `; no page under ${[...paths].join(', ')}` : ''
-      this.o.say(`shot: parts asked ${count} times (${listed} of a window with panels of its own), ${slowest} ms at the slowest, ${most} at most, a page in ${pages}${where}`)
+      const where = paths.size ? `; none under ${[...paths].join(', ')}` : ''
+      this.o.say(`shot: parts asked ${count} times (${listed} of a window with panels of its own), ${slowest} ms at the slowest, ${most} at most, a page or a panel in ${pages}${where}`)
     }
     this.asked = { count: 0, slowest: 0, most: 0, pages: 0, listed: 0, paths: new Set<string>() }
     if (refocus && this.before) focusWindow(this.before)
@@ -434,7 +434,7 @@ export class ShotOverlay {
     const window = probe.pane.windows[probe.window]
     if (!window) return
     const { x, y } = probe.pane.origin
-    const boxes = elementsOf(window, reply.boxes.map(b => ({ ...b, x: b.x - x, y: b.y - y })))
+    const boxes = elementsOf(window, reply.boxes.map(b => ({ ...b, x: b.x - x, y: b.y - y })), this.windows.some(w => w.hwnd === probe.hwnd && w.web === true))
     const a = this.asked
     const listed = probe.pane.windows[probe.window - 1]?.panel === true
     if (!boxes.length && reply.boxes.length && a.paths.size < 6) a.paths.add(reply.boxes.map(b => b.type).reverse().join('>'))

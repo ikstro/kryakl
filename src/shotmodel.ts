@@ -146,8 +146,8 @@ export type ChildWindow = { id: string; parent: string; box: Box }
 
 /** Thinner than this is a splitter or a line, not a panel. */
 const MIN_PANEL = 16
-/** A child nearly as big as its window is the window's content (a browser's page): the whole window is what is meant. */
-const WHOLE_WINDOW = 0.9
+/** A child whose edges are all this close to its window's is the window (a maximized one hides 8 px on each side); one under a title bar is its content, a choice of its own. */
+const WINDOW_EDGE = 16
 
 /** The list without the windows named, and without their panels, which come right before each window (shot-worker.ts). */
 export function withoutWindows<T extends { hwnd?: string; panel?: boolean }>(windows: readonly T[], drop: ReadonlySet<string>): T[] {
@@ -176,15 +176,13 @@ export function panelsOf(top: string, frame: Box, children: readonly ChildWindow
     if (siblings) siblings.push(child)
     else byParent.set(child.parent, [child])
   }
-  const area = frame.width * frame.height
   const out: Box[] = []
   const walk = (parent: string, shown: Box): void => {
     for (const child of byParent.get(parent) ?? []) {
       const box = clampBox(child.box, shown)
       if (box.width <= 0 || box.height <= 0) continue
       walk(child.id, box)
-      const sameAsParent = box.x === shown.x && box.y === shown.y && box.width === shown.width && box.height === shown.height
-      if (box.width >= MIN_PANEL && box.height >= MIN_PANEL && !sameAsParent && box.width * box.height < area * WHOLE_WINDOW) out.push(box)
+      if (box.width >= MIN_PANEL && box.height >= MIN_PANEL && !nearBox(box, shown, SAME_EDGE) && !nearBox(box, frame, WINDOW_EDGE)) out.push(box)
     }
   }
   walk(top, frame)
@@ -217,7 +215,35 @@ export function keepsUntitled(w: UntitledWindow, monitors: readonly Box[]): bool
 
 /** UI Automation's control type of a web page (Chrome's, Edge's, an app's web view; Chrome's developer tools too). */
 export const DOCUMENT_TYPE = 50030
-/** Smaller than this is no page worth taking. */
+/**
+ * The parts a program names that hold others: a pane, a list, a toolbar, a
+ * table. Never a button, a line of text or one item of a list: the panel round
+ * them is what is wanted, and lighting every one of them made the frame jump.
+ */
+const PANEL_TYPES: ReadonlySet<number> = new Set([
+  50004, // an edit field
+  50008, // a list
+  50009, // a menu
+  50010, // a menu bar
+  50017, // a status bar
+  50018, // tabs
+  50021, // a toolbar
+  50023, // a tree
+  50025, // a custom part
+  50026, // a group
+  50028, // a data grid
+  50032, // a window inside
+  50033, // a pane
+  50034, // a table's header
+  50036, // a table
+  50037, // a title bar
+])
+/** Chrome, Edge, VS Code and the rest built on Chromium, and Firefox: a page or the whole window, nothing between. */
+const WEB_WINDOWS = /^(Chrome_WidgetWin|MozillaWindowClass)/
+
+export const isWebWindow = (cls: string): boolean => WEB_WINDOWS.test(cls)
+
+/** Smaller than this is no page or panel worth taking. */
 export const MIN_ELEMENT = 24
 /** A page whose edges are all this close to its window's is the window. */
 const SAME_EDGE = 4
@@ -230,21 +256,40 @@ const SAME_EDGE = 4
  * Nothing when the pointer is over no page, or the page is the window itself
  * (an app that is all page): a browser's page with its tabs above takes most of
  * the window and is still the other choice.
+ *
+ * A program that is no browser and shows no page there (`web` false: Explorer,
+ * Settings, Telegram, the taskbar) offers its panels instead, the narrowest
+ * first, each cut to the one that holds it (2026-12-23, a tester: ShareX sees
+ * more of them).
  */
-export function elementsOf(window: Box, boxes: readonly (Box & { type?: number })[]): ShotTarget[] {
+export function elementsOf(window: Box, boxes: readonly (Box & { type?: number })[], web = true): ShotTarget[] {
+  const worth = (box: Box) => box.width >= MIN_ELEMENT && box.height >= MIN_ELEMENT
   const page = boxes.find(b => b.type === DOCUMENT_TYPE)
-  if (!page) return []
-  const box = clampBox(page, window)
-  const same = (a: number, b: number) => Math.abs(a - b) <= SAME_EDGE
-  const whole = same(box.x, window.x) && same(box.y, window.y) && same(box.x + box.width, window.x + window.width) && same(box.y + box.height, window.y + window.height)
-  if (box.width < MIN_ELEMENT || box.height < MIN_ELEMENT || whole) return []
-  return [{ ...box, panel: true }]
+  if (page) {
+    const box = clampBox(page, window)
+    return worth(box) && !nearBox(box, window, SAME_EDGE) ? [{ ...box, panel: true }] : []
+  }
+  if (web) return []
+  const panels: ShotTarget[] = []
+  let shown = window
+  for (const { type, ...found } of [...boxes].reverse()) {
+    const box = clampBox(found, shown)
+    if (!worth(box)) break
+    if (!PANEL_TYPES.has(type ?? 0) || nearBox(box, shown, SAME_EDGE) || nearBox(box, window, WINDOW_EDGE)) continue
+    panels.unshift({ ...box, panel: true })
+    shown = box
+  }
+  return panels
 }
 
-/** Whether two boxes are the same, give or take SAME_EDGE on each edge. */
-function sameBox(a: Box, b: Box): boolean {
-  const same = (p: number, q: number) => Math.abs(p - q) <= SAME_EDGE
-  return same(a.x, b.x) && same(a.y, b.y) && same(a.x + a.width, b.x + b.width) && same(a.y + a.height, b.y + b.height)
+export function sameBox(a: Box, b: Box): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+}
+
+/** Whether two boxes are the same, give or take `edge` on each side. */
+function nearBox(a: Box, b: Box, edge: number): boolean {
+  const near = (p: number, q: number) => Math.abs(p - q) <= edge
+  return near(a.x, b.x) && near(a.y, b.y) && near(a.x + a.width, b.x + b.width) && near(a.y + a.height, b.y + b.height)
 }
 
 /** Whether `outer` holds all of `inner`. */
@@ -266,7 +311,7 @@ export function withParts<T extends ShotTarget>(targets: readonly T[], window: n
   while (first > 0 && list[first - 1]!.panel) first--
   for (const part of parts) {
     const panels = list.slice(first, window)
-    if (panels.some(panel => sameBox(panel, part))) continue
+    if (panels.some(panel => nearBox(panel, part, SAME_EDGE))) continue
     const wider = panels.findIndex(panel => holds(panel, part))
     const at = wider < 0 ? window : first + wider
     list.splice(at, 0, part)
