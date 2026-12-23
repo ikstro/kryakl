@@ -234,6 +234,13 @@ Over "No LLM features … Kryakl stays offline" and the levels and speech paragr
 - **Not taken, measured or read** (2026-11-23, `docs/backlog.md`): Google Gemini (its free plan trains on the data and people may read it outside the EU, and its terms bar giving free-plan apps to EU users), Mistral (its free mode trains on the data), Cerebras and OpenRouter; the Meet REST API (paid Workspace, no Russian or Ukrainian).
 - Not confirmed by hand yet: a live Meet call with names; the first run on a laptop with no graphics card; a dropped connection in the middle of a phrase and a translation; Groq's 429 in real use.
 
+## Since 2026-12-23: dictation over a full screen
+
+Over the dictation badge's and the keyboard helper's `quietFullScreen` paragraphs above where they differ (the owner: with a picture open full screen in Telegram the dictation panel is not seen). Not confirmed by hand yet.
+
+- **The badge comes back on top within 0.3 s** (`dictation.ts LOOK_MS`; 2 s until then): a full-screen picture is kept on top too and lies over the badge until the next look. Still covered after 5 raises in a row, it is asked every 2 s, so two windows never fight.
+- **A dictation starts over a full screen** (`Typist.dictatesHere`): its keys (type, English, note, practice) were dead there unless a phrase was already going. Now they start one over a picture, a video or a presentation; never over a Direct3D game (`game`) or the open screenshot frame, nor in a program left out of the keys. A game in a borderless window is not told from a video: leave it out under Programs. Nothing else of Kryakl's wakes there, and a phrase is typed into whatever is in front, as anywhere.
+
 ## Since 2026-12-09: the transcripts' library
 
 Over the Transcripts paragraphs above where they differ (the owner: "нет очистки", "не видно, где ты находишься", "нет статистики", Speakers "для всех митингов", "нет возможности скопировать текст частично").

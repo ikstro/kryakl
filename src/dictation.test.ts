@@ -57,6 +57,7 @@ vi.mock('./dwm', () => ({ frameWindow: vi.fn() }))
 vi.mock('./winclip', () => ({ handleOf: vi.fn() }))
 vi.mock('./winkbd', () => ({ foreground: () => ({ hwnd: 0 }), putOnTop: vi.fn(), sightOf: vi.fn(), windowRect: vi.fn() }))
 
+import { putOnTop, sightOf } from './winkbd'
 import { Dictation, type DictationOptions, previewHere, ROOM_WAIT_MS } from './dictation'
 import type { DictationMode, ToView } from './protocol'
 
@@ -575,5 +576,33 @@ describe('a phrase heard by Groq while it is spoken', () => {
     // Sound that comes after Esc goes nowhere.
     d.onMessage({ type: 'dictationPcm', pcm: pcm(2), last: false })
     expect(stream.push).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the badge under another window', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.mocked(sightOf).mockReset()
+  })
+
+  it('comes over a picture opened full screen within a moment, and does not fight a window that stays over it', () => {
+    vi.useFakeTimers()
+    const { d } = setup({ offset: () => ({ dx: 0, dy: 0 }), trayPoint: () => ({ x: 0, y: 0 }), query: () => ({}) } as unknown as Partial<DictationOptions>)
+    const inside = d as unknown as { window: () => unknown; present: (badge: unknown, why: string) => void; area: unknown }
+    inside.area = { x: 0, y: 0, width: 1920, height: 1040 }
+    const clear = { topmost: true, cloaked: 0, above: [] }
+    const under = { topmost: true, cloaked: 0, above: ['telegram.exe (Qt, on top)'] }
+    vi.mocked(sightOf).mockReturnValue(clear)
+    inside.present(inside.window(), 'test')
+    vi.advanceTimersByTime(3000)
+    vi.mocked(putOnTop).mockClear()
+    vi.mocked(sightOf).mockReturnValueOnce(under)
+    vi.advanceTimersByTime(300)
+    expect(putOnTop).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(3000)
+    expect(putOnTop).toHaveBeenCalledTimes(1)
+    vi.mocked(sightOf).mockReturnValue(under)
+    vi.advanceTimersByTime(20_000)
+    expect(vi.mocked(putOnTop).mock.calls.length).toBeLessThan(20)
   })
 })
