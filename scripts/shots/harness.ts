@@ -371,6 +371,8 @@ async function subsShots(theme: 'dark' | 'light'): Promise<void> {
   send(w, { type: 'app', view: v })
   await sleep(700)
   const tag = (n: string) => `subs-${theme}${on ? '-on' : ''}-${n}`
+  // Home: what each cloud service at work has spent.
+  await shot(w, tag('home'))
   for (const [name, subs] of [['settings', ['subscriptions']], ['models', ['forTranslate', 'forCheck', 'forDictate']]] as const) {
     log.push(`${name}: ${await click(w, `.side [data-nav="${name}"]`)}`)
     await sleep(500)

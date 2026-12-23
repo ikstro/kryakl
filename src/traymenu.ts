@@ -10,6 +10,7 @@ import { hotkeyLabel, isAccelerator } from './hotkey'
 import { t } from './i18n'
 import type { Settings } from './settings'
 import type { TrayCommand, TrayView } from './protocol'
+import { amountText, moneyText } from './remote/spendtext'
 import { backAt, dayPercent, usageLines } from './remote/usagetext'
 
 /** What the menu's items do, in main. */
@@ -102,6 +103,8 @@ export function trayMenuTemplate(v: TrayView, act: TrayMenuActions): MenuItemCon
         }
       : null,
     groq,
+    v.gemini ? spendMenu(v.gemini.empty ? t('tray.geminiEmpty') : t('tray.gemini', { usd: moneyText(v.gemini.month.usd) }), v.gemini, act) : null,
+    v.chatgpt ? spendMenu(v.chatgpt.out ? t('tray.chatgptOut', { time: backAt(v.chatgpt.out) }) : t('tray.chatgpt', { n: v.chatgpt.today.texts.requests }), v.chatgpt, act) : null,
     sep,
     { label: v.paused ? t('tray.resume') : t('tray.pause'), click: () => act.set({ paused: !v.paused }) },
     run(t('tray.settings'), 'settings'),
@@ -109,6 +112,20 @@ export function trayMenuTemplate(v: TrayView, act: TrayMenuActions): MenuItemCon
     run(t('tray.quit'), 'quit'),
   ]
   return items.filter((i): i is MenuItemConstructorOptions => !!i)
+}
+
+/** "Gemini: about $0.42 this month ›", "ChatGPT: 12 requests today ›": today, the month, and the page with both. */
+function spendMenu(label: string, spent: NonNullable<TrayView['gemini' | 'chatgpt']>, act: TrayMenuActions): MenuItemConstructorOptions {
+  const open = () => act.command('subscriptions')
+  return {
+    label: plain(label),
+    submenu: [
+      { label: plain(`${t('spend.today')}: ${amountText(spent.today) || t('spend.nothing')}`), click: open },
+      { label: plain(`${t('spend.month')}: ${amountText(spent.month) || t('spend.nothing')}`), click: open },
+      { type: 'separator' },
+      { label: t('tray.subscriptions'), click: open },
+    ],
+  }
 }
 
 /** "Groq today: 12 % used ›": a line per model used today, what Groq says is left, and its settings. */

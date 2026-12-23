@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ChatGpt, events, pickModel, readModels } from './chatgpt'
 import type { ChatAsk } from './groq'
+import { Spend } from './spend'
 
 const MODELS = { models: [{ slug: 'gpt-6.3-astra', display_name: 'Astra', visibility: 'list' }, { slug: 'gpt-6-luna', display_name: 'Luna', visibility: 'list' }, { slug: 'hidden', visibility: 'hide' }] }
 const stream = (...list: object[]) => new Response(list.map(e => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join(''), { status: 200 })
@@ -50,6 +51,15 @@ describe('ChatGPT by the person’s plan', () => {
     await expect(chat.ask('check', ask)).rejects.toMatchObject({ fault: 'limit', service: 'ChatGPT' })
     await expect(chat.ask('check', ask)).rejects.toMatchObject({ fault: 'limit' })
     await expect(chat.ask('check', ask)).rejects.toMatchObject({ fault: 'server' })
+  })
+  it('counts an answer once, with the tokens OpenAI says, and a refusal not at all', async () => {
+    const answers = [stream(delta('{}'), { type: 'response.completed', response: { usage: { total_tokens: 640 } } }), error(429, 'subscription_sharing_usage_limit_exceeded')]
+    const request = async (url: string) => (url.endsWith('/models') ? new Response(JSON.stringify(MODELS)) : answers.shift()!)
+    const spend = new Spend()
+    const chat = new ChatGpt({ login: { connected: true, token: async () => 'x' }, model: () => '', spend, fetch: request as unknown as typeof fetch })
+    await chat.ask('check', ask)
+    await expect(chat.ask('check', ask)).rejects.toMatchObject({ fault: 'limit' })
+    expect(spend.view().today.texts).toEqual({ requests: 1, tokens: 640 })
   })
   it('reads events cut anywhere, a letter in two pieces too', async () => {
     const bytes = new TextEncoder().encode('data: {"type":"a","delta":"Привет"}\r\n\r\ndata: {"type":"b"}\r\n\r\n')

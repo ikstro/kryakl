@@ -44,7 +44,7 @@ import { resetSetup, setupNodes } from './setup'
 import { aboutOf, api, computerRows, diarizationOf, engineRows, engineSettings, fault, forgetEngine, gpuRow, hasPart, installed, onRedraw, pickKb, preferRow, running, saveEngine, size as speechSize, speakerRows, speechChoiceRows, testOffer, toast } from './speech'
 import { TOPICS } from '../topics'
 import { cloudDictate, cloudLlm, cloudOn, cloudsOf, groqOn, groqScreen, groqPage, groqValue, hfSection, speechSubs, textSubs } from './keys'
-import { subscriptionRows, subscriptionsPage } from './subscriptions'
+import { cloudSpendRows, subscriptionRows, subscriptionsPage } from './subscriptions'
 import { DOWNLOAD_PAGE } from '../newversion'
 import { isBeta, versionText } from '../version'
 import { withMarks } from './marks'
@@ -516,6 +516,7 @@ function homeNodes(v: AppView): HTMLElement[] {
           d.progress !== undefined ? pct(d.progress) : null,
         ),
       ),
+      ...cloudSpendRows(v, () => go('models', 'groq'), () => go('settings', 'subscriptions')),
       grp(t('home.yourKeys'), set.length + (s.tipOn ? 1 : 0) || undefined),
       ...set.map(k => keyLine(k, s)),
       s.tipOn ? tipLine(s) : null,
@@ -3797,6 +3798,7 @@ function showTab(tab: AppTab): void {
   if (tab === 'checkModel') return go('models', 'forCheck')
   // The tray menu's Groq: the key, what goes there and the day's use.
   if (tab === 'groq') return go('models', 'groq')
+  if (tab === 'subscriptions') return go('settings', 'subscriptions')
   if (tab !== 'home' && tab !== 'howto') {
     go(OLD_TABS[tab] ?? (tab as Page))
     // From the tray's Your words: the word is typed at once.

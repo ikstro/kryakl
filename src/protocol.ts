@@ -10,6 +10,7 @@ import type { NaturalState } from './natural'
 import type { LoginFault } from './remote/chatgptlogin'
 import type { PlanModel } from './remote/chatgpt'
 import type { KeyView, PastedKey } from './remote/keys'
+import type { SpendView } from './remote/spend'
 import type { UsageView } from './remote/usage'
 import type { LlmModel, Settings, TranslationLevel } from './settings'
 import type { SpeechPackState, SpeechPart } from './speechpack'
@@ -168,6 +169,7 @@ export type AppTab =
   | 'models'
   | 'checkModel'
   | 'groq'
+  | 'subscriptions'
   | 'storage'
   | 'about'
   | 'report'
@@ -264,14 +266,14 @@ export type TalksView = { current?: TalkSummary; past: TalkSummary[] }
 
 /**
  * The person's Google and OpenAI subscriptions (remote/gemini.ts, chatgpt.ts), never a key or a token:
- * `usd` spent of the Gemini credit this month as counted here; `empty`, Google said the money paid in is
+ * `spent` today and this month as counted here (for Gemini in dollars too); `empty`, Google said the money paid in is
  * at zero; `free`, the key is a free project's, where Google learns from what is sent. ChatGPT: the
  * account's address, the plan's models, the one in use, until when the plan's limit is out; `lapsed`,
  * OpenAI took the sign-in back. `usual`: seconds a service takes here, "texts:Gemini", "speech:Gemini", "texts:ChatGPT".
  */
 export type SubscriptionsView = {
-  gemini: KeyView & { usd: number; empty: boolean; free: boolean }
-  chatgpt: { connected: boolean; lapsed: boolean; busy: boolean; email: string; fault?: LoginFault | 'revoke'; models: readonly PlanModel[]; using: string; out?: number }
+  gemini: KeyView & { spent: SpendView; empty: boolean; free: boolean }
+  chatgpt: { connected: boolean; lapsed: boolean; busy: boolean; email: string; fault?: LoginFault | 'revoke'; models: readonly PlanModel[]; using: string; out?: number; spent: SpendView }
   usual: Record<string, number>
 }
 
@@ -406,10 +408,13 @@ export type TrayView = {
   newVersion: string
   /** Groq's use of the day per model, while any part goes to Groq with a key saved; else none. */
   groq?: UsageView[]
+  /** What the subscriptions spent, each while it does something; `empty` Gemini's balance at zero, `out` until when the plan's limit is out. */
+  gemini?: SpendView & { empty: boolean }
+  chatgpt?: SpendView & { out?: number }
 }
 
 /** What the tray's menu can do. */
-export type TrayCommand = 'newVersion' | 'shot' | 'shots' | 'video' | 'listenCopied' | 'translateCopied' | 'typeToTranslate' | 'checkEnglish' | 'talk' | 'listenScreen' | 'translateScreen' | 'note' | 'transcripts' | 'vocabulary' | 'kept' | 'phrases' | 'settings' | 'report' | 'groq' | 'open' | 'quit'
+export type TrayCommand = 'newVersion' | 'shot' | 'shots' | 'video' | 'listenCopied' | 'translateCopied' | 'typeToTranslate' | 'checkEnglish' | 'talk' | 'listenScreen' | 'translateScreen' | 'note' | 'transcripts' | 'vocabulary' | 'kept' | 'phrases' | 'settings' | 'report' | 'groq' | 'subscriptions' | 'open' | 'quit'
 
 /**
  * Why a word has no meanings: no dictionary exists for the person's language,

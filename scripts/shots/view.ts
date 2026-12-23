@@ -162,11 +162,11 @@ function full(over: Partial<AppView['settings']>, plan: AppView['speech']['plan'
     // SHOTS_SUBS=1: a Gemini key and a ChatGPT plan at work.
     subscriptions: process.env.SHOTS_SUBS
       ? {
-          gemini: { set: true, tail: 'Q7xw', check: 'ok', usd: 1.27, empty: false, free: false },
-          chatgpt: { connected: true, lapsed: false, busy: false, email: 'person@example.com', models: [{ id: 'gpt-6-luna', name: 'GPT-6 Luna' }, { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra' }], using: 'GPT-6 Luna' },
+          gemini: { set: true, tail: 'Q7xw', check: 'ok', spent: { today: { usd: 0.0061, speech: { requests: 9, seconds: 112 }, texts: { requests: 0, tokens: 0 } }, month: { usd: 1.27, speech: { requests: 640, seconds: 21600 }, texts: { requests: 212, tokens: 96000 } } }, empty: false, free: false },
+          chatgpt: { connected: true, lapsed: false, busy: false, email: 'person@example.com', models: [{ id: 'gpt-6-luna', name: 'GPT-6 Luna' }, { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra' }], using: 'GPT-6 Luna', spent: { today: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 12, tokens: 7200 } }, month: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 148, tokens: 91000 } } } },
           usual: { 'texts:ChatGPT': 1.4, 'speech:Gemini': 0.9 },
         }
-      : { gemini: { set: false, usd: 0, empty: false, free: false }, chatgpt: { connected: false, lapsed: false, busy: false, email: '', models: [], using: '' }, usual: {} },
+      : { gemini: { set: false, spent: { today: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 0, tokens: 0 } }, month: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 0, tokens: 0 } } }, empty: false, free: false }, chatgpt: { connected: false, lapsed: false, busy: false, email: '', models: [], using: '', spent: { today: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 0, tokens: 0 } }, month: { usd: 0, speech: { requests: 0, seconds: 0 }, texts: { requests: 0, tokens: 0 } } } }, usual: {} },
     natural: { status: 'ready', progress: 1, size: 170, dismissed: false, rtf: 0.3 },
     hostVoices: [{ name: 'Microsoft Zira Desktop', lang: 'en-US' }],
     languages: LANGUAGES.map(l => ({ name: l.name, native: l.native })),

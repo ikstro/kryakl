@@ -9,6 +9,7 @@
 import { jsonIn } from './cloudflare'
 import type { ChatGptLogin } from './chatgptlogin'
 import { RemoteError, type ChatAnswer, type ChatAsk, type RemoteJob } from './groq'
+import type { Spend } from './spend'
 
 const BASE = 'https://api.openai.com/v1'
 const NAME = 'ChatGPT'
@@ -30,7 +31,7 @@ export function readModels(data: unknown): PlanModel[] {
   return (list as Record<string, unknown>[]).flatMap(m => (typeof m.slug === 'string' && m.visibility === 'list' ? [{ id: m.slug, name: typeof m.display_name === 'string' && m.display_name ? m.display_name : m.slug }] : []))
 }
 
-type Event = { type?: unknown; delta?: unknown; response?: { error?: { code?: unknown }; incomplete_details?: { reason?: unknown } }; code?: unknown; error?: { code?: unknown } }
+type Event = { type?: unknown; delta?: unknown; response?: { error?: { code?: unknown }; incomplete_details?: { reason?: unknown }; usage?: { total_tokens?: unknown } }; code?: unknown; error?: { code?: unknown } }
 
 /** The events of a streamed answer, as they come. */
 export async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<Event> {
@@ -64,6 +65,8 @@ export type ChatGptOptions = {
   login: Pick<ChatGptLogin, 'connected' | 'token'>
   /** The model the person picked, '' for Kryakl's own choice. */
   model: () => string
+  /** What was asked of the plan, counted here: OpenAI tells programs nothing of what is left. */
+  spend?: Spend
   fetch?: typeof fetch
   say?: (message: string) => void
 }
@@ -143,6 +146,8 @@ export class ChatGpt {
     try {
       if (response.body)
         for await (const event of events(response.body)) {
+          const tokens = event.response?.usage?.total_tokens
+          if (event.type === 'response.completed' || event.type === 'response.incomplete') this.o.spend?.text(typeof tokens === 'number' ? tokens : 0)
           if (event.type === 'response.output_text.delta' && typeof event.delta === 'string') content += event.delta
           else if (event.type === 'response.completed') end = 'completed'
           else if (event.type === 'response.incomplete' && event.response?.incomplete_details?.reason === 'max_output_tokens') end = 'cut'

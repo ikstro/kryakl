@@ -108,7 +108,7 @@ export class Gemini {
     }
     const response = await this.send('/interactions', body, ask.signal, ask.timeoutMs ?? 20_000)
     const data = (await response.json().catch(() => undefined)) as Interaction | undefined
-    this.o.spend.add((ask.seconds / 60) * PRICE.speechMinute)
+    this.o.spend.speech(ask.seconds, (ask.seconds / 60) * PRICE.speechMinute)
     if (data?.status !== 'completed') throw new RemoteError('server', 'Gemini did not finish the phrase.', undefined, this.name)
     return { text: heardText(data), language: '', seconds: ask.seconds, segments: [], words: [], by: this.name }
   }
@@ -130,7 +130,9 @@ export class Gemini {
     const response = await this.send(`/models/${GEMINI_TEXT}:generateContent`, body, ask.signal, ask.timeoutMs ?? 30_000)
     const data = (await response.json().catch(() => undefined)) as Generated | undefined
     const used = data?.usageMetadata
-    this.o.spend.add((num(used?.promptTokenCount) * PRICE.textIn + (num(used?.candidatesTokenCount) + num(used?.thoughtsTokenCount)) * PRICE.textOut) / 1_000_000)
+    const tokensIn = num(used?.promptTokenCount)
+    const tokensOut = num(used?.candidatesTokenCount) + num(used?.thoughtsTokenCount)
+    this.o.spend.text(tokensIn + tokensOut, (tokensIn * PRICE.textIn + tokensOut * PRICE.textOut) / 1_000_000)
     const candidate = data?.candidates?.[0]
     const content = (candidate?.content?.parts ?? []).map(p => (typeof p.text === 'string' && p.thought !== true ? p.text : '')).join('')
     const cut = candidate?.finishReason === 'MAX_TOKENS'

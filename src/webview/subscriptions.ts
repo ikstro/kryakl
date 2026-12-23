@@ -5,8 +5,11 @@
 
 import { formatDate, numberText, t } from '../i18n'
 import type { AppView, Settings } from '../protocol'
+import type { SpendView } from '../remote/spend'
+import { amountText, creditText, moneyText, todayText } from '../remote/spendtext'
+import { backAt, dayPercent } from '../remote/usagetext'
 import { el } from './dom'
-import { keyRow, onRedraw, speechSubs, textSubs } from './keys'
+import { groqOn, keyRow, onRedraw, speechSubs, textSubs } from './keys'
 import { aside, btn, grp, link, linkBtn, navCard, post, radioRow, row, select, toggleCard, warn } from './ui'
 
 const BILLING = 'https://aistudio.google.com/billing'
@@ -41,10 +44,32 @@ const usual = (v: AppView, id: string): string[] => {
   return seconds === undefined ? [] : [t('subs.usual', { s: numberText(seconds, 1) })]
 }
 
+/** Today and this month, on top of a connected service: its dollars (Gemini's) or requests on the right, what they were for under it. */
+function spentRows(spent: SpendView, money: boolean): HTMLElement[] {
+  const line = (label: string, tally: SpendView['today'], ...more: string[]) =>
+    row(label, [amountText(tally) || t('spend.nothing'), ...more], el('span', { class: 'v' }, money ? moneyText(tally.usd) : t('spend.requests', { n: tally.texts.requests })))
+  return [line(t('spend.today'), spent.today), line(t('spend.month'), spent.month, ...(money && spent.month.usd ? [creditText(spent.month.usd)] : []))]
+}
+
+/** Home's lines: what each cloud service at work has spent, Groq's free limit among them; a tap opens its page. */
+export function cloudSpendRows(v: AppView, openGroq: () => void, openSubs: () => void): HTMLElement[] {
+  const { gemini, chatgpt } = v.subscriptions
+  const out: HTMLElement[] = []
+  if (groqOn(v)) {
+    const usage = v.keys.usage
+    const back = usage.find(u => u.model === 'whisper-large-v3' && u.out && u.until)?.until
+    out.push(navCard(null, 'Groq', t('spend.groqNote'), back ? t('spend.back', { time: backAt(back) }) : t('spend.groqValue', { n: dayPercent(usage) }), openGroq))
+  }
+  if (textSubs(v).includes('Gemini') || speechSubs(v).length) out.push(navCard(null, 'Gemini', todayText(gemini.spent.today), gemini.empty ? t('spend.empty') : t('spend.inMonth', { usd: moneyText(gemini.spent.month.usd) }), openSubs))
+  if (textSubs(v).includes('ChatGPT')) out.push(navCard(null, 'ChatGPT', todayText(chatgpt.spent.today), chatgpt.lapsed ? t('subs.lapsed') : chatgpt.out ? t('spend.back', { time: backAt(chatgpt.out) }) : t('spend.monthRequests', { n: chatgpt.spent.month.texts.requests }), openSubs))
+  return out.length ? [grp(t('spend.head')), ...out] : []
+}
+
 function geminiPart(v: AppView): HTMLElement[] {
   const g = v.subscriptions.gemini
   const s = v.settings.subscriptions
   const out: HTMLElement[] = [grp('Google Gemini'), el('p', { class: 'para' }, t('subs.geminiWhat'), ' ', link(PLANS, t('subs.geminiPlans')))]
+  if (g.set) out.push(...spentRows(g.spent, true), row(t('subs.spentHow'), [t('subs.spentNote')], link(SPEND, t('subs.spentOpen'))))
   if (g.set && g.empty) out.push(warn(t('subs.geminiEmpty'), ' ', link(BILLING, t('subs.openBilling'))))
   if (g.set && g.free) out.push(warn(t('subs.geminiFree'), ' ', link(BILLING, t('subs.openBilling'))))
   out.push(
@@ -61,7 +86,6 @@ function geminiPart(v: AppView): HTMLElement[] {
     out.push(
       toggleCard('mic', t('subs.geminiDictate'), s.geminiDictate, geminiDictate => change({ geminiDictate }), t('subs.geminiDictateNote'), ...usual(v, 'speech:Gemini')),
       toggleCard('languages', t('subs.geminiTexts'), s.geminiLlm, geminiLlm => change({ geminiLlm }), t('subs.textsNote'), ...usual(v, 'texts:Gemini')),
-      row(t('subs.spent', { usd: numberText(g.usd, 2) }), [t('subs.spentNote')], link(SPEND, t('subs.spentOpen'))),
     )
   out.push(aside('cloud', t('subs.geminiLeaves'), ' ', link(DATA, t('subs.geminiTerms'))))
   return out
@@ -85,6 +109,7 @@ function chatgptPart(v: AppView): HTMLElement[] {
       ),
     )
   } else {
+    out.push(...spentRows(c.spent, false), row(t('subs.leftHow'), [t('subs.leftNote')], link(USAGE, t('subs.leftOpen'))))
     // OpenAI asks that the first time the person be told their plan is what is spent.
     if (!s.seen) out.push(row(t('subs.notice'), [t('subs.noticeNote')], btn(t('subs.gotIt'), () => change({ seen: true }), 'primary')))
     if (c.out) out.push(row(t('subs.out', { time: formatDate(new Date(c.out), { hour: '2-digit', minute: '2-digit' }) }), [t('subs.outNote')], btn(t('subs.manage'), () => post({ type: 'openLink', url: USAGE }), 'primary')))

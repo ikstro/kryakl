@@ -60,8 +60,8 @@ describe('Gemini', () => {
 it('counts the money of this month alone', () => {
   let now = new Date(2026, 11, 31, 12).getTime()
   const spend = new Spend(undefined, () => now)
-  spend.add(1.5)
-  spend.add(0.5)
+  spend.speech(60, 1.5)
+  spend.text(900, 0.5)
   expect(spend.usd).toBe(2)
   now += 86_400_000
   expect(spend.usd).toBe(0)

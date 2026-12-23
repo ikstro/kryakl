@@ -77,7 +77,7 @@ import { Gemini } from './remote/gemini'
 import { Groq, GROQ_MODELS, isRemoteError, RemoteError } from './remote/groq'
 import { adoptPlainKey, keyShape, KeyStore, type KeyCheck, type KeyView, type PastedKey } from './remote/keys'
 import { createRemoteTranslator } from './remote/llm'
-import { Spend } from './remote/spend'
+import { noTally, Spend } from './remote/spend'
 import { Usage } from './remote/usage'
 import { BUSY_MS, busyName, slowAfter, tryAgain, type ModelBusy } from './modelbusy'
 import { cardRoom, oneAtATime, sharedReading } from './resources'
@@ -2165,6 +2165,8 @@ let cloudflareUsage: Usage
 /** The person's Google subscription: Gemini by their own paid key, and what was spent of its credit this month (remote/gemini.ts, spend.ts). */
 let gemini: Gemini
 let geminiSpend: Spend
+/** What was asked of the ChatGPT plan, counted here: OpenAI tells programs nothing of what is left. */
+let chatgptSpend: Spend
 /** The person's ChatGPT plan (remote/chatgptlogin.ts, chatgpt.ts), and how the last sign-in ended when it did not work. */
 let chatgptLogin: ChatGptLogin
 let chatgpt: ChatGpt
@@ -2186,6 +2188,17 @@ function textSubs(): Texts[] {
 }
 /** The subscriptions that hear a phrase: Gemini alone, as a ChatGPT plan has no speech. */
 const speechSubs = (): Ears[] => (settings.subscriptions.geminiDictate && gemini.ready ? [gemini] : [])
+/** Gemini does something now: phrases, texts or both. */
+const geminiWorks = (): boolean => speechSubs().length > 0 || textSubs().includes(gemini)
+const noSpend = () => ({ today: noTally(), month: noTally() })
+/** The counts on Home and the subscriptions' page follow each answer, a second behind, as a translation may ask several times at once. */
+let spendTimer: NodeJS.Timeout | undefined
+function spendChanged(): void {
+  spendTimer ??= setTimeout(() => {
+    spendTimer = undefined
+    postApp()
+  }, 1000)
+}
 const groqTexts = (): boolean => settings.remote.llm && groqKey()
 const groqSpeech = (): boolean => settings.remote.dictate && groqKey()
 /** Accurate translation, Check my English, Talk and text editing go online: to Groq, or a subscription. */
@@ -2223,7 +2236,8 @@ function setUpGroq(): void {
   // A dictated phrase goes to Cloudflare only where no speech engine runs here (the owner, 2026-12-17: a slow device); with one, this computer hears it.
   // With a subscription for texts on, Cloudflare is the last of the row (clouds.ts), no longer Groq's own backup.
   groq = new Groq({ key: () => keys.get('groq'), backup: () => (textSubs().length ? undefined : cloudflare), speechBackup: () => !speech?.ready && !speechSubs().length, usage, say: message => log(`groq: ${message}`) })
-  geminiSpend = new Spend(path.join(userDir(), 'gemini.json'))
+  geminiSpend = new Spend(path.join(userDir(), 'gemini.json'), Date.now, spendChanged)
+  chatgptSpend = new Spend(path.join(userDir(), 'chatgpt.json'), Date.now, spendChanged)
   gemini = new Gemini({ key: () => keys.get('gemini'), spend: geminiSpend, say: message => log(message) })
   chatgptLogin = new ChatGptLogin({
     load: () => keys.get('openai'),
@@ -2233,7 +2247,7 @@ function setUpGroq(): void {
     page: signedInPage,
     say: message => log(message),
   })
-  chatgpt = new ChatGpt({ login: chatgptLogin, model: () => settings.subscriptions.chatgptModel, say: message => log(message) })
+  chatgpt = new ChatGpt({ login: chatgptLogin, model: () => settings.subscriptions.chatgptModel, spend: chatgptSpend, say: message => log(message) })
   clouds = new Clouds({ groq, groqTexts, groqSpeech, texts: textSubs, ears: speechSubs, last: () => (cloudflare.open ? cloudflare : undefined), first: () => settings.subscriptions.first })
   remoteTranslator = createRemoteTranslator(clouds)
 }
@@ -2271,7 +2285,7 @@ function subscriptionsView(): SubscriptionsView {
     if (seconds !== undefined) usual[id] = seconds
   }
   return {
-    gemini: { ...keyView('gemini'), usd: geminiSpend?.usd ?? 0, empty: !!geminiSpend?.empty, free: !!geminiSpend?.free },
+    gemini: { ...keyView('gemini'), spent: geminiSpend?.view() ?? noSpend(), empty: !!geminiSpend?.empty, free: !!geminiSpend?.free },
     chatgpt: {
       connected: !!chatgptLogin?.connected,
       lapsed: !!chatgptLogin?.lapsed,
@@ -2280,6 +2294,7 @@ function subscriptionsView(): SubscriptionsView {
       ...(chatgptFault ? { fault: chatgptFault } : {}),
       models: chatgpt?.known ?? [],
       using: chatgpt?.using?.name ?? '',
+      spent: chatgptSpend?.view() ?? noSpend(),
       ...(out ? { out } : {}),
     },
     usual,
@@ -4297,6 +4312,8 @@ function trayView(): TrayView {
     phrases: (dictationLog?.list(TRAY_PHRASES) ?? []).map(e => ({ at: e.at, text: e.text })),
     newVersion: newVersion(),
     groq: groqKey() && Object.values(settings.remote).some(Boolean) ? (usage?.view(GROQ_MODELS) ?? []) : undefined,
+    ...(geminiWorks() ? { gemini: { ...geminiSpend.view(), empty: geminiSpend.empty } } : {}),
+    ...(textSubs().includes(chatgpt) ? { chatgpt: { ...chatgptSpend.view(), out: clouds.outUntil('ChatGPT') } } : {}),
   }
 }
 
@@ -4529,6 +4546,9 @@ function runTrayCommand(command: TrayCommand): void {
       return
     case 'groq':
       openApp('groq')
+      return
+    case 'subscriptions':
+      openApp('subscriptions')
       return
     case 'open':
       openApp()
@@ -5199,6 +5219,7 @@ if (!theOnlyOne) {
       ['groq usage', () => usage?.flush()],
       ['cloudflare usage', () => cloudflareUsage?.flush()],
       ['gemini spend', () => geminiSpend?.flush()],
+      ['chatgpt spend', () => chatgptSpend?.flush()],
       ['chatgpt sign-in', () => chatgptLogin?.cancel()],
       ['speech', () => speech?.dispose()],
       ['dictation', () => dictation?.dispose()],
