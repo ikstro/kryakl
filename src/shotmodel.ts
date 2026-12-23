@@ -102,6 +102,49 @@ export function squareOf(a: Point, b: Point): Box {
   return boxOf(a, { x: a.x + (b.x < a.x ? -side : side), y: a.y + (b.y < a.y ? -side : side) })
 }
 
+/** The sizes Alt takes a frame to, until the person makes the list their own: ShareX's. "1280×720", in the picture's pixels. */
+export const SHOT_SIZES: readonly string[] = ['426×240', '640×360', '854×480', '1280×720', '1920×1080']
+const MOST_SIZES = 60
+const MOST_SIDE = 20000
+
+/** A size as typed ("1280x720", "1280 на 720" with any sign or word between), written one way; '' for no size. */
+export function sizeForm(text: string): string {
+  const found = /^\s*(\d{1,5})\s*(?:[^\d\s]+\s*|\s)(\d{1,5})\s*$/.exec(text)
+  const [width, height] = [Number(found?.[1]), Number(found?.[2])]
+  return width >= MIN_FRAME && height >= MIN_FRAME && width <= MOST_SIDE && height <= MOST_SIDE ? `${width}×${height}` : ''
+}
+
+const sidesOf = (size: string) => {
+  const [width = 0, height = 0] = size.split('×').map(Number)
+  return { width, height }
+}
+
+/** The sizes as kept in the settings, whatever the file holds, the smallest first; an empty list is the person's. */
+export function shotSizesOf(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [...SHOT_SIZES]
+  const area = (size: string) => sidesOf(size).width * sidesOf(size).height
+  const sizes = raw.map(size => (typeof size === 'string' ? sizeForm(size) : '')).filter(Boolean)
+  return [...new Set(sizes)].sort((a, b) => area(a) - area(b)).slice(0, MOST_SIZES)
+}
+
+/**
+ * Alt while a frame is drawn: from `a` toward `b`, the size of the list nearest
+ * to the one drawn, among those that fit there; undefined when none does. Always
+ * the nearest, not only a near one as in ShareX, so with Alt held the frame is
+ * never of a size that is not in the list.
+ */
+export function snapSize(a: Point, b: Point, sizes: readonly string[], bounds: Box): Box | undefined {
+  const drawn = boxOf(a, b)
+  let best: { box: Box; off: number } | undefined
+  for (const { width, height } of sizes.map(sidesOf)) {
+    const box = { x: b.x < a.x ? a.x - width : a.x, y: b.y < a.y ? a.y - height : a.y, width, height }
+    if (!holds(bounds, box)) continue
+    const off = Math.hypot(width - drawn.width, height - drawn.height)
+    if (!best || off < best.off) best = { box, off }
+  }
+  return best?.box
+}
+
 /** Shift on a line or an arrow: the nearest of eight directions, as long as the pointer has it. */
 export function snap45(a: Point, b: Point): Point {
   const length = Math.hypot(b.x - a.x, b.y - a.y)

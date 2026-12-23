@@ -59,6 +59,8 @@ export type ShotsEditorOptions = {
   style: () => ShotStyle
   saveStyle: (style: ShotStyle) => void
   tool: () => Tool | ''
+  /** The sizes Alt takes a frame to. */
+  sizes: () => string[]
   saveTool: (tool: Tool) => void
   /** One picture on the clipboard, as the frame's Copy does. */
   copyImage: (png: Buffer) => Promise<void>
@@ -340,7 +342,7 @@ export class ShotsEditor {
   private sendPicture(id: number): void {
     const item = this.find(id)
     if (!item) return
-    this.send({ type: 'shotsPicture', id, png: new Uint8Array(item.png), ink: item.ink, frame: item.frame, shapes: item.shapes, style: this.o.style(), tool: this.o.tool() })
+    this.send({ type: 'shotsPicture', id, png: new Uint8Array(item.png), ink: item.ink, frame: item.frame, shapes: item.shapes, style: this.o.style(), sizes: this.o.sizes(), tool: this.o.tool() })
   }
 
   private window(): BrowserWindow {

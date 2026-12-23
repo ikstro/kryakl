@@ -8,7 +8,7 @@
 import { t } from '../i18n'
 import type { ShotAction, ToHost, ToView, TutorHost } from '../protocol'
 import { micNames, micTitle, MIN_VIDEO_FRAME, VIDEO_EFFECTS, VIDEO_SOUND, type VideoEffects, type VideoSound } from '../recordmodel'
-import { arrowHead, barPlace, boundsOf, boxOf, clampBox, commit, dragFrame, fontOf, handleAt, historyOf, inBox, MIN_FRAME, moved, nudge, onShape, optionsOf, redo, sameBox, shapeAt, SHOT_COLORS, SHOT_STYLE, SHOT_TOOLS, snap45, squareOf, stepNumber, stepOf, strokeOf, targetAt, targetsAt, toolOfCode, undo, withParts, worthKeeping, type Box, type Handle, type History, type Measure, type Point, type Shape, type ShotStyle, type ShotTarget, type Tool } from '../shotmodel'
+import { arrowHead, barPlace, boundsOf, boxOf, clampBox, commit, dragFrame, fontOf, handleAt, historyOf, inBox, MIN_FRAME, moved, nudge, onShape, optionsOf, redo, sameBox, shapeAt, snapSize, SHOT_COLORS, SHOT_STYLE, SHOT_TOOLS, snap45, squareOf, stepNumber, stepOf, strokeOf, targetAt, targetsAt, toolOfCode, undo, withParts, worthKeeping, type Box, type Handle, type History, type Measure, type Point, type Shape, type ShotStyle, type ShotTarget, type Tool } from '../shotmodel'
 import { blockOf, blurred, cut, pixelated } from '../shotpixels'
 import { el } from './dom'
 import { lucide, type LucideName } from './lucide'
@@ -93,6 +93,9 @@ let pointerPatch: { canvas: HTMLCanvasElement; x: number; y: number } | undefine
 let cursorOn = false
 /** Shift held: a square or a circle, a line at a round angle. */
 let shiftHeld = false
+/** Alt held: the frame takes the nearest size of the person's list. */
+let altHeld = false
+let sizes: readonly string[] = []
 /** Space held: what is being drawn moves whole with the pointer, and goes on being drawn once it is let go. */
 let spaceHeld = false
 /** Where the pointer was at the last step of a drag: a move goes by the way from there. */
@@ -373,9 +376,28 @@ function shapesNow(): readonly Shape[] {
   return shapes
 }
 
+/** A frame drawn from one point to another, with the keys held. */
+function drawnBox(from: Point, to: Point): Box {
+  const { bounds } = picture as Picture
+  const plain = boxOf(from, to)
+  // Alt with a press that went nowhere is still a click.
+  const drawn = plain.width >= MIN_FRAME || plain.height >= MIN_FRAME
+  return (altHeld && drawn && snapSize(from, to, sizes, bounds)) || clampBox(shiftHeld ? squareOf(from, to) : plain, bounds)
+}
+
+/** A corner of the frame dragged with Alt held: the nearest size, the opposite corner staying. */
+function cornerSnap(frame: Box, handle: Handle): Box | undefined {
+  if (!altHeld || handle.length !== 2) return undefined
+  const { x, y, width, height } = frame
+  const west = handle.includes('w')
+  const north = handle.includes('n')
+  const fixed = { x: west ? x + width : x, y: north ? y + height : y }
+  return snapSize(fixed, { x: west ? x : x + width, y: north ? y : y + height }, sizes, (picture as Picture).bounds)
+}
+
 function frameNow(): Box | undefined {
   if (span) return span
-  if (drag?.kind === 'new') return clampBox((shiftHeld ? squareOf : boxOf)(drag.from, drag.now), (picture as Picture).bounds)
+  if (drag?.kind === 'new') return drawnBox(drag.from, drag.now)
   if (drag?.kind === 'frame') return drag.live
   return history?.now.frame ?? hovered
 }
@@ -704,7 +726,7 @@ function setVideo(on: boolean): void {
   repaint()
 }
 
-const hintText = () => t(drag ? 'shot.hintDrag' : quick ? 'shot.hintQuick' : video ? 'shot.hintVideo' : 'shot.hint')
+const hintText = () => t(drag ? (sizes.length ? 'shot.hintDragSizes' : 'shot.hintDrag') : quick ? 'shot.hintQuick' : video ? 'shot.hintVideo' : 'shot.hint')
 
 function setSound(patch: Partial<VideoSound>): void {
   sound = { ...sound, ...patch }
@@ -1052,6 +1074,7 @@ window.addEventListener('mousemove', event => {
   if (!picture || other) return
   const p = point(event)
   shiftHeld = event.shiftKey
+  altHeld = event.altKey
   loupeAt = p
   if (!drag) {
     canvas.style.cursor = pointerCursor(p)
@@ -1091,6 +1114,7 @@ function dragTo(p: Point, ctrl: boolean): void {
       break
     case 'frame':
       d.live = dragFrame(d.start, d.handle, p.x - d.from.x, p.y - d.from.y, picture.bounds)
+      d.live = cornerSnap(d.live, d.handle) ?? d.live
       break
     case 'draw':
       // A pencil's or a marker's line has no size to keep: it only goes on.
@@ -1106,7 +1130,7 @@ function dragTo(p: Point, ctrl: boolean): void {
   repaint()
 }
 
-// Shift and Space act at once, not at the pointer's next move. Space let go is seen here whatever else is going on.
+// Shift, Alt and Space act at once, not at the pointer's next move. Space let go is seen here whatever else is going on.
 window.addEventListener('keydown', event => holdKey(event, true), true)
 window.addEventListener('keyup', event => holdKey(event, false), true)
 window.addEventListener('blur', () => {
@@ -1115,8 +1139,12 @@ window.addEventListener('blur', () => {
 
 function holdKey(event: KeyboardEvent, down: boolean): void {
   if (event.code === 'Space') spaceHeld = down && !!drag
-  if (event.key !== 'Shift' || !drag || shiftHeld === down) return
-  shiftHeld = down
+  if (!drag || (event.key !== 'Shift' && event.key !== 'Alt')) return
+  // Alt let go would open the window's menu.
+  if (event.key === 'Alt') event.preventDefault()
+  if ((event.key === 'Alt' ? altHeld : shiftHeld) === down) return
+  if (event.key === 'Alt') altHeld = down
+  else shiftHeld = down
   dragTo(dragAt, event.ctrlKey)
 }
 
@@ -1125,6 +1153,8 @@ window.addEventListener('mouseup', event => {
   barDrag = undefined
   if (!drag || !picture) return
   const d = drag
+  shiftHeld = event.shiftKey
+  altHeld = event.altKey
   drag = undefined
   if (!history) hint.textContent = hintText()
   switch (d.kind) {
@@ -1135,7 +1165,7 @@ window.addEventListener('mouseup', event => {
         post({ type: 'shotSpan', from: d.from, phase: 'end' })
         break
       }
-      const box = clampBox((event.shiftKey ? squareOf : boxOf)(d.from, d.now), picture.bounds)
+      const box = drawnBox(d.from, d.now)
       const big = box.width >= MIN_FRAME && box.height >= MIN_FRAME
       if (history) big ? setFrame(box) : repaint()
       else {
@@ -1387,6 +1417,7 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
   canvas.height = base.height = frame.height
   ;(base.getContext('2d') as CanvasRenderingContext2D).putImageData(new ImageData(rgba, frame.width, frame.height), 0, 0)
   style = frame.style
+  sizes = frame.sizes
   lastTool = frame.tool || undefined
   video = frame.video
   quick = frame.quick
@@ -1470,6 +1501,7 @@ async function receivePicture(message: Extract<ToView, { type: 'shotsPicture' }>
   synced = history.now
   nextId = Math.max(nextId, ...history.now.shapes.map(shape => shape.id + 1))
   style = message.style
+  sizes = message.sizes
   lastTool = message.tool || undefined
   tool = lastTool
   selected = undefined

@@ -8,7 +8,7 @@ import { isUiLanguage, type UiLanguage } from './i18n'
 import { findLanguage, LANGUAGES } from './languages'
 import type { WordHintMode } from './protocol'
 import { VIDEO_EFFECTS, VIDEO_SOUND, videoEffectsOf, videoSoundOf, type VideoEffects, type VideoSound } from './recordmodel'
-import { SHOT_STYLE, shotStyleOf, shotToolOf, type ShotStyle, type Tool } from './shotmodel'
+import { SHOT_STYLE, SHOT_SIZES, shotSizesOf, shotStyleOf, shotToolOf, type ShotStyle, type Tool } from './shotmodel'
 import type { Prefer } from './speechplan'
 import { KEEP_DAYS, type KeepDays } from './transcriptlib'
 import type { AppPart } from './typist'
@@ -97,6 +97,8 @@ export type Settings = {
   shotStyle: ShotStyle
   /** The tool last picked, in hand again at the next screenshot; '' for none yet. */
   shotTool: Tool | ''
+  /** The sizes a frame takes while Alt is held, "1280×720", the smallest first. */
+  shotSizes: string[]
   /** A shutter's click when a screenshot's frame is fixed. */
   shotShutter: boolean
   /** The mouse pointer stays on a screenshot (the bar's button). */
@@ -292,6 +294,7 @@ export const DEFAULTS: Settings = {
   lastSaveFolders: {},
   shotStyle: SHOT_STYLE,
   shotTool: '',
+  shotSizes: [...SHOT_SIZES],
   shotShutter: true,
   shotCursor: false,
   shotsBounds: null,
@@ -536,6 +539,7 @@ export function normalize(raw: unknown, native = DEFAULTS.native): Settings {
     lastSaveFolders: folderMap(r.lastSaveFolders),
     shotStyle: shotStyleOf(r.shotStyle),
     shotTool: shotToolOf(r.shotTool),
+    shotSizes: shotSizesOf(r.shotSizes),
     shotShutter: flag(r.shotShutter, DEFAULTS.shotShutter),
     shotCursor: flag(r.shotCursor, DEFAULTS.shotCursor),
     shotsBounds: windowBounds(r.shotsBounds),

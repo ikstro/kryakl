@@ -21,7 +21,7 @@ import {
   redo,
   SHOT_STYLE,
   SHOT_TOOLS,
-  shapeAt,
+  shapeAt, SHOT_SIZES, shotSizesOf, sizeForm, snapSize,
   shotStyleOf,
   stepNumber,
   toolOfCode,
@@ -422,6 +422,28 @@ describe('a precise frame', () => {
     expect(nudge({ ...frame, x: 1815 }, 10, 0, screen, false).x).toBe(1820)
     expect(nudge(frame, 0, 10, screen, true)).toEqual({ x: 10, y: 10, width: 100, height: 60 })
     expect(nudge(frame, -500, 0, screen, true).width).toBe(MIN_FRAME)
+  })
+})
+
+describe('Alt: a frame takes a size of the list', () => {
+  const screen = { x: 0, y: 0, width: 1920, height: 1080 }
+  test('the nearest to what is drawn, from the press toward the pointer', () => {
+    expect(snapSize({ x: 100, y: 100 }, { x: 700, y: 420 }, SHOT_SIZES, screen)).toEqual({ x: 100, y: 100, width: 640, height: 360 })
+    expect(snapSize({ x: 1500, y: 900 }, { x: 700, y: 400 }, SHOT_SIZES, screen)).toEqual({ x: 646, y: 420, width: 854, height: 480 })
+  })
+  test('only a size that fits there; none does, none is taken', () => {
+    expect(snapSize({ x: 1200, y: 600 }, { x: 1900, y: 1000 }, SHOT_SIZES, screen)).toEqual({ x: 1200, y: 600, width: 640, height: 360 })
+    expect(snapSize({ x: 1800, y: 1000 }, { x: 1900, y: 1070 }, SHOT_SIZES, screen)).toBeUndefined()
+    expect(snapSize({ x: 0, y: 0 }, { x: 300, y: 300 }, [], screen)).toBeUndefined()
+  })
+  test('a size is read however it is typed', () => {
+    expect(['1280x720', ' 1280 × 720 ', '1280х720', '1280 720', '1280*720', '1280 на 720'].map(sizeForm)).toEqual(Array(6).fill('1280×720'))
+    expect(['1280', '', '0x720', '99999x10', 'big', '1x2x3'].map(sizeForm)).toEqual(Array(6).fill(''))
+  })
+  test('the list from the settings: once each, the smallest first; none kept yet is the usual one, an empty one stays empty', () => {
+    expect(shotSizesOf(['1280x720', '300×200', 5, '1280×720', 'no'])).toEqual(['300×200', '1280×720'])
+    expect(shotSizesOf(undefined)).toEqual([...SHOT_SIZES])
+    expect(shotSizesOf([])).toEqual([])
   })
 })
 

@@ -52,6 +52,8 @@ export type ShotOptions = {
   style: () => ShotStyle
   saveStyle: (style: ShotStyle) => void
   tool: () => Tool | ''
+  /** The sizes Alt takes a frame to. */
+  sizes: () => string[]
   /** The shutter sounds as the frame is fixed and its bar appears. */
   shutter: () => boolean
   /** The pointer stays on the picture, as last chosen in the bar. */
@@ -180,6 +182,7 @@ export class ShotOverlay {
           rgba: new Uint8Array(monitor.rgba),
           windows: boxes,
           style: this.o.style(),
+          sizes: this.o.sizes(),
           tool: this.o.tool(),
           video: mode === 'video',
           quick: mode === 'quick',
@@ -382,6 +385,7 @@ export class ShotOverlay {
       rgba,
       windows: boxes,
       style: this.o.style(),
+      sizes: this.o.sizes(),
       tool: this.o.tool(),
       video: false,
       quick: false,
