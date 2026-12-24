@@ -418,7 +418,7 @@ async function appShots(theme: 'dark' | 'light', narrow = false): Promise<void> 
       await sleep(700)
       await shot(w, tag(`tr-${id}`))
     }
-    await page('shots')
+    await page('shots', ['sizes'])
     await page('layout', ['kept', 'learned', 'programs', 'layouts', 'fixing'])
     await page('settings', ['languages'])
     // The page's end: Backup and Reset.
@@ -657,7 +657,7 @@ async function editorShots(theme: 'dark' | 'light'): Promise<void> {
   const items = pngs.map((png, i) => ({ id: 3 - i, width: boxes[i]!.width, height: boxes[i]!.height, at: now - i * 47000, handled: i === 2, thumb: thumb(png) }))
   const list = (some = items, maximized = false) => send(w, { type: 'shotsList', items: some, maximized })
   const picture = (i: number, shapes: unknown[] = []) =>
-    send(w, { type: 'shotsPicture', id: 3 - i, png: new Uint8Array(pngs[i]!), ink: 1, frame: { x: 0, y: 0, width: boxes[i]!.width, height: boxes[i]!.height }, shapes, style: { color: '#e5383b', size: 1, dashed: false }, tool: 'rect' })
+    send(w, { type: 'shotsPicture', id: 3 - i, png: new Uint8Array(pngs[i]!), ink: 1, frame: { x: 0, y: 0, width: boxes[i]!.width, height: boxes[i]!.height }, shapes, style: { color: '#e5383b', size: 1, dashed: false }, sizes: [], tool: 'rect' })
   list()
   picture(0, [
     { id: 1, kind: 'rect', box: { x: 40, y: 60, width: 300, height: 120 }, style: { color: '#e5383b', size: 1, dashed: false } },
@@ -698,7 +698,7 @@ async function shotShots(theme: 'dark' | 'light'): Promise<void> {
     const frame = (video = false, quick = false, tool = '') => {
       const rgba = fakeScreen(1280 * unit, 720 * unit, unit)
       const cursor = fakePointer(rgba, 1280 * unit, unit)
-      w.webContents.send('to-view', { type: 'shotFrame', width: 1280 * unit, height: 720 * unit, cssWidth: 1280, rgba, windows: [{ x: 200 * unit, y: 140 * unit, width: 420 * unit, height: 470 * unit, panel: true }, { x: 640 * unit, y: 140 * unit, width: 420 * unit, height: 470 * unit, panel: true }, { x: 180 * unit, y: 90 * unit, width: 900 * unit, height: 540 * unit }], style: { color: '#e5383b', size: 1, dashed: false }, tool, video, quick, sound: { mic: false, system: true, micName: '' }, effects: { clicks: true, zoom: false, halo: false, zoomScale: 2 }, shutter: false, cursor, cursorOn: false })
+      w.webContents.send('to-view', { type: 'shotFrame', width: 1280 * unit, height: 720 * unit, cssWidth: 1280, rgba, windows: [{ x: 200 * unit, y: 140 * unit, width: 420 * unit, height: 470 * unit, panel: true }, { x: 640 * unit, y: 140 * unit, width: 420 * unit, height: 470 * unit, panel: true }, { x: 180 * unit, y: 90 * unit, width: 900 * unit, height: 540 * unit }], style: { color: '#e5383b', size: 1, dashed: false }, sizes: ['640×360', '1280×720'], tool, video, quick, sound: { mic: false, system: true, micName: '' }, effects: { clicks: true, zoom: false, halo: false, zoomScale: 2 }, shutter: false, cursor, cursorOn: false })
     }
     frame()
     await sleep(500)
@@ -716,7 +716,7 @@ async function shotShots(theme: 'dark' | 'light'): Promise<void> {
     // A window with no child windows (Chrome): the parts it names come back, the narrowest lit.
     {
       const rgba = fakeScreen(1280 * unit, 720 * unit, unit)
-      w.webContents.send('to-view', { type: 'shotFrame', width: 1280 * unit, height: 720 * unit, cssWidth: 1280, rgba, windows: [{ x: 180 * unit, y: 90 * unit, width: 900 * unit, height: 540 * unit }], style: { color: '#e5383b', size: 1, dashed: false }, tool: '', video: false, quick: false, sound: { mic: false, system: true, micName: '' }, effects: { clicks: true, zoom: false, halo: false, zoomScale: 2 }, shutter: false })
+      w.webContents.send('to-view', { type: 'shotFrame', width: 1280 * unit, height: 720 * unit, cssWidth: 1280, rgba, windows: [{ x: 180 * unit, y: 90 * unit, width: 900 * unit, height: 540 * unit }], style: { color: '#e5383b', size: 1, dashed: false }, sizes: [], tool: '', video: false, quick: false, sound: { mic: false, system: true, micName: '' }, effects: { clicks: true, zoom: false, halo: false, zoomScale: 2 }, shutter: false })
       await sleep(300)
       await mouse('mousemove', 500, 300)
       await sleep(100)

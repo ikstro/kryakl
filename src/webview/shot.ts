@@ -8,7 +8,7 @@
 import { t } from '../i18n'
 import type { ShotAction, ToHost, ToView, TutorHost } from '../protocol'
 import { micNames, micTitle, MIN_VIDEO_FRAME, VIDEO_EFFECTS, VIDEO_SOUND, type VideoEffects, type VideoSound } from '../recordmodel'
-import { arrowHead, barPlace, boundsOf, boxOf, clampBox, commit, dragFrame, fontOf, handleAt, historyOf, inBox, MIN_FRAME, moved, nudge, onShape, optionsOf, redo, shapeAt, SHOT_COLORS, SHOT_STYLE, SHOT_TOOLS, snap45, squareOf, stepNumber, stepOf, strokeOf, targetAt, targetsAt, toolOfCode, undo, withParts, worthKeeping, type Box, type Handle, type History, type Measure, type Point, type Shape, type ShotStyle, type ShotTarget, type Tool } from '../shotmodel'
+import { arrowHead, barPlace, boundsOf, boxOf, clampBox, commit, dragFrame, fontOf, handleAt, historyOf, inBox, MIN_FRAME, moved, nudge, onShape, optionsOf, redo, sameBox, shapeAt, snapSize, SHOT_COLORS, SHOT_STYLE, SHOT_TOOLS, snap45, squareOf, stepNumber, stepOf, strokeOf, targetAt, targetsAt, toolOfCode, undo, withParts, worthKeeping, type Box, type Handle, type History, type Measure, type Point, type Shape, type ShotStyle, type ShotTarget, type Tool } from '../shotmodel'
 import { blockOf, blurred, cut, pixelated } from '../shotpixels'
 import { el } from './dom'
 import { lucide, type LucideName } from './lucide'
@@ -93,6 +93,13 @@ let pointerPatch: { canvas: HTMLCanvasElement; x: number; y: number } | undefine
 let cursorOn = false
 /** Shift held: a square or a circle, a line at a round angle. */
 let shiftHeld = false
+/** Alt held: the frame takes the nearest size of the person's list. */
+let altHeld = false
+let sizes: readonly string[] = []
+/** Space held: what is being drawn moves whole with the pointer, and goes on being drawn once it is let go. */
+let spaceHeld = false
+/** Where the pointer was at the last step of a drag: a move goes by the way from there. */
+let dragAt: Point = { x: 0, y: 0 }
 /** Where the loupe looks, in the picture's pixels. */
 let loupeAt: Point | undefined
 /** The Screenshots window: the screenshot shown, what main has of it, and each one's history for as long as the window is open. */
@@ -182,10 +189,9 @@ function probe(p: Point): void {
 /** The narrowest at the pointer may have changed: the wheel starts again from it. */
 function rehover(p: Point): void {
   const deepest = targetAt(targetList(), p, 0)
-  if (deepest !== hoverDeepest) {
-    hoverDeepest = deepest
-    hoverUp = 0
-  }
+  // By its place: the parts asked for come back as new boxes each time, and the same one must not take the wheel's choice back.
+  if (!(deepest && hoverDeepest && sameBox(deepest, hoverDeepest))) hoverUp = 0
+  hoverDeepest = deepest
   lightTarget(p)
 }
 let messageTimer: ReturnType<typeof setTimeout> | undefined
@@ -370,11 +376,42 @@ function shapesNow(): readonly Shape[] {
   return shapes
 }
 
+/** All of a window or a page that goes on across other monitors, as a click takes it. Not on Video: a window is recorded by itself, a piece on one monitor. */
+const wholeOf = (target: ShotTarget): Box | undefined => (video ? undefined : target.whole)
+
+/** The other monitors light their part of it, told once for each change. */
+let litNow = ''
+function tellLit(box: Box | undefined): void {
+  const key = box ? `${box.x},${box.y},${box.width},${box.height}` : ''
+  if (key === litNow || editor) return
+  litNow = key
+  post({ type: 'shotLit', ...(box ? { box } : {}) })
+}
+
+/** A frame drawn from one point to another, with the keys held. */
+function drawnBox(from: Point, to: Point): Box {
+  const { bounds } = picture as Picture
+  const plain = boxOf(from, to)
+  // Alt with a press that went nowhere is still a click.
+  const drawn = plain.width >= MIN_FRAME || plain.height >= MIN_FRAME
+  return (altHeld && drawn && snapSize(from, to, sizes, bounds)) || clampBox(shiftHeld ? squareOf(from, to) : plain, bounds)
+}
+
+/** A corner of the frame dragged with Alt held: the nearest size, the opposite corner staying. */
+function cornerSnap(frame: Box, handle: Handle): Box | undefined {
+  if (!altHeld || handle.length !== 2) return undefined
+  const { x, y, width, height } = frame
+  const west = handle.includes('w')
+  const north = handle.includes('n')
+  const fixed = { x: west ? x + width : x, y: north ? y + height : y }
+  return snapSize(fixed, { x: west ? x : x + width, y: north ? y : y + height }, sizes, (picture as Picture).bounds)
+}
+
 function frameNow(): Box | undefined {
   if (span) return span
-  if (drag?.kind === 'new') return clampBox((shiftHeld ? squareOf : boxOf)(drag.from, drag.now), (picture as Picture).bounds)
+  if (drag?.kind === 'new') return drawnBox(drag.from, drag.now)
   if (drag?.kind === 'frame') return drag.live
-  return history?.now.frame ?? hovered
+  return history?.now.frame ?? (hovered && wholeOf(hovered)) ?? hovered
 }
 
 function drawHandles(c: CanvasRenderingContext2D, frame: Box): void {
@@ -512,7 +549,7 @@ function placeSize(frame: Box | undefined): void {
     return
   }
   // A frame across monitors is one frame: its size shows once, on the monitor that holds its top left corner.
-  if (span && !inBox((picture as Picture).bounds, { x: span.x, y: span.y })) {
+  if (!history && !inBox((picture as Picture).bounds, { x: frame.x, y: frame.y })) {
     sizeLabel.hidden = true
     return
   }
@@ -696,12 +733,16 @@ function setVideo(on: boolean): void {
   tool = on ? undefined : lastTool
   selected = undefined
   micList.hidden = true
-  if (!history) hint.textContent = hintText()
+  if (!history) {
+    hint.textContent = hintText()
+    // What is lit goes on across the other monitors on Photo only.
+    if (pointer) lightTarget(pointer)
+  }
   drawBar()
   repaint()
 }
 
-const hintText = () => t(quick ? 'shot.hintQuick' : video ? 'shot.hintVideo' : 'shot.hint')
+const hintText = () => t(drag ? (sizes.length ? 'shot.hintDragSizes' : 'shot.hintDrag') : quick ? 'shot.hintQuick' : video ? 'shot.hintVideo' : 'shot.hint')
 
 function setSound(patch: Partial<VideoSound>): void {
   sound = { ...sound, ...patch }
@@ -750,8 +791,6 @@ function placeMics(): void {
   const y = anchor.top - height - gap >= gap ? anchor.top - height - gap : anchor.bottom + gap
   micList.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
 }
-
-const sameBox = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 
 function startRecording(): void {
   if (!history || !picture || busy) return
@@ -999,6 +1038,7 @@ function pointerCursor(p: Point): string {
 
 canvas.addEventListener('mousedown', event => {
   if (event.button !== 0 || !picture || other || busy) return
+  dragAt = point(event)
   // A click's own default takes the keyboard away from the label field it has just opened.
   event.preventDefault()
   const p = point(event)
@@ -1008,6 +1048,7 @@ canvas.addEventListener('mousedown', event => {
   }
   if (!history) {
     drag = { kind: 'new', from: p, now: p }
+    hint.textContent = hintText()
     return
   }
   const { frame } = history.now
@@ -1049,6 +1090,7 @@ window.addEventListener('mousemove', event => {
   if (!picture || other) return
   const p = point(event)
   shiftHeld = event.shiftKey
+  altHeld = event.altKey
   loupeAt = p
   if (!drag) {
     canvas.style.cursor = pointerCursor(p)
@@ -1065,10 +1107,23 @@ window.addEventListener('mousemove', event => {
     }
     return
   }
+  dragTo(p, event.ctrlKey)
+})
+
+/** A drag goes on to `p`. Space or Ctrl held (ShareX's key): a frame or a shape being drawn moves whole, its size kept. */
+function dragTo(p: Point, ctrl: boolean): void {
+  if (!drag || !picture) return
   const d = drag
+  const hold = spaceHeld || ctrl
+  const dx = p.x - dragAt.x
+  const dy = p.y - dragAt.y
+  dragAt = p
   switch (d.kind) {
     case 'new':
+      if (hold) d.from = { x: d.from.x + dx, y: d.from.y + dy }
       d.now = p
+      // Drawn, it is no longer the window that was lit.
+      tellLit(undefined)
       // Past this monitor's edge, a new frame goes on across the others: main follows the pointer there.
       if (!history && !video && !quick && !editor && (spanning || !inBox(picture.bounds, p))) {
         spanning = true
@@ -1077,23 +1132,49 @@ window.addEventListener('mousemove', event => {
       break
     case 'frame':
       d.live = dragFrame(d.start, d.handle, p.x - d.from.x, p.y - d.from.y, picture.bounds)
+      d.live = cornerSnap(d.live, d.handle) ?? d.live
       break
     case 'draw':
-      d.shape = stretched(d.shape, d.from, p, event.shiftKey)
+      // A pencil's or a marker's line has no size to keep: it only goes on.
+      if (hold && d.shape.kind !== 'pen' && d.shape.kind !== 'marker') {
+        d.from = { x: d.from.x + dx, y: d.from.y + dy }
+        d.shape = moved(d.shape, dx, dy)
+      } else d.shape = stretched(d.shape, d.from, p, shiftHeld)
       break
     case 'move':
       d.live = moved(d.start, p.x - d.from.x, p.y - d.from.y)
       break
   }
   repaint()
+}
+
+// Shift, Alt and Space act at once, not at the pointer's next move. Space let go is seen here whatever else is going on.
+window.addEventListener('keydown', event => holdKey(event, true), true)
+window.addEventListener('keyup', event => holdKey(event, false), true)
+window.addEventListener('blur', () => {
+  spaceHeld = false
 })
+
+function holdKey(event: KeyboardEvent, down: boolean): void {
+  if (event.code === 'Space') spaceHeld = down && !!drag
+  if (!drag || (event.key !== 'Shift' && event.key !== 'Alt')) return
+  // Alt let go would open the window's menu.
+  if (event.key === 'Alt') event.preventDefault()
+  if ((event.key === 'Alt' ? altHeld : shiftHeld) === down) return
+  if (event.key === 'Alt') altHeld = down
+  else shiftHeld = down
+  dragTo(dragAt, event.ctrlKey)
+}
 
 window.addEventListener('mouseup', event => {
   if (event.button !== 0) return
   barDrag = undefined
   if (!drag || !picture) return
   const d = drag
+  shiftHeld = event.shiftKey
+  altHeld = event.altKey
   drag = undefined
+  if (!history) hint.textContent = hintText()
   switch (d.kind) {
     case 'new': {
       if (spanning) {
@@ -1102,13 +1183,19 @@ window.addEventListener('mouseup', event => {
         post({ type: 'shotSpan', from: d.from, phase: 'end' })
         break
       }
-      const box = clampBox((event.shiftKey ? squareOf : boxOf)(d.from, d.now), picture.bounds)
+      const box = drawnBox(d.from, d.now)
       const big = box.width >= MIN_FRAME && box.height >= MIN_FRAME
       if (history) big ? setFrame(box) : repaint()
       else {
         const under = big ? undefined : targetAt(targetList(), d.now, hoverUp)
+        const whole = under && wholeOf(under)
+        if (whole) {
+          // Main stitches the monitors it stands on and sends them back as one picture with this frame.
+          post({ type: 'shotWhole', box: whole })
+          break
+        }
         takenWindow = under && !under.panel ? picture.windows.indexOf(under) : undefined
-        begin(big ? box : (under ?? picture.bounds))
+        begin(big ? box : under ? { x: under.x, y: under.y, width: under.width, height: under.height } : picture.bounds)
       }
       break
     }
@@ -1137,6 +1224,7 @@ function letGo(): void {
   hovered = hoverDeepest = undefined
   hoverUp = 0
   pointer = loupeAt = undefined
+  tellLit(undefined)
   repaint()
   drawLoupe()
 }
@@ -1149,6 +1237,7 @@ document.documentElement.addEventListener('mouseleave', () => {
 function lightTarget(p: Point): void {
   if (!picture) return
   const under = targetAt(targetList(), p, hoverUp)
+  tellLit(under && wholeOf(under))
   if (under === hovered) return
   hovered = under
   repaint()
@@ -1221,9 +1310,12 @@ window.addEventListener(
         if (drag.kind === 'new' && spanning) post({ type: 'shotSpan', from: drag.from, phase: 'cancel' })
         spanning = false
         drag = undefined
+        hint.textContent = hintText()
         repaint()
       } else if (editor) select(undefined)
       else post({ type: 'shotCancel' })
+    } else if (code === 'Space' && (drag || event.repeat)) {
+      // Held while something is drawn, it moves that (dragTo); still down after the button is let go, it takes nothing.
     } else if (code === 'Space') {
       takenWindow = undefined
       if (history) setFrame(picture.bounds)
@@ -1351,6 +1443,7 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
   canvas.height = base.height = frame.height
   ;(base.getContext('2d') as CanvasRenderingContext2D).putImageData(new ImageData(rgba, frame.width, frame.height), 0, 0)
   style = frame.style
+  sizes = frame.sizes
   lastTool = frame.tool || undefined
   video = frame.video
   quick = frame.quick
@@ -1370,10 +1463,12 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
   spanning = false
   span = spanSize = undefined
   stitched = frame.stitched === true
+  litNow = ''
   micList.hidden = true
   // The window key: another monitor shows the window taken, and this one only stays dim.
   other = frame.dim === true
   busy = false
+  spaceHeld = false
   barOffset = { x: 0, y: 0 }
   bakes.clear()
   hint.textContent = hintText()
@@ -1433,6 +1528,7 @@ async function receivePicture(message: Extract<ToView, { type: 'shotsPicture' }>
   synced = history.now
   nextId = Math.max(nextId, ...history.now.shapes.map(shape => shape.id + 1))
   style = message.style
+  sizes = message.sizes
   lastTool = message.tool || undefined
   tool = lastTool
   selected = undefined
@@ -1560,6 +1656,7 @@ window.addEventListener('message', (event: MessageEvent<ToView>) => {
     case 'shotOther':
       other = true
       hovered = undefined
+      span = spanSize = undefined
       hint.hidden = true
       repaint()
       break

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import {
   shotFileName,
-  keepsUntitled,
+  isWebWindow, keepsUntitled,
   squareOf,
   snap45,
   nudge,
@@ -21,16 +21,18 @@ import {
   redo,
   SHOT_STYLE,
   SHOT_TOOLS,
-  shapeAt,
+  shapeAt, SHOT_SIZES, shotSizesOf, sizeForm, snapSize,
   shotStyleOf,
   stepNumber,
   toolOfCode,
   undo,
+  acrossMonitors,
   elementsOf,
   panelsOf,
   withoutWindows,
   shotToolOf,
   targetAt,
+  targetOn,
   targetsAt,
   withParts,
   worthKeeping,
@@ -265,6 +267,11 @@ describe('panels inside a window', () => {
     expect(panelsOf('top', frame, vscode)).toEqual([])
   })
 
+  test('the content under a title bar is a choice of its own however big, as in ShareX', () => {
+    const text = child('text', 'top', 2560, 1340, 8, 60)
+    expect(lit(panelsOf('top', frame, [text]))).toEqual(['2560x1340'])
+  })
+
   test('a window with nothing inside', () => {
     expect(panelsOf('top', frame, [])).toEqual([])
   })
@@ -345,6 +352,40 @@ describe('parts a program names (Chrome, VS Code)', () => {
   })
 })
 
+describe('panels a program names that is no browser (Explorer, Settings, Telegram)', () => {
+  const PANE = 50033
+  const LIST = 50008
+  const ITEM = 50007
+  const TEXT = 50020
+  const window = { x: 100, y: 100, width: 1200, height: 800 }
+  // Made up in the shape of Explorer's: a file's name in its line, in the list, in the folder's pane, in the content under the title bar.
+  const boxes = [
+    { x: 420, y: 300, width: 200, height: 20, type: TEXT },
+    { x: 400, y: 296, width: 860, height: 28, type: ITEM },
+    { x: 400, y: 240, width: 880, height: 1900, type: LIST },
+    { x: 398, y: 238, width: 884, height: 640, type: PANE },
+    { x: 101, y: 140, width: 1198, height: 759, type: PANE },
+    { x: 101, y: 101, width: 1198, height: 798, type: PANE },
+  ]
+  test('its panels, the narrowest first, cut to what holds them; never an item, a text or the window again', () => {
+    expect(elementsOf(window, boxes, false)).toEqual([
+      { x: 398, y: 238, width: 884, height: 640, panel: true },
+      { x: 101, y: 140, width: 1198, height: 759, panel: true },
+    ])
+  })
+  test('a browser with no page there is still the window alone', () => {
+    expect(elementsOf(window, boxes, true)).toEqual([])
+    expect(['Chrome_WidgetWin_1', 'MozillaWindowClass', 'CabinetWClass'].map(isWebWindow)).toEqual([true, true, false])
+  })
+  test('a page inside such a program is offered as in a browser, without the panels round it', () => {
+    expect(elementsOf(window, [{ x: 300, y: 200, width: 900, height: 600, type: 50030 }, ...boxes.slice(3)], false)).toEqual([{ x: 300, y: 200, width: 900, height: 600, panel: true }])
+  })
+  test('the wheel goes through them up to the window', () => {
+    const list = withParts([window], 0, elementsOf(window, boxes, false))
+    expect(targetsAt(list, { x: 500, y: 400 }).map(b => b.width)).toEqual([884, 1198, 1200])
+  })
+})
+
 describe('windows with no title (the taskbar, menus)', () => {
   const screens = [{ x: 0, y: 0, width: 2560, height: 1440 }, { x: 2560, y: 0, width: 2560, height: 1440 }]
   const plain = { popup: false, topmost: false, tool: false }
@@ -386,6 +427,28 @@ describe('a precise frame', () => {
   })
 })
 
+describe('Alt: a frame takes a size of the list', () => {
+  const screen = { x: 0, y: 0, width: 1920, height: 1080 }
+  test('the nearest to what is drawn, from the press toward the pointer', () => {
+    expect(snapSize({ x: 100, y: 100 }, { x: 700, y: 420 }, SHOT_SIZES, screen)).toEqual({ x: 100, y: 100, width: 640, height: 360 })
+    expect(snapSize({ x: 1500, y: 900 }, { x: 700, y: 400 }, SHOT_SIZES, screen)).toEqual({ x: 646, y: 420, width: 854, height: 480 })
+  })
+  test('only a size that fits there; none does, none is taken', () => {
+    expect(snapSize({ x: 1200, y: 600 }, { x: 1900, y: 1000 }, SHOT_SIZES, screen)).toEqual({ x: 1200, y: 600, width: 640, height: 360 })
+    expect(snapSize({ x: 1800, y: 1000 }, { x: 1900, y: 1070 }, SHOT_SIZES, screen)).toBeUndefined()
+    expect(snapSize({ x: 0, y: 0 }, { x: 300, y: 300 }, [], screen)).toBeUndefined()
+  })
+  test('a size is read however it is typed', () => {
+    expect(['1280x720', ' 1280 × 720 ', '1280х720', '1280 720', '1280*720', '1280 на 720'].map(sizeForm)).toEqual(Array(6).fill('1280×720'))
+    expect(['1280', '', '0x720', '99999x10', 'big', '1x2x3'].map(sizeForm)).toEqual(Array(6).fill(''))
+  })
+  test('the list from the settings: once each, the smallest first; none kept yet is the usual one, an empty one stays empty', () => {
+    expect(shotSizesOf(['1280x720', '300×200', 5, '1280×720', 'no'])).toEqual(['300×200', '1280×720'])
+    expect(shotSizesOf(undefined)).toEqual([...SHOT_SIZES])
+    expect(shotSizesOf([])).toEqual([])
+  })
+})
+
 describe('the frame taken over itself', () => {
   test('its own windows and their panels leave the list, the others stay in order', () => {
     const box = { x: 0, y: 0, width: 10, height: 10 }
@@ -398,5 +461,36 @@ describe('the frame taken over itself', () => {
     ]
     expect(withoutWindows(list, new Set(['7', '9'])).map(w => w.id)).toEqual(['p2', 'chrome'])
     expect(withoutWindows(list, new Set()).map(w => w.id)).toEqual(['p1', 'frame', 'p2', 'chrome', 'frame2'])
+  })
+})
+
+describe('a window on two monitors, a page without its scrollbars', () => {
+  const left = { x: 0, y: 0, width: 2560, height: 1440 }
+  const right = { x: 2560, y: 200, width: 1920, height: 1080 }
+
+  test('is all of the window, as much as the monitors show', () => {
+    expect(acrossMonitors({ x: 2000, y: 100, width: 1200, height: 900 }, [left, right])).toEqual({ x: 2000, y: 100, width: 1200, height: 900 })
+    // Hanging below both of them.
+    expect(acrossMonitors({ x: 2000, y: 1000, width: 1200, height: 900 }, [left, right])).toEqual({ x: 2000, y: 1000, width: 1200, height: 440 })
+  })
+
+  test('is nothing for a window on one monitor, its border a few pixels over the edge', () => {
+    expect(acrossMonitors({ x: 100, y: 100, width: 1200, height: 900 }, [left, right])).toBeUndefined()
+    expect(acrossMonitors({ x: 0, y: 0, width: 2567, height: 1440 }, [left, right])).toBeUndefined()
+  })
+
+  test('is seen on each monitor in its own pixels, with the whole beside its part', () => {
+    const w = { x: 2000, y: 300, width: 1200, height: 900, panel: true }
+    expect(targetOn(w, left, [left, right])).toEqual({ x: 2000, y: 300, width: 560, height: 900, panel: true, whole: { x: 2000, y: 300, width: 1200, height: 900 } })
+    expect(targetOn(w, right, [left, right])).toEqual({ x: 0, y: 100, width: 640, height: 900, panel: true, whole: { x: -560, y: 100, width: 1200, height: 900 } })
+    expect(targetOn({ x: 10, y: 10, width: 50, height: 50 }, right, [left, right])).toBeUndefined()
+  })
+
+  test('offers the page without its bars, in place of a panel that is the same page with them', () => {
+    const window = { x: 0, y: 0, width: 1000, height: 900 }
+    const listed = { x: 0, y: 90, width: 1000, height: 810, panel: true }
+    const parts = elementsOf(window, [{ x: 0, y: 90, width: 1000, height: 810, type: 50030 }], true, page => ({ ...page, width: page.width - 15 }))
+    expect(parts).toEqual([{ x: 0, y: 90, width: 985, height: 810, panel: true, full: { x: 0, y: 90, width: 1000, height: 810 } }])
+    expect(withParts([listed, window], 1, parts)).toEqual([...parts, window])
   })
 })

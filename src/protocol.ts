@@ -452,7 +452,7 @@ export type ToView =
   /** Kryakl's menu on one key: what it draws now. */
   | { type: 'menu'; view: MenuView }
   /** A screenshot: this monitor as it was at the press, in its physical pixels (`rgba`, handed over to the page), how wide the window is in CSS pixels, and the windows on it, the top one first; `video`: opened to record; `quick`: only for the text in a frame. */
-  | { type: 'shotFrame'; width: number; height: number; cssWidth: number; rgba: Uint8Array; windows: ShotTarget[]; style: ShotStyle; tool: Tool | ''; video: boolean; quick: boolean; sound: VideoSound; effects: VideoEffects; shutter: boolean; cursor?: ShotPointer; cursorOn: boolean; take?: number; dim?: boolean; stitched?: boolean; frame?: Box }
+  | { type: 'shotFrame'; width: number; height: number; cssWidth: number; rgba: Uint8Array; windows: ShotTarget[]; style: ShotStyle; sizes: string[]; tool: Tool | ''; video: boolean; quick: boolean; sound: VideoSound; effects: VideoEffects; shutter: boolean; cursor?: ShotPointer; cursorOn: boolean; take?: number; dim?: boolean; stitched?: boolean; frame?: Box }
   /** The parts the program names there, the narrowest first, as panels of that window. */
   | { type: 'shotElements'; window: number; boxes: ShotTarget[] }
   /** The screenshot is over: its pixels go. */
@@ -470,7 +470,7 @@ export type ToView =
   /** The Screenshots window (shotseditor.ts): what it holds, newest first, and whether the window fills the screen. */
   | { type: 'shotsList'; items: ShotsItem[]; maximized: boolean }
   /** One of them to work on: its picture as taken (no drawings), the pixels of the screen in one CSS pixel there (`ink`), its frame and what is drawn on it. */
-  | { type: 'shotsPicture'; id: number; png: Uint8Array; ink: number; frame: Box; shapes: Shape[]; style: ShotStyle; tool: Tool | '' }
+  | { type: 'shotsPicture'; id: number; png: Uint8Array; ink: number; frame: Box; shapes: Shape[]; style: ShotStyle; sizes: string[]; tool: Tool | '' }
   /** A recording's strip: what to take (the source and the crop are main's, in the source's own pixels; no size for a window, which has its own). */
   | { type: 'recordBegin'; source: string; size?: { width: number; height: number }; crop?: Box; sound: VideoSound; countdown: number; effects?: VideoEffects }
   /** The pointer, in pixels of what is recorded, whose size is `width` × `height`; a button that went down there since the last look. */
@@ -602,6 +602,10 @@ export type ToHost =
   | { type: 'shotProbe'; window: number; x: number; y: number }
   /** A frame being drawn went past this monitor's edge: it goes on across the others, from `from` (picture pixels) to the pointer; `end` on the release, `cancel` on Esc. */
   | { type: 'shotSpan'; from: { x: number; y: number }; phase: 'move' | 'end' | 'cancel' }
+  /** What the pointer lights goes on across other monitors (`box`, all of it, in this picture's pixels), which light their part; none: no longer. */
+  | { type: 'shotLit'; box?: Box }
+  /** A click took a window or a page that stands on several monitors: all of it is the frame. */
+  | { type: 'shotWhole'; box: Box }
   /** Rings or zooming were switched in the bar, to be remembered. */
   | { type: 'shotEffects'; effects: VideoEffects }
   /** The sound was switched in the bar, to be remembered. */

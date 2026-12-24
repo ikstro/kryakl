@@ -29,6 +29,7 @@ import { YO_MODES, type YoMode } from '../dicttext'
 import { byName, formatDate, languageName as langName, levelName, numberText, setUiLanguage, t, uiLanguage, type Key } from '../i18n'
 import { engineMessage } from '../i18n/engine'
 import { ZOOM_SCALES, type ZoomScale } from '../recordmodel'
+import { shotSizesOf, sizeForm } from '../shotmodel'
 import { parseEntry } from '../vocabulary'
 import { changesOf, wordDiff } from '../worddiff'
 import { logo, tile } from './brand'
@@ -805,7 +806,7 @@ function finishMoment(): void {
 // was scrolled to, as a browser does.
 
 /** A page of a page: a long part of it, opened from a line with a chevron or a tile. */
-type SubId = 'card' | 'screen' | 'aboutYou' | 'talkWindow' | 'notes' | 'edit' | 'typed' | 'meet' | 'speakers' | 'fixing' | 'program' | 'languages' | 'groq' | 'forTranslate' | 'forCheck' | 'forDictate' | 'forTranscribe' | 'forVoice'
+type SubId = 'sizes' | 'card' | 'screen' | 'aboutYou' | 'talkWindow' | 'notes' | 'edit' | 'typed' | 'meet' | 'speakers' | 'fixing' | 'program' | 'languages' | 'groq' | 'forTranslate' | 'forCheck' | 'forDictate' | 'forTranscribe' | 'forVoice'
 
 type Place = { name: Page; sub?: SubId }
 
@@ -912,6 +913,7 @@ const SUBS: Record<SubId, Sub> = {
   screen: { title: () => t('screen.how'), body: screenHowPage },
   aboutYou: { title: () => t('talkPage.aboutYou'), body: aboutYouPage },
   talkWindow: { title: () => t('act.talkWindow'), body: talkWindowPage },
+  sizes: { title: () => t('shot.sizes'), body: sizesPage },
   notes: { title: () => t('dictate.notesFolder'), body: kbRows },
   edit: { title: () => t('edit.title'), body: editPage },
   typed: { title: () => t('typed.title'), body: typedPage },
@@ -1104,6 +1106,7 @@ const SEARCHED: Place[] = [
   { name: 'voice', sub: 'notes' },
   { name: 'voice', sub: 'edit' },
   { name: 'voice', sub: 'typed' },
+  { name: 'shots', sub: 'sizes' },
   { name: 'layout', sub: 'fixing' },
   { name: 'recordings', sub: 'speakers' },
   { name: 'recordings', sub: 'meet' },
@@ -3037,8 +3040,8 @@ function shotsPage(v: AppView): HTMLElement[] {
       ? el('div', { class: 'offer' }, lucide('camera'), el('div', { class: 'ot' }, el('b', {}, t('shot.offerAsk')), el('small', {}, t('shot.offerNote')), el('span', { class: 'acts' }, btn(t('shot.offerUse'), () => save({ shotKey: 'PrintScreen' }), 'primary'))))
       : null
   return [
-    // The screenshots kept for later are a list of the page's, so a tile on top.
-    tiles([{ icon: 'images', title: t('shots.open'), count: v.shotsHeld || '', open: () => post({ type: 'openShots' }), id: 'shots' }]),
+    // The screenshots kept for later and the frame's sizes are the page's lists, so tiles on top.
+    tiles([{ icon: 'images', title: t('shots.open'), count: v.shotsHeld || '', open: () => post({ type: 'openShots' }), id: 'shots' }, { icon: 'scaling', title: t('shot.sizes'), count: s.shotSizes.length || '', open: () => go('shots', 'sizes'), id: 'sizes' }]),
     offer,
     grp(t('shot.group')),
     keyRow('shotKey', t('shot.keyTitle'), t('shot.keyNote')),
@@ -3057,6 +3060,23 @@ function shotsPage(v: AppView): HTMLElement[] {
     card('folder', t('video.folder'), [pathNote(v.videoDir)], el('span', { class: 'kchg' }, linkBtn(t('dictate.change'), () => void pickVideo()), linkBtn(t('video.openFolder'), () => post({ type: 'recordFolder' })))),
     el('p', { class: 'privacy' }, lucide('lock', 's'), t('video.privacy')),
   ].filter((n): n is HTMLElement => n !== null)
+}
+
+/** The sizes a frame takes while Alt is held: the person's own list, as a grid of their pictures. */
+function sizesPage(v: AppView): HTMLElement[] {
+  const s = v.settings
+  const sizes = () => view?.settings.shotSizes ?? s.shotSizes
+  return listPage({
+    label: t('shot.sizeAdd'),
+    placeholder: '1280×720',
+    note: t('shot.sizesNote'),
+    items: s.shotSizes,
+    count: t('shot.sizes'),
+    empty: t('shot.sizesEmpty'),
+    normalize: sizeForm,
+    add: size => save({ shotSizes: shotSizesOf([...sizes(), size]) }),
+    remove: size => save({ shotSizes: sizes().filter(x => x !== size) }),
+  })
 }
 
 function layoutPage(v: AppView): HTMLElement[] {
