@@ -602,6 +602,10 @@ export type ToHost =
   | { type: 'shotProbe'; window: number; x: number; y: number }
   /** A frame being drawn went past this monitor's edge: it goes on across the others, from `from` (picture pixels) to the pointer; `end` on the release, `cancel` on Esc. */
   | { type: 'shotSpan'; from: { x: number; y: number }; phase: 'move' | 'end' | 'cancel' }
+  /** What the pointer lights goes on across other monitors (`box`, all of it, in this picture's pixels), which light their part; none: no longer. */
+  | { type: 'shotLit'; box?: Box }
+  /** A click took a window or a page that stands on several monitors: all of it is the frame. */
+  | { type: 'shotWhole'; box: Box }
   /** Rings or zooming were switched in the bar, to be remembered. */
   | { type: 'shotEffects'; effects: VideoEffects }
   /** The sound was switched in the bar, to be remembered. */

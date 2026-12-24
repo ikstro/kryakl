@@ -26,11 +26,13 @@ import {
   stepNumber,
   toolOfCode,
   undo,
+  acrossMonitors,
   elementsOf,
   panelsOf,
   withoutWindows,
   shotToolOf,
   targetAt,
+  targetOn,
   targetsAt,
   withParts,
   worthKeeping,
@@ -459,5 +461,36 @@ describe('the frame taken over itself', () => {
     ]
     expect(withoutWindows(list, new Set(['7', '9'])).map(w => w.id)).toEqual(['p2', 'chrome'])
     expect(withoutWindows(list, new Set()).map(w => w.id)).toEqual(['p1', 'frame', 'p2', 'chrome', 'frame2'])
+  })
+})
+
+describe('a window on two monitors, a page without its scrollbars', () => {
+  const left = { x: 0, y: 0, width: 2560, height: 1440 }
+  const right = { x: 2560, y: 200, width: 1920, height: 1080 }
+
+  test('is all of the window, as much as the monitors show', () => {
+    expect(acrossMonitors({ x: 2000, y: 100, width: 1200, height: 900 }, [left, right])).toEqual({ x: 2000, y: 100, width: 1200, height: 900 })
+    // Hanging below both of them.
+    expect(acrossMonitors({ x: 2000, y: 1000, width: 1200, height: 900 }, [left, right])).toEqual({ x: 2000, y: 1000, width: 1200, height: 440 })
+  })
+
+  test('is nothing for a window on one monitor, its border a few pixels over the edge', () => {
+    expect(acrossMonitors({ x: 100, y: 100, width: 1200, height: 900 }, [left, right])).toBeUndefined()
+    expect(acrossMonitors({ x: 0, y: 0, width: 2567, height: 1440 }, [left, right])).toBeUndefined()
+  })
+
+  test('is seen on each monitor in its own pixels, with the whole beside its part', () => {
+    const w = { x: 2000, y: 300, width: 1200, height: 900, panel: true }
+    expect(targetOn(w, left, [left, right])).toEqual({ x: 2000, y: 300, width: 560, height: 900, panel: true, whole: { x: 2000, y: 300, width: 1200, height: 900 } })
+    expect(targetOn(w, right, [left, right])).toEqual({ x: 0, y: 100, width: 640, height: 900, panel: true, whole: { x: -560, y: 100, width: 1200, height: 900 } })
+    expect(targetOn({ x: 10, y: 10, width: 50, height: 50 }, right, [left, right])).toBeUndefined()
+  })
+
+  test('offers the page without its bars, in place of a panel that is the same page with them', () => {
+    const window = { x: 0, y: 0, width: 1000, height: 900 }
+    const listed = { x: 0, y: 90, width: 1000, height: 810, panel: true }
+    const parts = elementsOf(window, [{ x: 0, y: 90, width: 1000, height: 810, type: 50030 }], true, page => ({ ...page, width: page.width - 15 }))
+    expect(parts).toEqual([{ x: 0, y: 90, width: 985, height: 810, panel: true, full: { x: 0, y: 90, width: 1000, height: 810 } }])
+    expect(withParts([listed, window], 1, parts)).toEqual([...parts, window])
   })
 })

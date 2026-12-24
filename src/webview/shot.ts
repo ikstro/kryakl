@@ -376,6 +376,18 @@ function shapesNow(): readonly Shape[] {
   return shapes
 }
 
+/** All of a window or a page that goes on across other monitors, as a click takes it. Not on Video: a window is recorded by itself, a piece on one monitor. */
+const wholeOf = (target: ShotTarget): Box | undefined => (video ? undefined : target.whole)
+
+/** The other monitors light their part of it, told once for each change. */
+let litNow = ''
+function tellLit(box: Box | undefined): void {
+  const key = box ? `${box.x},${box.y},${box.width},${box.height}` : ''
+  if (key === litNow || editor) return
+  litNow = key
+  post({ type: 'shotLit', ...(box ? { box } : {}) })
+}
+
 /** A frame drawn from one point to another, with the keys held. */
 function drawnBox(from: Point, to: Point): Box {
   const { bounds } = picture as Picture
@@ -399,7 +411,7 @@ function frameNow(): Box | undefined {
   if (span) return span
   if (drag?.kind === 'new') return drawnBox(drag.from, drag.now)
   if (drag?.kind === 'frame') return drag.live
-  return history?.now.frame ?? hovered
+  return history?.now.frame ?? (hovered && wholeOf(hovered)) ?? hovered
 }
 
 function drawHandles(c: CanvasRenderingContext2D, frame: Box): void {
@@ -537,7 +549,7 @@ function placeSize(frame: Box | undefined): void {
     return
   }
   // A frame across monitors is one frame: its size shows once, on the monitor that holds its top left corner.
-  if (span && !inBox((picture as Picture).bounds, { x: span.x, y: span.y })) {
+  if (!history && !inBox((picture as Picture).bounds, { x: frame.x, y: frame.y })) {
     sizeLabel.hidden = true
     return
   }
@@ -721,7 +733,11 @@ function setVideo(on: boolean): void {
   tool = on ? undefined : lastTool
   selected = undefined
   micList.hidden = true
-  if (!history) hint.textContent = hintText()
+  if (!history) {
+    hint.textContent = hintText()
+    // What is lit goes on across the other monitors on Photo only.
+    if (pointer) lightTarget(pointer)
+  }
   drawBar()
   repaint()
 }
@@ -1106,6 +1122,8 @@ function dragTo(p: Point, ctrl: boolean): void {
     case 'new':
       if (hold) d.from = { x: d.from.x + dx, y: d.from.y + dy }
       d.now = p
+      // Drawn, it is no longer the window that was lit.
+      tellLit(undefined)
       // Past this monitor's edge, a new frame goes on across the others: main follows the pointer there.
       if (!history && !video && !quick && !editor && (spanning || !inBox(picture.bounds, p))) {
         spanning = true
@@ -1170,8 +1188,14 @@ window.addEventListener('mouseup', event => {
       if (history) big ? setFrame(box) : repaint()
       else {
         const under = big ? undefined : targetAt(targetList(), d.now, hoverUp)
+        const whole = under && wholeOf(under)
+        if (whole) {
+          // Main stitches the monitors it stands on and sends them back as one picture with this frame.
+          post({ type: 'shotWhole', box: whole })
+          break
+        }
         takenWindow = under && !under.panel ? picture.windows.indexOf(under) : undefined
-        begin(big ? box : (under ?? picture.bounds))
+        begin(big ? box : under ? { x: under.x, y: under.y, width: under.width, height: under.height } : picture.bounds)
       }
       break
     }
@@ -1200,6 +1224,7 @@ function letGo(): void {
   hovered = hoverDeepest = undefined
   hoverUp = 0
   pointer = loupeAt = undefined
+  tellLit(undefined)
   repaint()
   drawLoupe()
 }
@@ -1212,6 +1237,7 @@ document.documentElement.addEventListener('mouseleave', () => {
 function lightTarget(p: Point): void {
   if (!picture) return
   const under = targetAt(targetList(), p, hoverUp)
+  tellLit(under && wholeOf(under))
   if (under === hovered) return
   hovered = under
   repaint()
@@ -1437,6 +1463,7 @@ function receive(frame: Extract<ToView, { type: 'shotFrame' }>): void {
   spanning = false
   span = spanSize = undefined
   stitched = frame.stitched === true
+  litNow = ''
   micList.hidden = true
   // The window key: another monitor shows the window taken, and this one only stays dim.
   other = frame.dim === true
@@ -1629,6 +1656,7 @@ window.addEventListener('message', (event: MessageEvent<ToView>) => {
     case 'shotOther':
       other = true
       hovered = undefined
+      span = spanSize = undefined
       hint.hidden = true
       repaint()
       break

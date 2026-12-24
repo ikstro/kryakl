@@ -182,8 +182,33 @@ export function inBox(box: Box, p: Point): boolean {
   return p.x >= box.x && p.x < box.x + box.width && p.y >= box.y && p.y < box.y + box.height
 }
 
-/** What a click can take: a window, or a panel inside one. */
-export type ShotTarget = Box & { panel?: boolean }
+/**
+ * What a click can take: a window, or a panel inside one, as much of it as is on
+ * this monitor. `whole`: all of it, when it goes on across another monitor
+ * (so partly outside this one). `full`: a page with the scrollbars it was cut free of.
+ */
+export type ShotTarget = Box & { panel?: boolean; whole?: Box; full?: Box }
+
+/** This much of a window on another monitor is its border or its shadow, not a part of it. */
+const SLIVER = 8
+
+/** All that shows of a box that stands on two monitors or more; undefined for one on a single monitor. */
+export function acrossMonitors(box: Box, monitors: readonly Box[]): Box | undefined {
+  const parts = monitors.map(m => clampBox(box, m)).filter(part => part.width > SLIVER && part.height > SLIVER)
+  if (parts.length < 2) return undefined
+  const x = Math.min(...parts.map(p => p.x))
+  const y = Math.min(...parts.map(p => p.y))
+  return { x, y, width: Math.max(...parts.map(p => p.x + p.width)) - x, height: Math.max(...parts.map(p => p.y + p.height)) - y }
+}
+
+/** A target in the screen's pixels as one monitor shows it, in that monitor's own; undefined when it is not there. */
+export function targetOn(target: ShotTarget, monitor: Box, monitors: readonly Box[]): ShotTarget | undefined {
+  const local = (box: Box): Box => ({ x: box.x - monitor.x, y: box.y - monitor.y, width: box.width, height: box.height })
+  const box = clampBox(local(target), { x: 0, y: 0, width: monitor.width, height: monitor.height })
+  if (box.width <= 0 || box.height <= 0) return undefined
+  const whole = acrossMonitors(target, monitors)
+  return { ...box, ...(target.panel ? { panel: true } : {}), ...(whole ? { whole: local(whole) } : {}), ...(target.full ? { full: clampBox(local(target.full), { x: 0, y: 0, width: monitor.width, height: monitor.height }) } : {}) }
+}
 
 export type ChildWindow = { id: string; parent: string; box: Box }
 
@@ -304,13 +329,17 @@ const SAME_EDGE = 4
  * Settings, Telegram, the taskbar) offers its panels instead, the narrowest
  * first, each cut to the one that holds it (2026-12-23, a tester: ShareX sees
  * more of them).
+ *
+ * `trim` takes the scrollbars off a page (scrollbars.ts).
  */
-export function elementsOf(window: Box, boxes: readonly (Box & { type?: number })[], web = true): ShotTarget[] {
+export function elementsOf(window: Box, boxes: readonly (Box & { type?: number })[], web = true, trim: (page: Box) => Box = page => page): ShotTarget[] {
   const worth = (box: Box) => box.width >= MIN_ELEMENT && box.height >= MIN_ELEMENT
   const page = boxes.find(b => b.type === DOCUMENT_TYPE)
   if (page) {
     const box = clampBox(page, window)
-    return worth(box) && !nearBox(box, window, SAME_EDGE) ? [{ ...box, panel: true }] : []
+    if (!worth(box) || nearBox(box, window, SAME_EDGE)) return []
+    const bare = trim(box)
+    return [{ ...bare, panel: true, ...(sameBox(bare, box) ? {} : { full: box }) }]
   }
   if (web) return []
   const panels: ShotTarget[] = []
@@ -345,6 +374,8 @@ function holds(outer: Box, inner: Box): boolean {
  * own panels, which come right before it (shot-worker.ts): each part before the
  * first of them that holds it, so the narrowest still comes first, else right
  * before the window; a part that is one of those panels already is left out.
+ * A page cut free of its scrollbars takes the place of a panel that is the same
+ * page with them: a browser offers the page or the window, nothing between.
  * `window`: the window's place in the list.
  */
 export function withParts<T extends ShotTarget>(targets: readonly T[], window: number, parts: readonly T[]): T[] {
@@ -353,6 +384,12 @@ export function withParts<T extends ShotTarget>(targets: readonly T[], window: n
   let first = window
   while (first > 0 && list[first - 1]!.panel) first--
   for (const part of parts) {
+    const { full } = part
+    const twin = full ? list.slice(first, window).findIndex(panel => nearBox(panel, full, SAME_EDGE)) : -1
+    if (twin >= 0) {
+      list.splice(first + twin, 1)
+      window--
+    }
     const panels = list.slice(first, window)
     if (panels.some(panel => nearBox(panel, part, SAME_EDGE))) continue
     const wider = panels.findIndex(panel => holds(panel, part))

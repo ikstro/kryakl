@@ -15,7 +15,8 @@ import { MIN_VIDEO_FRAME, videoSoundOf } from './recordmodel'
 import type { RecordRequest } from './recordwindow'
 import type { ShotReply, ShotWindow } from './shot-worker'
 import type { Box, Shape, ShotStyle, ShotTarget, Tool } from './shotmodel'
-import { boxOf, clampBox, elementsOf, withoutWindows } from './shotmodel'
+import { acrossMonitors, boxOf, clampBox, elementsOf, targetOn, withoutWindows } from './shotmodel'
+import { withoutScrollbars } from './scrollbars'
 import { stitch } from './shotpixels'
 import type { ElementBox } from './uia'
 import { captureScreens } from './winshot'
@@ -101,6 +102,12 @@ export class ShotOverlay {
   /** The monitors' pictures while the frame is open, for a frame drawn across them. */
   private monitors: ShotReply['monitors'] = []
   private windows: ShotWindow[] = []
+  /** The monitor whose pointer lights something that goes on across others. */
+  private lit: Pane | undefined
+  /** A page's box already looked at for scrollbars, and what was left of it. */
+  private trimmed = new Map<string, Box>()
+  /** The frame is for its text alone. */
+  private quick = false
   private asked = { count: 0, slowest: 0, most: 0, pages: 0, listed: 0, paths: new Set<string>() }
 
   constructor(private readonly o: ShotOptions) {
@@ -147,9 +154,14 @@ export class ShotOverlay {
       if ((this.state as string) === 'idle') return
       this.monitors = shot.monitors
       this.windows = shot.windows
+      this.trimmed.clear()
+      this.lit = undefined
+      this.quick = mode === 'quick'
       // The window key: the window in front framed at once, on the monitor that shows most of it; the others stay dim.
       const front = mode === 'window' ? shot.windows.find(w => !w.panel && w.hwnd === String(this.before)) : undefined
       const home = front && mostOf(front, shot.monitors)
+      // One that stands on several monitors is taken whole, once they all show.
+      const whole = front && acrossMonitors(front, shot.monitors)
       if (mode === 'window' && !front) this.o.say('shot: the window key found no window in front to take: the frame opens as usual')
       const panes = displays.map(display => this.pane(display))
       const shownOne = new Promise<void>(resolve => {
@@ -168,8 +180,8 @@ export class ShotOverlay {
           pane.win.showInactive()
         }
         pane.shown = false
-        const { boxes, hwnds } = windowsOn(shot.windows, monitor)
-        const take = home === undefined ? -1 : home.id === monitor.id ? hwnds.findIndex((h, i) => h === front?.hwnd && !boxes[i]?.panel) : -1
+        const { boxes, hwnds } = windowsOn(shot.windows, monitor, shot.monitors)
+        const take = home === undefined || whole ? -1 : home.id === monitor.id ? hwnds.findIndex((h, i) => h === front?.hwnd && !boxes[i]?.panel) : -1
         pane.hwnds = hwnds
         pane.windows = boxes
         pane.origin = { x: monitor.x, y: monitor.y }
@@ -200,6 +212,8 @@ export class ShotOverlay {
       if ((this.state as string) === 'idle') return
       this.state = 'open'
       this.reveal(panes)
+      const homePane = home && this.panes.get(home.id)
+      if (whole && homePane) this.takeWhole(whole, homePane)
       this.o.say(`shot: ${over ? 'again over the frame' : 'open'}, ${panes.length} monitor(s), captured in ${took} ms, shown in ${Date.now() - began} ms`)
     } catch (error) {
       this.o.say(`shot: could not open: ${error instanceof Error ? error.message : String(error)}`)
@@ -238,6 +252,8 @@ export class ShotOverlay {
     this.next = undefined
     this.monitors = []
     this.windows = []
+    this.lit = undefined
+    this.trimmed.clear()
     if (this.asked.count) {
       const { count, slowest, most, pages, listed, paths } = this.asked
       // Control types only, never a name: what a program's tree looked like where no page was found.
@@ -300,6 +316,13 @@ export class ShotOverlay {
       case 'shotSpan':
         this.span(message, pane)
         return
+      case 'shotLit':
+        this.light(message.box, pane)
+        return
+      case 'shotWhole':
+        if (this.state !== 'open' || this.finishing || !isBox(message.box)) return
+        this.takeWhole({ ...message.box, x: message.box.x + pane.origin.x, y: message.box.y + pane.origin.y }, pane)
+        return
       case 'shotCursor':
         this.o.saveCursor(message.on === true)
         return
@@ -342,20 +365,39 @@ export class ShotOverlay {
     }
     const pointer = screen.dipToScreenPoint(screen.getCursorScreenPoint())
     const box = boxOf({ x: pane.origin.x + (from!.x as number), y: pane.origin.y + (from!.y as number) }, pointer)
-    const local = (p: Pane): Box => ({ ...box, x: box.x - p.origin.x, y: box.y - p.origin.y })
-    const touches = (p: Pane) => {
-      const part = clampBox(local(p), p.size)
-      return part.width > 0 && part.height > 0
-    }
     if (message.phase === 'move') {
       const size = { width: box.width, height: box.height }
-      for (const p of panes) tell(p, touches(p) ? { type: 'shotSpanBox', box: local(p), size } : { type: 'shotSpanBox' })
+      for (const p of panes) tell(p, touches(p, box) ? { type: 'shotSpanBox', box: localTo(p, box), size } : { type: 'shotSpanBox' })
       return
     }
     for (const p of panes) tell(p, { type: 'shotSpanBox' })
-    const across = panes.filter(touches)
+    this.takeWhole(box, pane)
+  }
+
+  /** What the pointer lights on one monitor goes on across others: they light their part of it, one box with no line at the seam. */
+  private light(box: Box | undefined, pane: Pane): void {
+    if (this.state !== 'open' || this.finishing || (box !== undefined && !isBox(box))) return
+    // The monitor the pointer left puts out its own light only.
+    if (!box && this.lit && this.lit !== pane) return
+    this.lit = box ? pane : undefined
+    const all = box && { ...box, x: box.x + pane.origin.x, y: box.y + pane.origin.y }
+    for (const p of this.panes.values()) {
+      if (p.win.isDestroyed()) continue
+      const here = all && p !== pane && touches(p, all)
+      p.win.webContents.send('to-view', (here ? { type: 'shotSpanBox', box: localTo(p, all), size: { width: all.width, height: all.height } } : { type: 'shotSpanBox' }) satisfies ToView)
+    }
+  }
+
+  /**
+   * A frame in the screen's pixels that crosses monitors, drawn there or a window
+   * taken by a click or the window key (2026-12-24, the owner: a window on two
+   * monitors came out cut at the edge of one): one page shows all it crosses.
+   * On a single monitor it is an ordinary frame of `pane`'s.
+   */
+  private takeWhole(box: Box, pane: Pane): void {
+    const across = [...this.panes.values()].filter(p => !p.win.isDestroyed() && touches(p, box))
     if (across.length <= 1 || box.width < 4 || box.height < 4) {
-      tell(pane, { type: 'shotSpanEnd', box: clampBox(local(pane), pane.size) })
+      pane.win.webContents.send('to-view', { type: 'shotSpanEnd', box: clampBox(localTo(pane, box), pane.size) } satisfies ToView)
       return
     }
     // The monitors it crosses, whole: the page shows them all, so the frame can still be moved over any of them.
@@ -367,7 +409,7 @@ export class ShotOverlay {
     const host = across.reduce((a, b) => (b.size.width * b.size.height > a.size.width * a.size.height ? b : a), pane)
     const monitors = this.monitors.map(m => ({ ...m, rgba: new Uint8Array(m.rgba) }))
     const rgba = stitch(all, monitors)
-    const { boxes, hwnds } = windowsOn(this.windows, all)
+    const { boxes, hwnds } = windowsOn(this.windows, all, [])
     const scale = host.display.scaleFactor || 1
     // Twice, as at the opening: a window across monitors of two scalings takes its size in the old one's first.
     host.win.setBounds(screen.screenToDipRect(host.win, all))
@@ -388,7 +430,7 @@ export class ShotOverlay {
       sizes: this.o.sizes(),
       tool: this.o.tool(),
       video: false,
-      quick: false,
+      quick: this.quick,
       sound: this.o.sound(),
       effects: this.o.effects(),
       shutter: this.o.shutter(),
@@ -437,13 +479,37 @@ export class ShotOverlay {
     if (!probe || this.state !== 'open' || probe.pane.win.isDestroyed()) return
     const window = probe.pane.windows[probe.window]
     if (!window) return
-    const { x, y } = probe.pane.origin
-    const boxes = elementsOf(window, reply.boxes.map(b => ({ ...b, x: b.x - x, y: b.y - y })), this.windows.some(w => w.hwnd === probe.hwnd && w.web === true))
+    // In the screen's pixels and by the whole window: its page may go on across another monitor.
+    const real = this.windows.find(w => !w.panel && w.hwnd === probe.hwnd)
+    if (!real) return
+    const { pane } = probe
+    const monitor = { ...pane.size, x: pane.origin.x, y: pane.origin.y }
+    const boxes = elementsOf(real, reply.boxes, real.web === true, page => this.bare(page)).flatMap(part => targetOn(part, monitor, this.monitors) ?? [])
     const a = this.asked
     const listed = probe.pane.windows[probe.window - 1]?.panel === true
     if (!boxes.length && reply.boxes.length && a.paths.size < 6) a.paths.add(reply.boxes.map(b => b.type).reverse().join('>'))
     this.asked = { ...a, count: a.count + 1, slowest: Math.max(a.slowest, reply.ms), most: Math.max(a.most, boxes.length), pages: a.pages + (boxes.length ? 1 : 0), listed: a.listed + (listed ? 1 : 0) }
     probe.pane.win.webContents.send('to-view', { type: 'shotElements', window: probe.window, boxes } satisfies ToView)
+  }
+
+  /** A page without its scrollbars, looked for once for each place. */
+  private bare(page: Box): Box {
+    const key = `${page.x},${page.y},${page.width},${page.height}`
+    const known = this.trimmed.get(key)
+    if (known) return known
+    const views = this.monitors.map(m => ({ x: m.x, y: m.y, width: m.width, height: m.height, rgba: new Uint8Array(m.rgba) }))
+    const made = withoutScrollbars(page, (x, y) => {
+      for (const v of views) {
+        if (x < v.x || y < v.y || x >= v.x + v.width || y >= v.y + v.height) continue
+        const i = ((y - v.y) * v.width + x - v.x) * 4
+        return ((v.rgba[i] as number) << 16) | ((v.rgba[i + 1] as number) << 8) | (v.rgba[i + 2] as number)
+      }
+      return -1
+    })
+    this.trimmed.set(key, made)
+    // How wide the bars were, for a report that a page came out with them.
+    this.o.say(`shot: a page of ${page.width}×${page.height}, its scrollbars ${page.width - made.width} and ${page.height - made.height} px`)
+    return made
   }
 
   /** The frame becomes a recording: the frozen screen goes first, so that what is recorded is the live one. */
@@ -550,6 +616,18 @@ export class ShotOverlay {
   }
 }
 
+const isBox = (box: unknown): box is Box => {
+  const b = box as Partial<Box> | undefined
+  return [b?.x, b?.y, b?.width, b?.height].every(Number.isInteger) && (b!.width as number) > 0 && (b!.height as number) > 0
+}
+
+/** A box of the screen in a monitor's own pixels, and whether any of it is there. */
+const localTo = (pane: Pane, box: Box): Box => ({ ...box, x: box.x - pane.origin.x, y: box.y - pane.origin.y })
+const touches = (pane: Pane, box: Box): boolean => {
+  const part = clampBox(localTo(pane, box), pane.size)
+  return part.width > 0 && part.height > 0
+}
+
 /** The monitor that shows most of a box. */
 function mostOf<M extends Box>(box: Box, monitors: readonly M[]): M | undefined {
   const area = (m: Box) => {
@@ -561,14 +639,13 @@ function mostOf<M extends Box>(box: Box, monitors: readonly M[]): M | undefined 
 }
 
 /** The windows and panels that show on this monitor, in its own pixels, and their handles beside them ('' for a panel, recorded as a piece of the screen). */
-function windowsOn(windows: readonly ShotWindow[], monitor: Box): { boxes: ShotTarget[]; hwnds: string[] } {
-  const here = { x: 0, y: 0, width: monitor.width, height: monitor.height }
+function windowsOn(windows: readonly ShotWindow[], monitor: Box, monitors: readonly Box[]): { boxes: ShotTarget[]; hwnds: string[] } {
   const boxes: ShotTarget[] = []
   const hwnds: string[] = []
   for (const w of windows) {
-    const box = clampBox({ x: w.x - monitor.x, y: w.y - monitor.y, width: w.width, height: w.height }, here)
-    if (box.width <= 0 || box.height <= 0) continue
-    boxes.push(w.panel ? { ...box, panel: true } : box)
+    const box = targetOn(w, monitor, monitors)
+    if (!box) continue
+    boxes.push(box)
     hwnds.push(w.hwnd ?? '')
   }
   return { boxes, hwnds }
